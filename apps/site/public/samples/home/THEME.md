@@ -21,7 +21,7 @@
 ### Root
 Layout: Auto
 Background color: #00E700
-Padding: 48
+Padding: 16
 Padding top: 24
 Max width: 1344
 Spacing: 64
@@ -82,7 +82,7 @@ Spacing: 40
 <!-- The white hero card: logo and note on the left, the pitch on the right. -->
 Background color: #FFFFFF
 Corner radius: 40
-Padding: 72
+Padding: 48
 Spacing: 50
 Vertical align: center
 
@@ -170,7 +170,7 @@ Text
 
 Display
 - Font Name: Inter 24pt
-- Font size: 48
+- Font size: 36
 - Font weight: 700
 - Font color: #000000
 - Marker text color: #00E700
