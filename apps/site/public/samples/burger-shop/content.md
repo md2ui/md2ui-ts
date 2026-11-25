@@ -4,11 +4,13 @@
 # {#headline-1}
 
 ___
+[
 **⭐** __4.8__ _from 12,500+ happy customers_
 ___Juicy burgers at your door___
 Smashed to order and delivered in about 20 minutes.
 +++
 [Order now](agent:catalog) *[See offers](agent:offers)*
+]
 ::: 1 >
 ![Juicy burgers at your door](https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&md2ui.aspect_ratio=4:3&md2ui.min_width=260&md2ui.corner_radius=24)
 :::1
@@ -16,28 +18,34 @@ ___
 ***
 
 ### {#offer-1}
+[
 _Irresistibly tasty_
 ___Made fresh, served hot___
 `Up to 40% off`
 **[Order now](agent:offer?id=made-fresh)**
+]
 ::: 1
 ![Made fresh, served hot](https://images.unsplash.com/photo-1776260486895-a35357e2505b?w=600&md2ui.aspect_ratio=1:1&md2ui.max_width=88&md2ui.min_width=88&md2ui.corner_radius=44)
 :::0
 
 ### {#offer-2}
+[
 _Limited time_
 ___Loaded beef burgers___
 `Up to 30% off`
 **[Order now](agent:offer?id=loaded-beef)**
+]
 ::: 1
 ![Loaded beef burgers](https://images.unsplash.com/photo-1530554764233-e79e16c91d08?w=600&md2ui.aspect_ratio=1:1&md2ui.max_width=88&md2ui.min_width=88&md2ui.corner_radius=44)
 :::0
 
 ### {#offer-3}
+[
 _Combo deal_
 ___Burger, fries and a soda___
 `$16.90`
 **[Get the box](agent:offer?id=box-deal)**
+]
 ::: 1
 ![Burger, fries and a soda](https://images.unsplash.com/photo-1763689389824-dd2cea2e5772?w=600&md2ui.aspect_ratio=1:1&md2ui.max_width=88&md2ui.min_width=88&md2ui.corner_radius=44)
 :::0

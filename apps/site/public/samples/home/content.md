@@ -110,8 +110,10 @@ Notifications ... [x]
 
 __Stats and progress__
 
+[
 _Orders today_
 1,284
+]
 
 Elapsed: 45%
 
@@ -126,49 +128,59 @@ __How it works__ ... [Visit repo](https://github.com/md2ui/md2ui)
 
 ### 
 
+[
 "`1.`"
 +----------------+
 `•` LLM
 +----------------+
+]
 
 "`The agent writes Markdown, with a few extra spellings.`"
 
 ### 
 
+[
 "`2.`"
 +----------------+
 `•` Wire
 +----------------+
+]
 
 "`A two-way live stream: Markdown goes out, taps and prompts come back.`"
 
 
 ### 
 
+[
 "`3.`"
 +----------------+
 `•` Processing
 +----------------+
+]
 
 "`The Markdown is grouped into sections, rows and cards.`"
 
 
 ### 
 
+[
 "`4.`"
 +----------------+
 `•` Layout
 +----------------+
+]
 
 "`The layout is solved on the fly, for any width.`"
 
 
 ### 
 
+[
 "`5.`"
 +----------------+
 `•` Rendering
 +----------------+
+]
 
 "`The screen is painted and styled by THEME.md.`"
 

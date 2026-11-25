@@ -5,28 +5,33 @@
 
 ## Overview ... [`November 🔽`](agent:pick-month)
 
+[
 _Available balance_
 ___$24,318.60___ | ⮉ 3.2% : vs. last month
+]
 
+[
 #### 
 __$8,240__
 _Money in_
-
+][
 #### 
 __$5,912__
 _Money out_
-
+][
 #### 
 __28.2%__
 _Saved_
-***
+]
 
 Budget: 1,820/2,500 USD
 
 ## Your card ... 📶
 
+[
 _Card balance_
 ___$12,458.75___
+]
 
 `•••• •••• •••• 9012`
 
@@ -36,26 +41,34 @@ _Card holder_ : ALEX MORGAN ... _Expires 12/28_
 
 [
 #### 
+[
 ✈️
 Send
+]
 ](agent:send)
 
 [
 #### 
+[
 ↙️
 Receive
+]
 ](agent:receive)
 
 [
 #### 
+[
 ↗️
 Withdraw
+]
 ](agent:withdraw)
 
 [
 #### 
+[
 💳
 Top up
+]
 ](agent:top-up)
 
 ## Spending ... [`📋`](agent:copy?card=spending) [`…`](agent:more?card=spending)
@@ -64,6 +77,7 @@ Where your money went this week, day by day.
 
 ---
 
+[
 ___$15,830.32___ | ⮋ 5.9% : vs. last week ... `This week 🔽`
 - Mon: $1.95K
 - Tue: $3.21K
@@ -72,6 +86,7 @@ ___$15,830.32___ | ⮋ 5.9% : vs. last week ... `This week 🔽`
 - Fri: $1.94K
 - Sat: $2.79K
 - Sun: $3.55K
+]
 
 *[Day](agent:range?p=day)* [Week](agent:range?p=week) *[Month](agent:range?p=month)*
 
@@ -133,26 +148,29 @@ October 2026:
 
 ## Accounts
 
+[
 ### 
 _Active loans_
 ___$8,500___
 _2 open loans_
-
+][
 ### 
 _Investments_
 ___$15,240___
 _+8.2% this month_
-
+][
 ### 
 _Rewards_
 ___8,450___
 _Worth $84.50_
-***
+]
 
 ## Savings goal
 
+[
 _Emergency fund_
 ___$6,200___ | _of $10,000_
+]
 
 Saved: 62%
 

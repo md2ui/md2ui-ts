@@ -68,8 +68,10 @@ at Gate B2__ ...
 ## 
 
 [
+[
 ___1h 12min___
 __to SFO__
+]
 
 _Next red line train in 12 min_
 
@@ -101,8 +103,10 @@ _Next bus leaves in 20 minutes_
 
 +++
 
+[
 __Loretta__
 _Ginger Root_
+]
 
 *[⏪](/prev)* ... *[⏸️](/pause)* ... *[⏩](/next)*
 
@@ -119,8 +123,10 @@ _Ginger Root_
 [
 📍
 
+[
 ___Next___ | `🚌30`
 ___in `23 min`___
+]
 
 _Tap to refresh_
 ](agent:refresh-bus?route=30)
@@ -129,9 +135,11 @@ _Tap to refresh_
 
 ## {#transit-dark-1}
 
+[
 ___Yellow Line to SFO___
 ...
 _4 stops until destination_
+]
 :::1
 ![Subway map](https://img.sfist.com/assets_c/2014/03/Map_bayarea_transtitimes-thumb-640xauto-835942.jpg?md2ui.aspect_ratio=1:1)
 :::1
@@ -153,8 +161,10 @@ _DS 36_ ... _On time_
 
 +++
 
+[
 __SFO__ ... ✈️ ... __JFK__
 _11:32 AM_ ... _7:45 PM_
+]
 
 +++
 
@@ -191,8 +201,10 @@ ___Leave for SFO in 50 minutes___
 ## 
 
 [
+[
 `Auto Search`
 ___Compare prices for rideshares___
+]
 
 [Search](agent:compare-rides)
 ](agent:compare-rides)
@@ -211,8 +223,10 @@ ___Lyft has the lowest rates across 3 options___
 
 +++
 
+[
 _Standard_
 ___$12.45___ | ~~🏷️~~
+]
 ](agent:choose-ride?id=lyft-standard)
 
 
@@ -223,8 +237,10 @@ ___$12.45___ | ~~🏷️~~
 
 +++
 
+[
 _UberX_
 ___$14.31___
+]
 ](agent:choose-ride?id=uber-x)
 
 
@@ -243,8 +259,10 @@ ___$18.20___ | ~~🏷️~~
 
 ![Lyft](https://api.twelvedata.com/logo/lyft.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) | Pickup in 5 min ... *[✖️](/close)*
 
+[
 _Standard_
 ___$12.45___ | ~~🏷️~~
+]
 
 ![
 `Arrive 6:02–6:12 PM`
@@ -260,28 +278,34 @@ ___$12.45___ | ~~🏷️~~
 
 +++
 
+[
 __Juna__
 _Clairo_
 *[⏪](/prev)* ... *[⏸️](/pause)* ... *[⏩](/next)*
+]
 
 ## {#slider-tile-1}
 
+[
 ... [[62%]](agent:set-volume) ...
 ... 🔊 ...
-
+][
 ... [[75%]](agent:set-lamp) ...
 ... 💡 ...
-
+][
 ... [[98%]](agent:set-ceiling-light) ...
 ... 🔆 ...
+]
 
 ## {#next-bus-blue-1}
 
 [
 📍
 
+[
 ___Next___ | `🚌30`
 ___in 23 min___
+]
 
 _Tap to refresh_
 ](agent:refresh-bus?route=30&widget=blue)

@@ -39,7 +39,7 @@ Image corner radius: 18
      text bleeds top/right/bottom. Capped pictures (logos, the Clipper card)
      opt themselves out. -->
 Image bleed: yes
-<!-- The cards ARE the sections, so the glued groups inside them must not paint a
+<!-- The cards ARE the sections, so the `[ … ]` groups inside them must not paint a
      second card on top. -->
 <!-- A soft lift rather than a hard edge: a tight contact layer to seat the card,
      then a wide low-alpha one for the shadow itself. Declared order is paint

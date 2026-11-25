@@ -8,7 +8,7 @@
 
      Layout: one named band style per background ({#hero-1}, {#split-lavender-1} …),
      `:::` rows for the text-beside-photo bands, `+++` spacers for band height,
-     glued link lines for the footer columns. -->
+     the footer columns as four `[ … ]` groups joined by `][`. -->
 
 # {#hero-1}
 
@@ -16,9 +16,11 @@
 
 +++++
 
+[
 ... ___mellowbox.___ ...
 ... ___Delivery for a slower generation.___ ...
 ... A gentle way to bring dinner, groceries and little treats home, without the rush. ...
+]
 
 +++
 
@@ -30,24 +32,25 @@
 
 # {#plain-1}
 
+[
 🛵
 #### Ride with us
 Deliver around your own neighborhood, on the hours that suit you. Sign up in minutes.
 [`Start riding ➡️`](agent:become-a-rider?from=intro)
-
+][
 🏪
 #### Bring your shop
 Reach new neighbors and grow at your own pace, with no fees for your first month.
 [`Partner with us ➡️`](agent:become-a-partner?from=intro)
-
+][
 📱
 #### Take it with you
 Your neighborhood's best, all in one calm little app.
 [`Get the app ➡️`](agent:get-the-app)
 
 +++++
+]
 
-***
 
 # {#split-1}
 
@@ -79,10 +82,12 @@ ___
 
 ![
 +++++
+[
 ___Fresh things, gently chosen___
 __Groceries the way you'd pick them yourself.__
 Ripe fruit, good bread, the cheese you like: picked with care and packed so nothing gets bruised.
 [Fill your basket](agent:shop-groceries)
+]
 +++++
 ](https://images.unsplash.com/photo-1576021182211-9ea8dced3690?w=1600&q=80&fm=jpg&fit=crop)
 
@@ -103,40 +108,42 @@ ___
 
 ## For the small rituals and the people you love {#section-title-4}
 
+[
 ![Lavender glass bottles beside a dried flower](https://images.unsplash.com/photo-1631390179406-0bfe17e9f89d?w=900&q=80&fm=jpg&fit=crop&md2ui.aspect_ratio=9:8&md2ui.max_width=420&md2ui.content_align=center)
 ### Care for yourself
 Skincare, bath oils and everyday essentials, at home or wherever your evening takes you.
 [Shop self-care](agent:shop-self-care)
-
+][
 ![A bunch of dried lavender](https://images.unsplash.com/photo-1634304387535-e9b7ed3180d4?w=900&q=80&fm=jpg&fit=crop&md2ui.aspect_ratio=9:8&md2ui.max_width=420&md2ui.content_align=center)
 ### Flowers, just because
 Seasonal stems arranged by florists down the street, never a warehouse.
 [Send flowers](agent:send-flowers)
-
+][
 ![A cocktail beside lavender flowers](https://images.unsplash.com/photo-1750665645102-dfefd863316c?w=900&q=80&fm=jpg&fit=crop&md2ui.aspect_ratio=9:8&md2ui.max_width=420&md2ui.content_align=center)
 ### Something to toast with
 Having friends over, or just finishing a long week? Wine, spritzes and alcohol-free sips, chilled and on time.\*
 [Shop drinks](agent:shop-drinks)
 _\*Must be of legal drinking age. Please enjoy responsibly._
-
+][
 ![A happy beagle](https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=900&q=80&fm=jpg&fit=crop&md2ui.aspect_ratio=9:8&md2ui.max_width=420&md2ui.content_align=center)
 ### For the friend who waits by the door
 Food, treats and the occasional squeaky toy, for every kind of good dog and fussy cat.
 [Shop for pets](agent:shop-pets)
-***
+]
 ***
 
 # {#stats-1}
 
+[
 ## {#stat-lavender-1}
 ... ___12k+___ ...
 ... Neighbors on the waitlist ...
-
+][
 ## {#stat-blue-1}
 ... ___4.9___ ...
 ... Average calm rating ...
+]
 
-***
 
 # {#plain-2}
 
@@ -190,6 +197,7 @@ __When is the Android app coming?__ ... **[➕](agent:faq?q=android)**
 
 ###### Browse
 
+[
 **[Breakfast & brunch](agent:browse?c=breakfast)**
 **[Bakeries](agent:browse?c=bakeries)**
 **[Coffee & tea](agent:browse?c=coffee)**
@@ -201,7 +209,7 @@ __When is the Android app coming?__ ... **[➕](agent:faq?q=android)**
 **[Late-night bites](agent:browse?c=late-night)**
 **[Family meals](agent:browse?c=family)**
 **[Catering](agent:browse?c=catering)**
-
+][
 **[Fresh produce](agent:browse?c=produce)**
 **[Pantry staples](agent:browse?c=pantry)**
 **[Dairy & eggs](agent:browse?c=dairy)**
@@ -213,7 +221,7 @@ __When is the Android app coming?__ ... **[➕](agent:faq?q=android)**
 **[Baby care](agent:browse?c=baby)**
 **[Pharmacy](agent:browse?c=pharmacy)**
 **[Pet supplies](agent:browse?c=pets)**
-
+][
 **[Flowers](agent:browse?c=flowers)**
 **[Plants](agent:browse?c=plants)**
 **[Self-care](agent:browse?c=self-care)**
@@ -225,7 +233,7 @@ __When is the Android app coming?__ ... **[➕](agent:faq?q=android)**
 **[Game night](agent:browse?c=game-night)**
 **[Picnics](agent:browse?c=picnics)**
 **[Housewarming](agent:browse?c=housewarming)**
-
+][
 **[Spring](agent:browse?c=spring)**
 **[Summer](agent:browse?c=summer)**
 **[Autumn](agent:browse?c=autumn)**
@@ -236,6 +244,7 @@ __When is the Android app coming?__ ... **[➕](agent:faq?q=android)**
 **[Mother's Day](agent:browse?c=mothers-day)**
 **[Father's Day](agent:browse?c=fathers-day)**
 **[Back to school](agent:browse?c=back-to-school)**
+]
 
 ***
 
