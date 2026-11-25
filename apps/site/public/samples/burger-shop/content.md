@@ -47,21 +47,21 @@ ___Burger, fries and a soda___
 ## Your orders ... [`See all`](agent:orders) {#shop-section-1}
 
 - [
-  🏁 - __Last order BS-1040__ ... **$30.80**
+  🏁 | __Last order BS-1040__ ... **$30.80**
   _Nov 14 • 4 items • Classic Smash, Bacon BBQ and more_ ... **`Delivered`**
   ](agent:order-status?id=BS-1040)
 
 #### 
-🔁 - __Fancy your usual again?__ : _Classic Smash, Bacon BBQ, Crispy Fries and Strawberry Shake_ ... _[Order again](agent:reorder?id=BS-1040)_
+🔁 | __Fancy your usual again?__ : _Classic Smash, Bacon BBQ, Crispy Fries and Strawberry Shake_ ... _[Order again](agent:reorder?id=BS-1040)_
 
 ***
 
 
 ## Today's offers {#shop-section-3}
 
-- ![Bacon BBQ](https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=200&md2ui.max_width=64&md2ui.aspect_ratio=1:1&md2ui.corner_radius=16) - [`Bacon BBQ`](agent:product?id=bacon-bbq) : `🔥 Offer` : **$11.90** ~~$13.90~~ ... ~~__[➖](agent:cart-remove?id=bacon-bbq)__~~ - **0** - __[➕](agent:cart-add?id=bacon-bbq)__
-- ![Sunset Crunch](https://images.unsplash.com/photo-1603064752734-4c48eff53d05?w=200&md2ui.max_width=64&md2ui.aspect_ratio=1:1&md2ui.corner_radius=16) - [`Sunset Crunch`](agent:product?id=sunset-crunch) : `🔥 Offer` : **$9.90** ~~$11.90~~ ... ~~__[➖](agent:cart-remove?id=sunset-crunch)__~~ - **0** - __[➕](agent:cart-add?id=sunset-crunch)__
-- ![Burger Box Combo](https://images.unsplash.com/photo-1763689389824-dd2cea2e5772?w=200&md2ui.max_width=64&md2ui.aspect_ratio=1:1&md2ui.corner_radius=16) - [`Burger Box Combo`](agent:product?id=burger-box) : `🔥 Offer` : **$16.90** ~~$19.90~~ ... ~~__[➖](agent:cart-remove?id=burger-box)__~~ - **0** - __[➕](agent:cart-add?id=burger-box)__
+- ![Bacon BBQ](https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=200&md2ui.max_width=64&md2ui.aspect_ratio=1:1&md2ui.corner_radius=16) | [`Bacon BBQ`](agent:product?id=bacon-bbq) : `🔥 Offer` : **$11.90** ~~$13.90~~ ... ~~__[➖](agent:cart-remove?id=bacon-bbq)__~~ | **0** | __[➕](agent:cart-add?id=bacon-bbq)__
+- ![Sunset Crunch](https://images.unsplash.com/photo-1603064752734-4c48eff53d05?w=200&md2ui.max_width=64&md2ui.aspect_ratio=1:1&md2ui.corner_radius=16) | [`Sunset Crunch`](agent:product?id=sunset-crunch) : `🔥 Offer` : **$9.90** ~~$11.90~~ ... ~~__[➖](agent:cart-remove?id=sunset-crunch)__~~ | **0** | __[➕](agent:cart-add?id=sunset-crunch)__
+- ![Burger Box Combo](https://images.unsplash.com/photo-1763689389824-dd2cea2e5772?w=200&md2ui.max_width=64&md2ui.aspect_ratio=1:1&md2ui.corner_radius=16) | [`Burger Box Combo`](agent:product?id=burger-box) : `🔥 Offer` : **$16.90** ~~$19.90~~ ... ~~__[➖](agent:cart-remove?id=burger-box)__~~ | **0** | __[➕](agent:cart-add?id=burger-box)__
 
 ___
 
@@ -76,9 +76,9 @@ _Picked from your past orders_
 +++++
 ](https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&md2ui.aspect_ratio=5:4)
 __Classic Smash__ ... ___$9.50___
-**⭐** 4.8 _(1,240)_ - **⏱️** _15–20 min_
+**⭐** 4.8 _(1,240)_ | **⏱️** _15–20 min_
 ---
-_690 kcal_ ... ~~__[➖](agent:cart-remove?id=classic-smash)__~~ - **0** - __[➕](agent:cart-add?id=classic-smash)__
+_690 kcal_ ... ~~__[➖](agent:cart-remove?id=classic-smash)__~~ | **0** | __[➕](agent:cart-add?id=classic-smash)__
 ](agent:product?id=classic-smash)
 
 ### 
@@ -88,9 +88,9 @@ _690 kcal_ ... ~~__[➖](agent:cart-remove?id=classic-smash)__~~ - **0** - __[�
 +++++
 ](https://images.unsplash.com/photo-1607013251379-e6eecfffe234?w=800&md2ui.aspect_ratio=5:4)
 __Double Cheese & Pickle__ ... ___$12.50___
-**⭐** 4.7 _(86)_ - **⏱️** _15–20 min_
+**⭐** 4.7 _(86)_ | **⏱️** _15–20 min_
 ---
-_940 kcal_ ... ~~__[➖](agent:cart-remove?id=double-pickle)__~~ - **0** - __[➕](agent:cart-add?id=double-pickle)__
+_940 kcal_ ... ~~__[➖](agent:cart-remove?id=double-pickle)__~~ | **0** | __[➕](agent:cart-add?id=double-pickle)__
 ](agent:product?id=double-pickle)
 
 ### 
@@ -100,9 +100,9 @@ _940 kcal_ ... ~~__[➖](agent:cart-remove?id=double-pickle)__~~ - **0** - __[�
 +++++
 ](https://images.unsplash.com/photo-1767065703793-7012f5fced19?w=800&md2ui.aspect_ratio=5:4)
 __Smokehouse__ ... ___$11.50___
-**⭐** 4.6 _(74)_ - **⏱️** _20–25 min_
+**⭐** 4.6 _(74)_ | **⏱️** _20–25 min_
 ---
-_860 kcal_ ... ~~__[➖](agent:cart-remove?id=smokehouse)__~~ - **0** - __[➕](agent:cart-add?id=smokehouse)__
+_860 kcal_ ... ~~__[➖](agent:cart-remove?id=smokehouse)__~~ | **0** | __[➕](agent:cart-add?id=smokehouse)__
 ](agent:product?id=smokehouse)
 
 ***

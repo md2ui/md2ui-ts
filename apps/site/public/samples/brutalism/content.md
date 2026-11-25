@@ -24,7 +24,7 @@ A full button system rendered in raw `brutalist` craft. Thick black borders, a h
 >
 > **[Inverse](agent:preview?variant=inverse)**
 >
-> _[Pressed](agent:preview?variant=pressed)_ - _← compresses_
+> _[Pressed](agent:preview?variant=pressed)_ | _← compresses_
 :::1
 ___
 ***
@@ -32,7 +32,7 @@ ___
 
 # 
 
-## *`01 / Anatomy`* - The shadow is the whole point. {#section-title-1}
+## *`01 / Anatomy`* | The shadow is the whole point. {#section-title-1}
 
 ### 
 [Rest state](agent:state?s=rest)
@@ -54,7 +54,7 @@ ___
 
 # {#beige-band-1}
 
-## *`02 / Variants`* - Five flavors, one backbone. {#section-title-2}
+## *`02 / Variants`* | Five flavors, one backbone. {#section-title-2}
 
 ### 
 [Primary](agent:variant?v=primary)
@@ -81,7 +81,7 @@ ___
 
 # 
 
-## *`03 / Sizes`* - Small → Medium → Large. {#section-title-3}
+## *`03 / Sizes`* | Small → Medium → Large. {#section-title-3}
 
 ### 
 
@@ -99,7 +99,7 @@ ___
 
 # {#beige-band-2}
 
-## *`04 / With icon`* - Labels, icons & squares. {#section-title-4}
+## *`04 / With icon`* | Labels, icons & squares. {#section-title-4}
 
 ### 
 [📤 Send](agent:icon?i=send)
@@ -122,7 +122,7 @@ ___
 
 # 
 
-## *`05 / States`* - Every state, on the record. {#section-title-5}
+## *`05 / States`* | Every state, on the record. {#section-title-5}
 
 ### 
 [Default](agent:state?s=default)
@@ -161,7 +161,7 @@ ___
 
 # {#ink-band-1}
 
-## *`06 / Matrix`* - Variant × size, full sweep. {#section-title-6}
+## *`06 / Matrix`* | Variant × size, full sweep. {#section-title-6}
 
 | Variant ↓ / Size → | Small | Medium | Large |
 |---|:---:|:---:|:---:|
@@ -218,33 +218,33 @@ ___
 __"Shipped a full `dashboard` UI before my coffee went cold. This thing just gets what I'm typing."__
 The prompt library is doing all the heavy lifting. I went from staring at an empty frame to three real mockups in one prompt.
 ---
-**`MR`** - **Mara Reyes** : _Solo founder_
+**`MR`** | **Mara Reyes** : _Solo founder_
 
 ### {#paper-2}
 ... `Via X`
 __"I run it straight from Claude Code. The canvas keeps up with me. Never going back to blank Figma files."__
 ---
-**`DK`** - **Dev Krause** : _Staff engineer_
+**`DK`** | **Dev Krause** : _Staff engineer_
 
 ### {#ink-1}
 __"Our whole product team uses it now. Mockups in standup, components by lunch. Genuinely changed our velocity."__
 ---
-**`TO`** - **Tomas Oren** : _Head of product_
+**`TO`** | **Tomas Oren** : _Head of product_
 
 ### {#paper-3}
 __"No design degree, no excuses. I describe the screen, it draws the screen. That's the whole pitch and it delivers."__
 ---
-**`NV`** - **Nadia Volk** : _Indie hacker_
+**`NV`** | **Nadia Volk** : _Indie hacker_
 
 ### {#acid-3}
 __"It feels like pair-designing with someone who never gets tired."__
 ---
-**`JP`** - **Jun Park** : _Design lead_
+**`JP`** | **Jun Park** : _Design lead_
 
 ### {#paper-4}
 __"Switched from three different tools to just this. The infinite canvas plus prompts combo is unfairly good."__
 ---
-**`ES`** - **Elif Soto** : _Product designer_
+**`ES`** | **Elif Soto** : _Product designer_
 ***
 
 ## Got a win to share? {#ink-2}
@@ -259,7 +259,7 @@ ___
 # 
 
 ___
-`■ Prompt library / Carousel pack` - _V2.0 / 38 layouts_
+`■ Prompt library / Carousel pack` | _V2.0 / 38 layouts_
 
 ___Carousels\
 that `don't`\

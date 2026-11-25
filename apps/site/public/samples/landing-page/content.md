@@ -241,4 +241,4 @@ __When is the Android app coming?__ ... **[➕](agent:faq?q=android)**
 
 +++++
 
-**[Mellowbox](#hero-1)** - **[Terms](agent:terms)** - **[Privacy](agent:privacy)** - **[Where we deliver](agent:delivery-areas)** - **[Your privacy choices](agent:privacy-choices)** - _© 2026 Mellowbox (a sample brand)_ ... **[English](agent:lang?l=en)** **[Español](agent:lang?l=es)** **[Français](agent:lang?l=fr)** ... **[📘](agent:social?n=journal)** **[📷](agent:social?n=photos)** **[✉️](agent:newsletter)**
+**[Mellowbox](#hero-1)** | **[Terms](agent:terms)** | **[Privacy](agent:privacy)** | **[Where we deliver](agent:delivery-areas)** | **[Your privacy choices](agent:privacy-choices)** | _© 2026 Mellowbox (a sample brand)_ ... **[English](agent:lang?l=en)** **[Español](agent:lang?l=es)** **[Français](agent:lang?l=fr)** ... **[📘](agent:social?n=journal)** **[📷](agent:social?n=photos)** **[✉️](agent:newsletter)**

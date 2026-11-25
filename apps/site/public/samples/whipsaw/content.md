@@ -40,7 +40,7 @@ _Clear and sunny_
 
 +++
 
-☀️ - ___75°___
+☀️ | ___75°___
 
 _High 80 • Low 56_
 
@@ -52,7 +52,7 @@ _Rain for the next hour_
 
 +++
 
-🌧️ - ___68°___
+🌧️ | ___68°___
 
 _High 72 • Low 43_
 
@@ -119,7 +119,7 @@ _Ginger Root_
 [
 📍
 
-___Next___ - `🚌30`
+___Next___ | `🚌30`
 ___in `23 min`___
 
 _Tap to refresh_
@@ -164,11 +164,11 @@ _11:32 AM_ ... _7:45 PM_
 
 Fri-20
 
-> 4:00 PM - Finish packing
+> 4:00 PM | Finish packing
 
-> 6:00 PM - Drop off keys
+> 6:00 PM | Drop off keys
 
-> 6:30 PM - Leave for airport
+> 6:30 PM | Leave for airport
 
 ## 
 
@@ -207,19 +207,19 @@ ___Lyft has the lowest rates across 3 options___
 ## 
 
 [
-![Lyft](https://api.twelvedata.com/logo/lyft.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) - 5 min away : _10:29 PM_
+![Lyft](https://api.twelvedata.com/logo/lyft.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) | 5 min away : _10:29 PM_
 
 +++
 
 _Standard_
-___$12.45___ - ~~🏷️~~
+___$12.45___ | ~~🏷️~~
 ](agent:choose-ride?id=lyft-standard)
 
 
 ## 
 
 [
-![Uber](https://api.twelvedata.com/logo/uber.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) - 3 min away : _10:24 PM_
+![Uber](https://api.twelvedata.com/logo/uber.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) | 3 min away : _10:24 PM_
 
 +++
 
@@ -231,20 +231,20 @@ ___$14.31___
 ## 
 
 [
-![Waymo](https://waymo.com/favicon.png?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) - 15 min away : _10:36 PM_
+![Waymo](https://waymo.com/favicon.png?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) | 15 min away : _10:36 PM_
 
 +++
 
-___$18.20___ - ~~🏷️~~
+___$18.20___ | ~~🏷️~~
 ](agent:choose-ride?id=waymo)
 
 
 ## 
 
-![Lyft](https://api.twelvedata.com/logo/lyft.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) - Pickup in 5 min ... *[✖️](/close)*
+![Lyft](https://api.twelvedata.com/logo/lyft.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) | Pickup in 5 min ... *[✖️](/close)*
 
 _Standard_
-___$12.45___ - ~~🏷️~~
+___$12.45___ | ~~🏷️~~
 
 ![
 `Arrive 6:02–6:12 PM`
@@ -280,7 +280,7 @@ _Clairo_
 [
 📍
 
-___Next___ - `🚌30`
+___Next___ | `🚌30`
 ___in 23 min___
 
 _Tap to refresh_

@@ -6,7 +6,7 @@
 ## Overview ... [`November 🔽`](agent:pick-month)
 
 _Available balance_
-___$24,318.60___ - ⮉ 3.2% : vs. last month
+___$24,318.60___ | ⮉ 3.2% : vs. last month
 
 #### 
 __$8,240__
@@ -64,7 +64,7 @@ Where your money went this week, day by day.
 
 ---
 
-___$15,830.32___ - ⮋ 5.9% : vs. last week ... `This week 🔽`
+___$15,830.32___ | ⮋ 5.9% : vs. last week ... `This week 🔽`
 - Mon: $1.95K
 - Tue: $3.21K
 - Wed: $2.42K
@@ -81,7 +81,7 @@ Money coming in, across the week.
 
 ---
 
-___$11,242.00___ - ⮉ 5.9% : vs. last week ... `This week 🔽`
+___$11,242.00___ | ⮉ 5.9% : vs. last week ... `This week 🔽`
 
 Earnings: $400 → $500 → $400 → $1,500 (Mon) → $950 → $1,500 → $850 → $400 → $700 (Tue) → $2,000 → $2,000 → $2,750 → $3,000 (Wed) → $3,000 → $3,750 → $3,300 → $2,300 → $2,100 (Thu) → $2,200 → $1,300 → $1,200 → $2,700 → $3,300 (Fri) → $3,400 → $2,700 → $2,200 → $2,750 → $2,600 (Sat) → $2,950 → $2,750 → $3,200 → $3,100 (Sun) → $3,000 → $3,200 → $3,400
 
@@ -93,33 +93,33 @@ See every payment at a glance.
 
 ### Spending by category
 
-___$783.10___ - ⮋ 4.5% : vs. last month
+___$783.10___ | ⮋ 4.5% : vs. last month
 
-Living costs: 40% - Subscriptions: 30% - Lifestyle: 20% - Food: 10%
+Living costs: 40% | Subscriptions: 30% | Lifestyle: 20% | Food: 10%
 
 ### 
 
 November 2026:
 
-- *🎬* - **Streaming plan** : Nov 4, 9:17 PM ... **-$19.99** : Subscriptions
+- *🎬* | **Streaming plan** : Nov 4, 9:17 PM ... **-$19.99** : Subscriptions
 
-- *🧾* - **Electricity bill** : Nov 3, 10:26 AM ... **-$125.00** : Living costs
+- *🧾* | **Electricity bill** : Nov 3, 10:26 AM ... **-$125.00** : Living costs
 
-- *🛍️* - **Shopping** : Nov 2, 6:53 PM ... **-$273.10** : Lifestyle
+- *🛍️* | **Shopping** : Nov 2, 6:53 PM ... **-$273.10** : Lifestyle
 
-- *🍽️* - **Dinner out** : Nov 2, 2:11 PM ... **-$58.00** : Food
+- *🍽️* | **Dinner out** : Nov 2, 2:11 PM ... **-$58.00** : Food
 
-- *🏦* - **Salary** : Nov 1, 10:00 AM ... **+$5,000.00** : Income
+- *🏦* | **Salary** : Nov 1, 10:00 AM ... **+$5,000.00** : Income
 
 ### 
 
 October 2026:
 
-- *🛡️* - **Insurance** : Oct 30, 9:28 AM ... **-$30.00** : Living costs
+- *🛡️* | **Insurance** : Oct 30, 9:28 AM ... **-$30.00** : Living costs
 
-- *🎵* - **Music plan** : Oct 30, 10:11 PM ... **-$10.99** : Subscriptions
+- *🎵* | **Music plan** : Oct 30, 10:11 PM ... **-$10.99** : Subscriptions
 
-- *💸* - **Sent to a friend** : Oct 25, 1:11 PM ... **-$500.00** : Living costs
+- *💸* | **Sent to a friend** : Oct 25, 1:11 PM ... **-$500.00** : Living costs
 
 ## Top spending ... [`30 days 🔽`](agent:range?days=30)
 
@@ -152,7 +152,7 @@ _Worth $84.50_
 ## Savings goal
 
 _Emergency fund_
-___$6,200___ - _of $10,000_
+___$6,200___ | _of $10,000_
 
 Saved: 62%
 

@@ -30,7 +30,7 @@ An agent answers in Markdown, and md2ui turns that answer into a real, interacti
 
 +++
 
-*[Edit this page ✏️](agent:edit-source)* - ⬅️ This page is Markdown too.
+*[Edit this page ✏️](agent:edit-source)* | ⬅️ This page is Markdown too.
 
 :::3
 
