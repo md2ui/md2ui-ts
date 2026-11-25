@@ -47,7 +47,9 @@ Background color: #F2EFE8
 Padding top: 72
 Padding bottom: 72
 Padding left: 64
+Padding left narrow: 16
 Padding right: 64
+Padding right narrow: 16
 Spacing: 40
 Stroke width: 3
 Stroke color: #0A0A0A
@@ -85,7 +87,9 @@ Horizontal align: Center
 Padding top: 72
 Padding bottom: 72
 Padding left: 64
+Padding left narrow: 16
 Padding right: 64
+Padding right narrow: 16
 Corner radius: 0
 
 ### Elements
@@ -200,12 +204,14 @@ Text
 Heading1
 - Font Name: Archivo
 - Font size: 64
+- Font size narrow: 38
 - Font weight: 900
 - Font color: #0A0A0A
 
 Heading2
 - Font Name: Archivo
 - Font size: 32
+- Font size narrow: 26
 - Font weight: 900
 - Font color: #0A0A0A
 
@@ -230,6 +236,7 @@ Lead
 Display
 - Font Name: Archivo
 - Font size: 80
+- Font size narrow: 48
 - Font weight: 900
 - Font color: #0B0B0B
 
@@ -339,7 +346,9 @@ Stroke width: 4
 Padding top: 18
 Padding bottom: 18
 Padding left: 32
+Padding left narrow: 16
 Padding right: 32
+Padding right narrow: 16
 Outer shadow:
 - Offset x: 7
 - Offset y: 7

@@ -42,7 +42,9 @@ Padding: 0
 Padding top: 56
 Padding bottom: 56
 Padding left: 64
+Padding left narrow: 16
 Padding right: 64
+Padding right narrow: 16
 Spacing: 28
 
 ### Heading 2
@@ -123,6 +125,7 @@ Aside: yes
 <!-- The groceries band: the photo with a soft warm veil, so the copy reads. -->
 Corner radius: 0
 Padding: 80
+Padding narrow: 24
 Horizontal align: Center
 Spacer large: 72
 Background gradient:
@@ -160,7 +163,9 @@ Background gradient:
 Padding top: 24
 Padding bottom: 96
 Padding left: 40
+Padding left narrow: 16
 Padding right: 40
+Padding right narrow: 16
 Spacing: 28
 Horizontal align: Center
 
@@ -170,7 +175,9 @@ Background color: #FBFAF7
 Padding top: 88
 Padding bottom: 88
 Padding left: 48
+Padding left narrow: 16
 Padding right: 48
+Padding right narrow: 16
 Spacing: 36
 Horizontal align: Center
 
@@ -180,7 +187,9 @@ Background color: #FBFAF7
 Padding top: 96
 Padding bottom: 96
 Padding left: 64
+Padding left narrow: 16
 Padding right: 64
+Padding right narrow: 16
 Spacing: 36
 Horizontal align: Left
 Vertical align: Center
@@ -191,7 +200,9 @@ Background color: #F3EEFB
 Padding top: 96
 Padding bottom: 96
 Padding left: 64
+Padding left narrow: 16
 Padding right: 64
+Padding right narrow: 16
 Spacing: 36
 Horizontal align: Left
 Vertical align: Center
@@ -201,7 +212,9 @@ Background color: #F3EEFB
 Padding top: 88
 Padding bottom: 88
 Padding left: 48
+Padding left narrow: 16
 Padding right: 48
+Padding right narrow: 16
 Spacing: 36
 Horizontal align: Center
 Image corner radius: 28
@@ -212,7 +225,9 @@ Background color: #F7F5F2
 Padding top: 96
 Padding bottom: 96
 Padding left: 48
+Padding left narrow: 16
 Padding right: 48
+Padding right narrow: 16
 Spacing: 0
 Horizontal align: Center
 
@@ -220,7 +235,9 @@ Horizontal align: Center
 Padding top: 0
 Padding bottom: 0
 Padding left: 56
+Padding left narrow: 16
 Padding right: 56
+Padding right narrow: 16
 Spacing: 6
 Stroke width: 0
 ##### Display
@@ -232,7 +249,9 @@ Stroke width: 0
 Padding top: 0
 Padding bottom: 0
 Padding left: 56
+Padding left narrow: 16
 Padding right: 56
+Padding right narrow: 16
 Spacing: 6
 ##### Display
 - Font color: #B9C6EC
@@ -246,7 +265,9 @@ Corner radius: 28
 Padding top: 26
 Padding bottom: 26
 Padding left: 44
+Padding left narrow: 16
 Padding right: 36
+Padding right narrow: 16
 Spacing: 18
 Stroke width: 1
 Stroke color: #EFEBE6
@@ -257,7 +278,9 @@ Background color: #FBFAF7
 Padding top: 96
 Padding bottom: 96
 Padding left: 160
+Padding left narrow: 16
 Padding right: 160
+Padding right narrow: 16
 Spacing: 28
 Horizontal align: Left
 
@@ -266,7 +289,9 @@ Background color: #EEE9F5
 Padding top: 64
 Padding bottom: 40
 Padding left: 48
+Padding left narrow: 16
 Padding right: 48
+Padding right narrow: 16
 Spacing: 20
 Horizontal align: Left
 
@@ -275,6 +300,7 @@ Horizontal align: Left
 Heading1
 - Font Name: google sans
 - Font size: 54
+- Font size narrow: 32
 - Font weight: 700
 - Font color: #2A2725
 - Marker text color: #B79CEB
@@ -282,6 +308,7 @@ Heading1
 Heading2
 - Font Name: google sans
 - Font size: 44
+- Font size narrow: 26
 - Font weight: 500
 - Font color: #2A2725
 - Marker text color: #B79CEB
@@ -338,6 +365,7 @@ Lead
 Display
 - Font Name: google sans
 - Font size: 64
+- Font size narrow: 38
 - Font weight: 500
 - Font color: #2A2725
 - Marker text color: #B79CEB
@@ -404,7 +432,9 @@ Disabled text color: #B3ABC2
 Padding top: 16
 Padding bottom: 16
 Padding left: 34
+Padding left narrow: 16
 Padding right: 34
+Padding right narrow: 16
 Stroke width: 0
 
 ### Secondary
@@ -413,7 +443,9 @@ Fill color: #FFFFFF
 Padding top: 16
 Padding bottom: 16
 Padding left: 34
+Padding left narrow: 16
 Padding right: 34
+Padding right narrow: 16
 Stroke width: 1
 Stroke color: #E8E3DD
 

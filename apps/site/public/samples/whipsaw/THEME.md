@@ -13,6 +13,7 @@
 ### Root
 Background color: #F4F4F5
 Padding: 40
+Padding narrow: 16
 Spacing: 32
 Layout: Auto
 Vertical align: Center

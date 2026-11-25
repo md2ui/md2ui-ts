@@ -30,6 +30,7 @@
 Layout: Auto
 Background color: #0B0F14
 Padding: 32
+Padding narrow: 16
 Spacing: 20
 Horizontal align: Default
 
