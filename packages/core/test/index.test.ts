@@ -10,6 +10,7 @@ test(
     const mod: Record<string, unknown> = await import("../src/index.ts");
     expect(Object.keys(mod).sort()).toEqual([
       "RegexKit",
+      "WIDE_BREAKPOINT",
       "actionTargets",
       "alignNodeIds",
       "applicable",
@@ -33,6 +34,7 @@ test(
       "keptShare",
       "layoutInput",
       "loadCodeHighlighter",
+      "narrowTheme",
       "paintScene",
       "parseTheme",
       "placeScene",

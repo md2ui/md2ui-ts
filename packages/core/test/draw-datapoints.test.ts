@@ -11,7 +11,7 @@ import { drawDateChip, drawRingArc } from "../src/scene/draw/datapoints.ts";
 import { pen } from "../src/scene/draw/pen.ts";
 import { type Painted, paintMarkdown } from "./scene-kit.ts";
 
-const ZERO = { top: 0, left: 0, right: 0, bottom: 0 };
+const ZERO = { top: 0, left: 0, right: 0, bottom: 0, narrow: {} };
 
 /** The entries of `p` that are not text, with their geometry reduced to what is asserted. */
 const inks = (p: Painted) => p.painted.list.entries.filter((e) => e.type !== "text");

@@ -52,7 +52,13 @@ describe("links with no theme, and once a theme styles them", () => {
       const theme = parseTheme(text);
       expect(theme.links.themed, text).toBe(true);
       expect(theme.links.primary.fill_color).toBe(0);
-      expect(theme.links.primary.padding).toEqual({ top: 10, left: 10, right: 10, bottom: 10 });
+      expect(theme.links.primary.padding).toEqual({
+        top: 10,
+        left: 10,
+        right: 10,
+        bottom: 10,
+        narrow: {},
+      });
       expect(linkStyle(theme, "tertiary").fill_color).toBe(theme.links.primary.fill_color);
     }
   });

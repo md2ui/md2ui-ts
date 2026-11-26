@@ -6,7 +6,7 @@
 // a node and how much they inset it (ADR-400 in md2ui: one normalization point).
 import type { PaddingBox, ResolvedTheme, SectionStyle } from "@md2ui/contracts";
 import { type LayoutNode, layoutNode } from "../layout/node.ts";
-import { newSectionStyle } from "../theme/model.ts";
+import { newPadding, newSectionStyle } from "../theme/model.ts";
 import { resolveSectionStyle, sectionIsActive } from "../theme/query.ts";
 import { type MergedLayerKind, mergedLayer } from "./list-surfaces.ts";
 
@@ -210,7 +210,7 @@ export function structuralStyle(
 /** md2ui `_ring_card_style`: symmetric padding that keeps a ring's text clear of its stroke. */
 function ringCardStyle(theme: ResolvedTheme): SectionStyle {
   const pad = theme.datapoints.ring.thickness + RING_TEXT_MARGIN;
-  return newSectionStyle({ padding: { top: pad, left: pad, right: pad, bottom: pad } });
+  return newSectionStyle({ padding: newPadding(pad) });
 }
 
 /**
@@ -277,7 +277,7 @@ export function layersPad(layers: readonly Layer[]): PaddingBox {
     right += style.padding.right;
     bottom += style.padding.bottom;
   }
-  return { top, left, right, bottom };
+  return { top, left, right, bottom, narrow: {} };
 }
 
 /** md2ui `_layers_section_level`: the heading level among the layers, `null` when card-only. */

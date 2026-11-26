@@ -11,6 +11,12 @@
 // are the only width thresholds the layout reports. Outside them the scene stands, and
 // centring it inside a wider view is the painter's (C4 `centered`); between them every
 // width is its own layout, as in md2ui.
+//
+// Band: a page under 768px (`WIDE_BREAKPOINT`) is laid out and painted with the theme's
+// narrow twins (md2ui ADR-503, `band_theme`), measured inside the root padding the theme
+// writes for wide pages, so a root `Padding narrow` never moves its own breakpoint. Each
+// band is sized apart, with its own floor, cap and `Layout: Auto` choices; the narrow one
+// is built at the first narrow page. A theme with no twin has one band.
 import type { GroupingNode, ResolvedTheme, TargetTable, TextMeasurer } from "@md2ui/contracts";
 import {
   autoLayout,
@@ -21,8 +27,10 @@ import {
   effectiveWidth,
   generate,
   groupMarkdown,
+  type LayoutInput,
   type LoadedHighlighter,
   layoutInput,
+  narrowTheme,
   type PaintedScene,
   paintScene,
   placeScene,
@@ -30,6 +38,7 @@ import {
   type SizingOptions,
   sizingMeasurer,
   targetTable,
+  WIDE_BREAKPOINT,
 } from "@md2ui/core";
 
 /** A document grouped from its Markdown: what depends on the text alone. */
@@ -81,11 +90,22 @@ export interface PreparedDocument {
   render(width: number): PaintedScene;
 }
 
-/** `grouped` sized under `faces`; once per document, theme and measurer. */
-export function prepareDocument(grouped: GroupedDocument, faces: Faces): PreparedDocument {
-  const { theme, text, emojiFamily, highlight } = faces;
-  const { grouping } = grouped;
-  const input = layoutInput(new RegexKit(), grouping);
+/** A document sized under one theme: the theme of a width band. */
+interface Band {
+  /** The effective layout width for a view `width` CSS px wide, inside this theme's root padding. */
+  at(width: number): number;
+  /** The scene laid out at effective width `at`. */
+  scene(at: number): PaintedScene;
+}
+
+/** `grouping` sized under `theme`; once per document, theme and measurer. */
+function sizeBand(
+  grouping: GroupingNode,
+  input: LayoutInput,
+  theme: ResolvedTheme,
+  faces: Faces,
+): Band {
+  const { text, emojiFamily, highlight } = faces;
   const options = { emojiFamily };
   const measurer = sizingMeasurer(input, theme, text, options);
   // One sizer for every width: its leaf-text cache is keyed by content.
@@ -97,18 +117,45 @@ export function prepareDocument(grouped: GroupedDocument, faces: Faces): Prepare
   const { left, right } = theme.root.padding;
   // `Layout: Auto`'s choice, once per width band for this document's life.
   const auto = autoLayout(input, theme, measurer);
-  let last: { readonly at: number; readonly scene: PaintedScene } | null = null;
   return {
-    render(width) {
-      const at = Math.min(cap, Math.max(floor, width - left - right));
-      if (last?.at === at) return last.scene;
+    at: (width) => Math.min(cap, Math.max(floor, width - left - right)),
+    scene(at) {
       const placed = auto.choose(at, (tiles) => {
         const layout = generate(input, at, theme, measurer, tiles);
         bakeLayout(layout, theme);
         return { scene: placeScene(sizer, layout, grouping, at) };
       }).scene;
-      const scene = paintScene(sizer, placed, grouping, highlight);
-      last = { at, scene };
+      return paintScene(sizer, placed, grouping, highlight);
+    },
+  };
+}
+
+/** `grouped` sized under `faces`; once per document, theme and measurer. */
+export function prepareDocument(grouped: GroupedDocument, faces: Faces): PreparedDocument {
+  const { theme } = faces;
+  const { grouping } = grouped;
+  const input = layoutInput(new RegexKit(), grouping);
+  const wide = sizeBand(grouping, input, theme, faces);
+  // The narrow band: `wide` itself for a theme with no twin; null until a narrow page.
+  let narrow: Band | null = null;
+  const { left, right } = theme.root.padding;
+  const bandFor = (width: number): Band => {
+    if (width - left - right >= WIDE_BREAKPOINT) return wide;
+    if (narrow === null) {
+      const twinned = narrowTheme(theme);
+      narrow = twinned === theme ? wide : sizeBand(grouping, input, twinned, faces);
+    }
+    return narrow;
+  };
+  let last: { readonly band: Band; readonly at: number; readonly scene: PaintedScene } | null =
+    null;
+  return {
+    render(width) {
+      const band = bandFor(width);
+      const at = band.at(width);
+      if (last?.band === band && last.at === at) return last.scene;
+      const scene = band.scene(at);
+      last = { band, at, scene };
       return scene;
     },
   };

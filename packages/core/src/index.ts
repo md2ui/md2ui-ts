@@ -15,6 +15,7 @@ export { generate } from "./layout/generate.ts";
 export { type LayoutInput, layoutInput } from "./layout/input.ts";
 export type { KvRole, LayoutMeasurer, LeafInputs } from "./layout/measurer.ts";
 export type { LayoutNode } from "./layout/node.ts";
+export { WIDE_BREAKPOINT } from "./layout/url-hints.ts";
 export { effectiveWidth } from "./layout/width.ts";
 export { type CodeBlockPlan, codeBlockPlan } from "./measure/code-blocks.ts";
 export { type EmojiVariation, emojiVariations } from "./measure/font-set.ts";
@@ -32,4 +33,5 @@ export { type DocumentShape, documentShape, shapeShare } from "./scene/shape.ts"
 export { type LineRun, type SceneText, sceneText, type TextGroup } from "./scene/text-layer.ts";
 export { createFakeMeasurer } from "./text/fake-measurer.ts";
 export { resolveThemeAssets } from "./theme/assets.ts";
+export { narrowTheme } from "./theme/narrow.ts";
 export { parseTheme } from "./theme/parse.ts";

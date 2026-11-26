@@ -83,6 +83,7 @@ export function newTextStyle(fields: Partial<Draft<TextStyle>> = {}): Draft<Text
   return {
     font_name: "Arial",
     font_size: 13,
+    font_size_narrow: null,
     font_weight: "",
     color: TEXT_COLOR,
     colors: [],
@@ -95,7 +96,7 @@ export function newTextStyle(fields: Partial<Draft<TextStyle>> = {}): Draft<Text
 }
 
 export function newPadding(all = 0): Draft<PaddingBox> {
-  return { top: all, left: all, right: all, bottom: all };
+  return { top: all, left: all, right: all, bottom: all, narrow: {} };
 }
 
 export function newGradient(): Draft<GradientTheme> {
@@ -224,7 +225,7 @@ function defaultPrimaryLinkStyle(): Draft<LinkStyle> {
   return {
     ...unpaintedLinkStyle(),
     corner_radius: 999,
-    padding: { top: 10, left: 16, right: 16, bottom: 10 },
+    padding: { top: 10, left: 16, right: 16, bottom: 10, narrow: {} },
     fill_color: GREY_INK,
     text_style: newTextStyle({ font_name: "", color: GREY_WHITE }),
   };

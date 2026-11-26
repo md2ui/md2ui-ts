@@ -20,7 +20,7 @@ const TABLE_SQUEEZE_FLOOR = 0.5;
 // md2ui `theme.TABLE_KEY_COL_MAX_SHARE`: the widest a stacking card's key column gets.
 const TABLE_KEY_COL_MAX_SHARE = 0.4;
 
-const ZERO: PaddingBox = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
+const ZERO: PaddingBox = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0, narrow: {} });
 
 /** A rectangle in table-local coordinates. */
 interface TableRect {

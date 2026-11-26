@@ -27,7 +27,7 @@ export type DividerKind = `${ListKind}_divider`;
 /** md2ui `ROW`: a merged list's row layer, which paints nothing. */
 const LIST_ROW = "list_row";
 
-const NO_PADDING: PaddingBox = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
+const NO_PADDING: PaddingBox = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0, narrow: {} });
 
 // The scopes a list kind's rule overrides are authored under; task items read the
 // unordered level first, as their surface does (md2ui `_RULE_SCOPES`).

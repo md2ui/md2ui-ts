@@ -27,7 +27,7 @@ import {
 } from "./backgrounds.ts";
 import type { BgStack, LayoutBox, SectionBox } from "./boxes.ts";
 
-const NO_PADDING: PaddingBox = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
+const NO_PADDING: PaddingBox = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0, narrow: {} });
 
 /**
  * Where a link card or a heading anchor lands: the slot a node is placed in, and again

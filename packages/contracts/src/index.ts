@@ -38,6 +38,7 @@ export type {
   NumberedListStyle,
   OrphanRow,
   PaddingBox,
+  PaddingSide,
   PlaceholderSize,
   QuoteStyle,
   ResolvedTheme,

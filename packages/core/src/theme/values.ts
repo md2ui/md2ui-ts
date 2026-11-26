@@ -8,6 +8,7 @@ import type {
   LineAlign,
   OrphanRow,
   PaddingBox,
+  PaddingSide,
   ShadowSpec,
   SpacerKey,
   StrokeAlign,
@@ -173,8 +174,26 @@ export function point(val: string, fallback: [number, number]): [number, number]
   return x === null || y === null ? fallback : [x, y];
 }
 
-/** `Padding` sets every side, `Padding top|left|right|bottom` one. True when `key` matched. */
+// The padding keys, by the side each sets: what a `narrow` twin of each replaces.
+const PADDING_SIDES: Readonly<Record<string, PaddingSide>> = Object.freeze({
+  padding: "all",
+  "padding top": "top",
+  "padding left": "left",
+  "padding right": "right",
+  "padding bottom": "bottom",
+});
+
+/**
+ * `Padding` sets every side, `Padding top|left|right|bottom` one. Each takes a `narrow`
+ * twin, kept on the box for a page under 768px (`narrowTheme`). True when `key` matched.
+ */
 export function applyPadding(box: Draft<PaddingBox>, key: string, val: string): boolean {
+  const twinOf = key.endsWith(" narrow") ? key.slice(0, -" narrow".length) : "";
+  const side = Object.hasOwn(PADDING_SIDES, twinOf) ? PADDING_SIDES[twinOf] : undefined;
+  if (side !== undefined) {
+    box.narrow[side] = num(val) ?? box.narrow[side] ?? 0;
+    return true;
+  }
   if (key === "padding") {
     const v = num(val) ?? 0;
     box.top = v;

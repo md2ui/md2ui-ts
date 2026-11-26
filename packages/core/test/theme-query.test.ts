@@ -344,7 +344,7 @@ test("element, group and image spacing chain as md2ui's resolvers do", () => {
 });
 
 test("paddingX and paddingY sum the opposite insets", () => {
-  const pad = { top: 1, left: 2, right: 4, bottom: 8 };
+  const pad = { top: 1, left: 2, right: 4, bottom: 8, narrow: {} };
   expect([paddingX(pad), paddingY(pad)]).toEqual([6, 9]);
   expect(paddingX(themeA.sections[1]?.padding ?? pad)).toBe(0);
 });

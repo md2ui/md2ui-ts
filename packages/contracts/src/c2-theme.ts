@@ -49,6 +49,8 @@ export type SpacerKey =
 export interface TextStyle {
   readonly font_name: string;
   readonly font_size: number;
+  /** `Font size narrow`: the size on a page under 768px (the narrow theme), else null. */
+  readonly font_size_narrow: number | null;
   /** `""` is regular; otherwise the authored weight text, unvalidated. */
   readonly font_weight: string;
   readonly color: Argb;
@@ -64,6 +66,7 @@ export type TextPatchProperty =
   | "color"
   | "font_name"
   | "font_size"
+  | "font_size_narrow"
   | "font_weight"
   | "marker_bg_color"
   | "marker_text_color";
@@ -75,11 +78,19 @@ export interface TextStylePatch {
   readonly declared: readonly TextPatchProperty[];
 }
 
+/** A side a `Padding … narrow` twin replaces: `"all"` for all four. */
+export type PaddingSide = "all" | "top" | "left" | "right" | "bottom";
+
 export interface PaddingBox {
   readonly top: number;
   readonly left: number;
   readonly right: number;
   readonly bottom: number;
+  /**
+   * The `Padding narrow` / `Padding <side> narrow` twins declared, by side, applied on
+   * a page under 768px (the narrow theme); empty when none is declared.
+   */
+  readonly narrow: Readonly<Partial<Record<PaddingSide, number>>>;
 }
 
 export interface GradientTheme {

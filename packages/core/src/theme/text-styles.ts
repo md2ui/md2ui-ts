@@ -1,4 +1,4 @@
-// Text styles: `- Font name|size|weight|color` and `- Marker text|background color`
+// Text styles: `- Font name|size|size narrow|weight|color` and `- Marker text|background color`
 // entries, the `## Text Styles` block that routes them to a style, and the
 // level-local patches of `## Styling & Spacing`. Ported from md2ui's
 // `_set_text_style_field`, `_apply_text_style_patch_bullet` and
@@ -80,6 +80,10 @@ export function setTextStyleField(
     case "font size":
       ts.font_size = num(val) ?? ts.font_size;
       break;
+    case "font size narrow":
+      // md2ui `_try_float(val, ts.font_size_narrow or ts.font_size)`.
+      ts.font_size_narrow = num(val) ?? (ts.font_size_narrow || ts.font_size);
+      break;
     case "font weight":
       if (val !== "") ts.font_weight = val;
       break;
@@ -123,6 +127,7 @@ function appendOpenColor(line: string, state: BlockState): void {
 const PATCH_PROPERTIES: Readonly<Record<string, TextPatchProperty>> = Object.freeze({
   "font name": "font_name",
   "font size": "font_size",
+  "font size narrow": "font_size_narrow",
   "font weight": "font_weight",
   "font color": "color",
   "font colors": "color",
@@ -171,6 +176,7 @@ export function applyPatch(patch: Draft<TextStylePatch>, base: Draft<TextStyle>)
   const { style, declared } = patch;
   if (declared.includes("font_name")) result.font_name = style.font_name;
   if (declared.includes("font_size")) result.font_size = style.font_size;
+  if (declared.includes("font_size_narrow")) result.font_size_narrow = style.font_size_narrow;
   if (declared.includes("font_weight")) result.font_weight = style.font_weight;
   if (declared.includes("color")) {
     result.color = style.color;
@@ -224,9 +230,11 @@ function defaultTierStyle(tier: Tier, theme: Draft<ResolvedTheme>): Draft<TextSt
       : tier === "lead"
         ? [1.25, "", text.color]
         : [2.0, "bold", text.color];
+  const narrow = text.font_size_narrow;
   return newTextStyle({
     font_name: text.font_name,
     font_size: text.font_size * scale,
+    font_size_narrow: narrow === null ? null : narrow * scale,
     font_weight: weight,
     color,
   });
@@ -334,6 +342,8 @@ export function applyDeferredTextStyles(
 ): void {
   for (const [tier, fields] of deferred.tiers) {
     const style = defaultTierStyle(tier, theme);
+    // Its own size: the body's narrow one is not its.
+    if (fields.has("font size")) style.font_size_narrow = null;
     for (const [key, val] of fields) setTextStyleField(style, key, val);
     theme[tier] = style;
   }

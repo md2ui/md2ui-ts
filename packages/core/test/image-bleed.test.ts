@@ -16,7 +16,7 @@ const IN_L = PAD;
 const IN_T = PAD;
 const IN_R = 300 - PAD;
 const IN_B = 400 - PAD;
-const padding = { top: PAD, left: PAD, right: PAD, bottom: PAD };
+const padding = { top: PAD, left: PAD, right: PAD, bottom: PAD, narrow: {} };
 
 function theme(): ResolvedTheme {
   const base = parseTheme("");
