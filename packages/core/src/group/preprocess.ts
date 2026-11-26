@@ -98,7 +98,7 @@ export function preprocess(kit: RegexKit, source: string): Preprocessed {
   const cards: CardSpec[] = [];
   let text = kit.re(HTML_COMMENT_RE).sub("", withoutCode);
   text = kit.re(ZERO_WIDTH_RE).sub("", text);
-  // A spacer inside a line becomes one separator character (ADR-203).
+  // A spacer (ADR-203) or ` || ` inside a line becomes one separator character.
   text = markInlineSpacers(kit, text);
   text = protectEscapedSliders(kit, protectEscapedTaskControls(kit, text));
   // Before the escape pass, so the scanner still sees "\[" as escaped.

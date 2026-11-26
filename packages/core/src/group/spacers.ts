@@ -5,7 +5,7 @@
 // (only to learn where each one belongs).
 import { breakNodeType, SPACER_RE } from "./block-splits.ts";
 import { editContent, regexEdits } from "./content-edits.ts";
-import { INLINE_SPACERS } from "./inline-marks.ts";
+import { INLINE_MARKS, INLINE_RULE, INLINE_SPACERS } from "./inline-marks.ts";
 import { GroupNode, type NodeType } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { first, isdigit, lstrip, rstrip, split, strip } from "./py/str.ts";
@@ -15,6 +15,10 @@ const FENCE_PREFIXES = ["```", "~~~"] as const;
 // A spacer INSIDE a line: 3-5 `+` with white space or the line's edge on both sides.
 // py: re.compile(r"(?<![^ \t])\+{3,5}(?![^ \t])")
 const INLINE_TOKEN_RE = compile(String.raw`(?<![^ \t])\+{3,5}(?![^ \t])`);
+// md2ui: _RULE_TOKEN_RE. A ` || ` rule cut (`INLINE_RULE`): spaced on both sides, so one
+// at an edge of its line stays text, and an escaped `\||` or `|\|` never qualifies.
+// py: re.compile(r"(?<=[ \t])\|\|(?=[ \t])")
+const RULE_TOKEN_RE = compile(String.raw`(?<=[ \t])\|\|(?=[ \t])`);
 
 // md2ui: _BY_SPELLING. The private mark of each inline spelling.
 function bySpelling(spelling: string): string {
@@ -25,18 +29,24 @@ function bySpelling(spelling: string): string {
 }
 
 /**
- * md2ui: `mark_inline_spacers`. Each spacer inside a line swapped for its
- * one-character mark; a line that is nothing but a spacer is left for the block split.
+ * md2ui: `mark_inline_spacers`. Each spacer inside a line swapped for its one-character
+ * mark, and each ` || ` for `INLINE_RULE`. A line that is nothing but a spacer is left for
+ * the block split; a line that opens with `|` is a table row, where `||` is an empty cell.
  */
 export function markInlineSpacers(kit: RegexKit, text: string): string {
-  if (!text.includes("+++")) return text;
+  if (!text.includes("+++") && !text.includes("||")) return text;
   return text
     .split("\n")
-    .map((line) =>
-      line.includes("+++") && kit.re(SPACER_RE).match(line) === null
-        ? kit.re(INLINE_TOKEN_RE).sub((m) => bySpelling(m.text()), line)
-        : line,
-    )
+    .map((line) => {
+      let out = line;
+      if (out.includes("+++") && kit.re(SPACER_RE).match(out) === null) {
+        out = kit.re(INLINE_TOKEN_RE).sub((m) => bySpelling(m.text()), out);
+      }
+      if (out.includes("||") && !lstrip(out).startsWith("|")) {
+        out = kit.re(RULE_TOKEN_RE).sub(INLINE_RULE, out);
+      }
+      return out;
+    })
     .join("\n");
 }
 
@@ -184,11 +194,11 @@ export function takeEdgeSpacers(content: string): [string | null, string | null,
   return [lead, trail, lead || trail ? s : content];
 }
 
-// md2ui: _BY_SPELLING and _EDGE, read off INLINE_SPACERS.
-const SPACER_MARKS = Object.keys(INLINE_SPACERS);
+// md2ui: the keys of INLINE_MARKS, every private mark a line can hold.
+const LINE_MARKS = Object.keys(INLINE_MARKS);
 
-// py: re.compile(f"[{_EDGE}]")
-const MARK_RE = compile(`[${SPACER_MARKS.join("")}]`);
+// py: re.compile(f"[{''.join(INLINE_MARKS)}]")
+const MARK_RE = compile(`[${LINE_MARKS.join("")}]`);
 
 /**
  * md2ui: `_row_space`. A spacer spelling recorded at cell boundary `at` of a row the
@@ -226,8 +236,8 @@ function liftCellEdges(row: GroupNode): void {
 }
 
 /**
- * md2ui: `restore_inline_spacer_text`. Every inline spacer mark left in the text is
- * the author's `+++` again, and each line-edge spacer goes to the node that became
+ * md2ui: `restore_inline_spacer_text`. Every inline mark left in the text is the
+ * author's `+++` or ` || ` again, and each line-edge spacer goes to the node that became
  * that line (for a cell of a row, the row).
  */
 export function restoreInlineSpacerText(kit: RegexKit, root: GroupNode): void {
@@ -246,8 +256,8 @@ export function restoreInlineSpacerText(kit: RegexKit, root: GroupNode): void {
       node.spacer_trail = null;
       node.spacer_beside = false;
     }
-    if (SPACER_MARKS.some((m) => node?.content.includes(m))) {
-      editContent(node, regexEdits(kit, MARK_RE, INLINE_SPACERS, node.content));
+    if (LINE_MARKS.some((m) => node?.content.includes(m))) {
+      editContent(node, regexEdits(kit, MARK_RE, INLINE_MARKS, node.content));
     }
     stack.push(...node.children);
   }

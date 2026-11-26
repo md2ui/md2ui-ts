@@ -3,7 +3,7 @@
 // `_vote_spacers`. A line's flow (`flow.ts`), an authored `:::` row (`column-row.ts`) and
 // a node with spacers at its edges (`leaves.ts`) measure their pieces with these.
 
-import { INLINE_SPACERS } from "../group/inline-marks.ts";
+import { INLINE_RULE, INLINE_SPACERS } from "../group/inline-marks.ts";
 import { GroupNode } from "../group/node.ts";
 import { dpDisplayEnabled } from "./display-gates.ts";
 import { spacerRow } from "./fit-votes.ts";
@@ -32,12 +32,13 @@ export function rowSpacerPx(run: Run, spelling: string): number {
 function separatorCell(run: Run, ch: string): GroupNode | null {
   const seps = run.theme.separators;
   let kind: string;
-  if (ch === "|") {
-    // `Draw` wins over `Bar`: no pipe character, just the line.
-    if (run.theme.vertical_rule.draw) kind = "rule";
-    else if (seps.bar) kind = "glyph";
-    else return null;
-  } else if (!seps.dash) {
+  if (ch === INLINE_RULE || (ch === "|" && run.theme.vertical_rule.draw)) {
+    // ` || ` asks for a line here, whatever `Draw` says; `Draw: yes` draws one at every
+    // ` | ` too, and wins over `Bar`.
+    kind = "rule";
+  } else if (ch === "|" && seps.bar) {
+    kind = "glyph";
+  } else if (ch === "|" || !seps.dash) {
     return null;
   } else {
     kind = "glyph";

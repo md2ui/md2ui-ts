@@ -19,6 +19,19 @@ export const INLINE_SPACERS = Object.freeze({
   "\ue142": "+++++",
 } as const);
 
+/**
+ * md2ui: `INLINE_RULE`. A ` || ` inside a line: a cut like ` | ` that always draws a
+ * vertical line in its gap, whatever `## Vertical Rule` `Draw` says. Two characters to
+ * the scans, so `markInlineSpacers` swaps it for this one the same way.
+ */
+export const INLINE_RULE = "\ue143";
+
+/** md2ui: `INLINE_MARKS`. Every private mark a line can hold, with the spelling written. */
+export const INLINE_MARKS: Readonly<Record<string, string>> = Object.freeze({
+  ...INLINE_SPACERS,
+  [INLINE_RULE]: "||",
+});
+
 /** md2ui: `_is_lone_emoji`. Nothing but emoji glyphs, ZWJ joiners and spaces aside. */
 export function isLoneEmoji(kit: RegexKit, s: string): boolean {
   const stripped = s.replaceAll("\u200d", "").replaceAll(" ", "");
@@ -31,7 +44,7 @@ const LINE_SEPARATORS = "|-";
  * md2ui: `_PASS2_SEPARATORS`. Every row separator: space required on both sides. The
  * dots `•` `·` `∙` `‧` are text, not separators (ADR-205).
  */
-export const PASS2_SEPARATORS = LINE_SEPARATORS + Object.keys(INLINE_SPACERS).join("");
+export const PASS2_SEPARATORS = LINE_SEPARATORS + Object.keys(INLINE_MARKS).join("");
 
 /** md2ui: `_ELEMENT_VARIANT_WRAPPERS`. Markers longest-first. */
 export const ELEMENT_VARIANT_WRAPPERS = ["***", "___", "**", "__", "*", "_"] as const;
