@@ -25,7 +25,7 @@ import {
   subgroupContentClassifiedMulti,
 } from "./block-passes.ts";
 import { splitAllLists, splitBlankLines, splitBlockquote, splitNewlines } from "./block-splits.ts";
-import { expandCardsWalk, restoreUnexpandedSentinels } from "./cards.ts";
+import { expandCardsWalk, groupLevel, restoreUnexpandedSentinels } from "./cards.ts";
 import { flagCharts } from "./charts.ts";
 import { type CodeBlockSpec, expandCodeBlocks, restoreCodeBlocks } from "./code-blocks.ts";
 import type { CardSpec } from "./constructs.ts";
@@ -281,7 +281,7 @@ class Grouper {
     this.code_specs = prepared.code;
     // md2ui: validate. Empty or white-space-only input is an empty root.
     this.ast = strip(this.text)
-      ? buildBlockAst(this.kit, this.text, this.ids)
+      ? buildBlockAst(this.kit, this.text, (line) => groupLevel(this.kit, this.card_specs, line))
       : new GroupNode("", "root");
     return this.ast;
   }

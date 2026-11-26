@@ -60,7 +60,7 @@ test("a stacked list does not narrow a grid of its kind", () => {
 // the kind occur.
 test("an orphaned leaf and a run of leaves are no occurrence of their kind", () => {
   const kit = new RegexKit();
-  const doc = "4.8/5.0 | ⭐\n\n__4.8/5.0__\nGlued, this turns into a group.\n⭐\n";
+  const doc = "4.8/5.0 | ⭐\n\n[\n__4.8/5.0__\nGrouped, this turns into a group.\n⭐\n]\n";
   const { root } = layoutInput(kit, groupMarkdown(doc, kit));
   const [orphaned, glued] = root.children;
   const orphan = orphaned?.children[0];

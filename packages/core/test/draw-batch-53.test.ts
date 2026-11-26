@@ -53,8 +53,8 @@ describe("### Elements (md2ui element_card_tests)", () => {
   });
 });
 
-// Two consecutive lines glue into one card.
-const CARD = "Title of the card\nIts second line\n";
+// A group of two lines is one card.
+const CARD = "[\nTitle of the card\nIts second line\n]\n";
 const textX = (theme: string): number | undefined =>
   paintMarkdown(CARD, theme, 500)
     .painted.list.entries.filter((e): e is TextEntry => e.type === "text")

@@ -3,8 +3,10 @@
 // and the walks around them): blank-line and newline splits, the list and quote
 // splitters, list-body restructuring, ordinals, the empty-leaf prune, line ids.
 import {
+  BLOCKQUOTE_LINE_RE,
   BREAK_TYPES,
   KEEP_WHEN_EMPTY,
+  LIST_MARKER_RE,
   type Piece,
   splitBlankLines,
   splitNewlines,
@@ -14,7 +16,7 @@ import { buildItemRows, handDownValign } from "./column-rows.ts";
 import { type IdMint, inheritGlue } from "./ids.ts";
 import { GroupNode, HEADING_TYPE_RE, type NodeType } from "./node.ts";
 import type { RegexKit } from "./py/re.ts";
-import { strip, toInt } from "./py/str.ts";
+import { lstrip, strip, toInt } from "./py/str.ts";
 import { flattenEmptyText, partitionDataPoints } from "./split-apply.ts";
 
 /** A block splitter: md2ui's `(label, text[, number])` pieces, or null. */
@@ -75,6 +77,40 @@ function partitionDataPointsOnto(
 }
 
 /**
+ * md2ui: `_block_piece`. Whether `text` is a list, a quote or a table: the multi-line
+ * pieces CommonMark itself makes one block, which stay one group with no bracket around
+ * them.
+ */
+function blockPiece(kit: RegexKit, text: string): boolean {
+  const first = lstrip(text).split("\n", 1)[0] ?? "";
+  return (
+    kit.re(LIST_MARKER_RE).match(first) !== null ||
+    kit.re(BLOCKQUOTE_LINE_RE).match(first) !== null ||
+    first.startsWith("|")
+  );
+}
+
+/**
+ * md2ui: `_glue_block_runs`. Each run of two or more list, quote or table pieces gets
+ * one segment id: a list is one block, so it stays one group as CommonMark makes it,
+ * while the prose lines around it are blocks of their own.
+ */
+function glueBlockRuns(kit: RegexKit, pieces: readonly GroupNode[], ids: IdMint): void {
+  let run: GroupNode[] = [];
+  for (const piece of [...pieces, null]) {
+    if (piece !== null && blockPiece(kit, piece.content)) {
+      run.push(piece);
+      continue;
+    }
+    if (run.length >= 2) {
+      const gid = ids.nextGlued();
+      for (const member of run) member.glued_content_id = gid;
+    }
+    run = [];
+  }
+}
+
+/**
  * md2ui: `_subgroup_content`. Depth-first: `splitter` applied to every node with
  * content. Returns the pieces for the parent to splice in place of a leaf TEXT node,
  * or null when the node stays (as a group holding its pieces, if it was split).
@@ -83,6 +119,11 @@ function partitionDataPointsOnto(
  * parent's glued segment and each later multi-line piece starts a fresh one.
  * `mintsSegments` is for the newline split only: an untagged node split into lines
  * is one glued segment of its own.
+ *
+ * A newline groups nothing (brackets hold a group) except where `glueLines` says it
+ * still does: inside a list item, whose own lines are one block. Elsewhere only a list,
+ * a quote or a table is a multi-line segment, and the lines of a paragraph become
+ * blocks of the parent, exactly as if a blank line separated them.
  */
 export function subgroupContent(
   kit: RegexKit,
@@ -91,10 +132,19 @@ export function subgroupContent(
   splitter: Splitter,
   crossesSegments: boolean,
   mintsSegments: boolean,
+  glueLines = false,
 ): GroupNode[] | null {
   const children: GroupNode[] = [];
   for (const child of [...node.children]) {
-    const spliced = subgroupContent(kit, ids, child, splitter, crossesSegments, mintsSegments);
+    const spliced = subgroupContent(
+      kit,
+      ids,
+      child,
+      splitter,
+      crossesSegments,
+      mintsSegments,
+      glueLines,
+    );
     if (spliced === null) children.push(child);
     else children.push(...spliced);
   }
@@ -109,7 +159,15 @@ export function subgroupContent(
   // `process()` path answer null for fewer than two pieces. Nor do these phases
   // run after data points are annotated, so there are none to partition.
   const result = splitter(kit, node.content);
-  if (result === null) return null;
+  if (result === null) {
+    if (mintsSegments && !glueLines && node.glued_content_id === null) {
+      // One list item, quote or table on several lines is a block too.
+      if (strip(node.content).includes("\n") && blockPiece(kit, node.content)) {
+        node.glued_content_id = ids.nextGlued();
+      }
+    }
+    return null;
+  }
 
   const pieces = result.map(([type, content]) => new GroupNode(content, type));
   if (crossesSegments) {
@@ -118,16 +176,18 @@ export function subgroupContent(
       if (i === 0 && node.glued_content_id !== null) {
         // Continuation of the parent's segment: a member, not its own wrapper.
         piece.glued_content_id = node.glued_content_id;
-      } else if (text.includes("\n")) {
-        // A fresh multi-line paragraph segment: it is its own wrapper.
+      } else if (text.includes("\n") && (glueLines || blockPiece(kit, text))) {
+        // A fresh multi-line segment: it is its own wrapper.
         piece.glued_content_id = ids.nextGlued();
         piece.glue_root = true;
       }
     });
   } else {
     let segId = node.glued_content_id;
-    // A lone multi-line paragraph: one glued segment of its own.
-    if (segId === null && mintsSegments && pieces.length >= 2) segId = ids.nextGlued();
+    if (segId === null && mintsSegments && glueLines && pieces.length >= 2) {
+      // A lone multi-line paragraph: one glued segment of its own.
+      segId = ids.nextGlued();
+    } else if (segId === null && mintsSegments) glueBlockRuns(kit, pieces, ids);
     if (segId !== null) {
       for (const piece of pieces) piece.glued_content_id ??= segId;
     }
@@ -136,6 +196,17 @@ export function subgroupContent(
   // A leaf TEXT being split: its pieces replace it in the parent.
   if (node.type === "text" && node.children.length === 0) {
     handDownValign(node, pieces); // a `...` region's place goes too
+    return pieces;
+  }
+  // A paragraph's lines, unglued, are the parent's blocks: its GROUP goes.
+  if (
+    mintsSegments &&
+    !glueLines &&
+    node.type === "group" &&
+    node.children.length === 0 &&
+    !node.glue_root
+  ) {
+    handDownValign(node, pieces);
     return pieces;
   }
 
@@ -251,8 +322,8 @@ function applySplitterRecursive(
 export function restructureListBodies(kit: RegexKit, ids: IdMint, node: GroupNode): void {
   for (const child of [...node.children]) restructureListBodies(kit, ids, child);
   if (LIST_ITEM_LABELS.includes(node.type) && node.content) {
-    subgroupContent(kit, ids, node, splitBlankLines, true, false);
-    subgroupContent(kit, ids, node, splitNewlines, false, true);
+    subgroupContent(kit, ids, node, splitBlankLines, true, false, true);
+    subgroupContent(kit, ids, node, splitNewlines, false, true, true);
     buildItemRows(kit, node, stampColumnDivider);
   }
 }

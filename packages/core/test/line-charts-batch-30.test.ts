@@ -38,7 +38,7 @@ const FUNDS =
   "- SPY: $718.66 (Apr) → $756.48 → $767.87 (Now)\n" +
   "- QQQ: $667.74 → $738.31 → $728.08\n" +
   "- DIA: $496.65 → $510.78 → $513.86\n";
-const DECLARED = "Price (USD):\n- SPY: 718 → 756 → 767\n- DIA: 496 → 510 → 513\n";
+const DECLARED = "[\nPrice (USD):\n- SPY: 718 → 756 → 767\n- DIA: 496 → 510 → 513\n]\n";
 
 /** The one `line_chart` hint a document lays out, as the leaf carries it. */
 function leafData(markdown: string, themeText: string): Group {

@@ -78,9 +78,9 @@ test("a label over a split value line is a pair, and the tiles run together", ()
   const tiles = glued(
     groupDocument(
       "## \n\n" +
-        "... _Revenue_ ...\n... ___$129K___ ...\n\n" +
-        "... _Wealth Management_ ...\n... ___$412M___ ...\n\n" +
-        "... _Available balance_ ...\n... ___1,204___ | tems ...\n",
+        "[\n... _Revenue_ ...\n... ___$129K___ ...\n]\n\n" +
+        "[\n... _Wealth Management_ ...\n... ___$412M___ ...\n]\n\n" +
+        "[\n... _Available balance_ ...\n... ___1,204___ | tems ...\n]\n",
     ),
   );
   expect(tiles).toHaveLength(3);

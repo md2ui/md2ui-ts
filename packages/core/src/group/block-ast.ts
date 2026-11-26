@@ -1,19 +1,16 @@
-// The heading-level block structure of a document or a card body (md2ui:
-// markdown_grouper._build_block_ast and the passes it runs).
+// The heading-level block structure of a document, a card body or a group body (md2ui:
+// grouper_block_ast._build_block_ast and the passes it runs).
 //
-// Headings nest sections; thematic breaks become leaves of their own kind; a run of
-// lines glued to a heading travels into its section. Multi-line text is left on the
-// nodes for Phase 1's blank-line and newline splits to break up.
+// Headings nest sections, each starting at its heading line; thematic breaks become
+// leaves of their own kind. Multi-line text is left on the nodes for Phase 1's
+// blank-line and newline splits to break up.
 import {
   breakNodeType,
-  gluedRules,
-  gluedRuns,
   PARTITION_TYPES,
   scopeItemDividers,
   stampColumnDivider,
 } from "./block-splits.ts";
 import { buildColumnRows, buildVerticalSprings } from "./column-rows.ts";
-import type { IdMint } from "./ids.ts";
 import { GroupNode, type NodeType } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { lstrip, rstrip, strip } from "./py/str.ts";
@@ -28,8 +25,8 @@ const FIXED_STYLE_ID_PATTERN = compile("^([a-z0-9]+(?:-[a-z0-9]+)*)-([1-9][0-9]*
 
 /**
  * md2ui: `_segment_lines_with_hrs`. Ordered TEXT / BREAK children from
- * `lines[start:end]`: each run of non-break lines one TEXT node, stamped with its first
- * line's glued segment id, and each break line a leaf of its kind.
+ * `lines[start:end]`: each run of non-break lines one TEXT node, and each break line a
+ * leaf of its kind.
  */
 function segmentLinesWithHrs(
   kit: RegexKit,
@@ -37,21 +34,14 @@ function segmentLinesWithHrs(
   hrLines: ReadonlySet<number>,
   start: number,
   end: number,
-  lineSegId: readonly (number | null)[],
 ): GroupNode[] {
   const out: GroupNode[] = [];
   const buf: string[] = [];
-  let firstIdx: number | null = null;
 
   const flush = (): void => {
     const text = strip(buf.join("\n"));
-    if (text) {
-      const node = new GroupNode(text, "text");
-      if (firstIdx !== null) node.glued_content_id = lineSegId[firstIdx] ?? null;
-      out.push(node);
-    }
+    if (text) out.push(new GroupNode(text, "text"));
     buf.length = 0;
-    firstIdx = null;
   };
 
   for (let i = start; i < end; i += 1) {
@@ -64,7 +54,6 @@ function segmentLinesWithHrs(
       if (kind === "column_divider") stampColumnDivider(kit, brk, line);
       out.push(brk);
     } else {
-      if (firstIdx === null && strip(line)) firstIdx = i;
       buf.push(line);
     }
   }
@@ -110,18 +99,68 @@ function liftTrailingContentBreaks(node: GroupNode): void {
 }
 
 /**
- * md2ui: `_build_block_ast`. A heading-level tree for `text`, a document or a card
- * body. Glued segment ids come from `ids`, so they stay unique across the document.
+ * md2ui: `_row_start`. Where the section of the heading at `line` starts: at the
+ * heading, unless the lines directly above it, with no blank line, hold a `:::` or
+ * `...` partition. A partition says "what is above me and what is below me share one
+ * box", so those lines are the heading's row (its cell 1 or its region above), and the
+ * section starts with them. Any other break, a blank line or a heading bounds them; a
+ * run straight out of the previous heading is that heading's body.
+ *
+ * md2ui keeps this one rule of the old heading peel (owner, 2026-11-25) and files it
+ * as a finding: it may change again.
  */
-export function buildBlockAst(kit: RegexKit, text: string, ids: IdMint): GroupNode {
+function rowStart(
+  kit: RegexKit,
+  lines: readonly string[],
+  breaks: ReadonlySet<number>,
+  headings: ReadonlySet<number>,
+  line: number,
+): number {
+  let start = line;
+  let j = line - 1;
+  let partition = false;
+  while (j >= 0 && strip(lines[j] as string) && !headings.has(j)) {
+    const kind = breaks.has(j) ? breakNodeType(kit, lines[j] as string) : null;
+    if (kind !== null && !PARTITION_TYPES.includes(kind)) break;
+    partition ||= kind !== null;
+    start = j;
+    j -= 1;
+  }
+  if (!partition || (j >= 0 && headings.has(j))) return line;
+  return start;
+}
+
+/**
+ * md2ui: `_build_block_ast`. A heading-level tree for `text`, a document, a card body
+ * or a group body.
+ *
+ * `group` says `text` is a bracket group's body: a group holding a heading is that
+ * heading's card, so the heading's section starts at the group's first line, and what
+ * is written above the heading draws above its title (in its row, when a `:::` divides
+ * it).
+ *
+ * `groupLevel` reads a line that is a bracket group holding a heading (its sentinel) as
+ * that heading's level: the group is the heading's section, so it closes the sections
+ * a heading of its level would, and its section ends with it, so what follows stays in
+ * the section around.
+ */
+export function buildBlockAst(
+  kit: RegexKit,
+  text: string,
+  groupLevel: (line: string) => number | null,
+  group = false,
+): GroupNode {
   const root = new GroupNode("", "root");
   if (!strip(text)) return root;
 
   const lines = scopeItemDividers(kit, text.split("\n"));
 
   // Headings and break lines. Every break cuts the document the same way; what it
-  // leaves behind is decided by re-testing the line.
-  const headings: [number, number, string][] = [];
+  // leaves behind is decided by re-testing the line. A newline does not group: no line
+  // is glued to the next, and nothing written above a heading is drawn in its section
+  // (a group is written with brackets, where a heading's section starts at the group's
+  // first line). A group holding a heading stands as a heading with no text.
+  const headings: [line: number, level: number, text: string | null][] = [];
   const hrLines = new Set<number>();
   lines.forEach((line, i) => {
     if (breakNodeType(kit, line) !== null) {
@@ -129,25 +168,17 @@ export function buildBlockAst(kit: RegexKit, text: string, ids: IdMint): GroupNo
       return;
     }
     const m = kit.re(HEADING_PATTERN).match(line);
-    if (m !== null) headings.push([i, m.text(1).length, line]);
+    if (m !== null) {
+      headings.push([i, m.text(1).length, line]);
+      return;
+    }
+    const level = groupLevel(strip(line));
+    if (level) headings.push([i, level, null]);
   });
-  // A `---` tight inside a run of lines divides that block rather than cutting it: it
-  // stays a line of its text, minted by `splitNewlines`.
-  for (const i of gluedRules(kit, lines, hrLines, new Set(headings.map(([ln]) => ln)))) {
-    hrLines.delete(i);
-  }
-
-  // Each glued run (two or more lines, `gluedRuns`) shares one segment id; a lone
-  // line is not glued.
-  const lineSegId: (number | null)[] = lines.map(() => null);
-  for (const run of gluedRuns(kit, lines, hrLines)) {
-    const gid = ids.nextGlued();
-    for (const k of run) lineSegId[k] = gid;
-  }
 
   if (headings.length === 0) {
     if (hrLines.size > 0) {
-      root.children = segmentLinesWithHrs(kit, lines, hrLines, 0, lines.length, lineSegId);
+      root.children = segmentLinesWithHrs(kit, lines, hrLines, 0, lines.length);
       // No section for a `***` to close, and no heading for a `:::` to lift out of.
       applySectionStops(root);
       buildColumnRows(kit, root);
@@ -158,41 +189,37 @@ export function buildBlockAst(kit: RegexKit, text: string, ids: IdMint): GroupNo
     return root;
   }
 
-  // A run sitting directly against a heading (bounded above by a blank line, a break
-  // or the document start) is absorbed into that heading's group. The partition
-  // breaks, `:::` and `...`, are transparent to the peel.
   const headingLines = new Set(headings.map(([ln]) => ln));
-  const peelStart = (lineNum: number): number => {
-    let runStart = lineNum;
-    let j = lineNum - 1;
-    while (j >= 0 && strip(lines[j] as string) && !headingLines.has(j)) {
-      const kind = breakNodeType(kit, lines[j] as string);
-      if (hrLines.has(j) && !(kind !== null && PARTITION_TYPES.includes(kind))) break;
-      runStart = j;
-      j -= 1;
-    }
-    if (j >= 0 && headingLines.has(j)) return lineNum;
-    return runStart;
-  };
-  const peelStarts = headings.map(([ln]) => peelStart(ln));
+  const starts = headings.map(([ln]) => rowStart(kit, lines, hrLines, headingLines, ln));
+  if (group && headings[0]?.[2] !== null) starts[0] = 0;
 
-  // The preamble before the first heading (less any run that heading absorbs).
-  root.children.push(
-    ...segmentLinesWithHrs(kit, lines, hrLines, 0, peelStarts[0] as number, lineSegId),
-  );
+  // The preamble before the first heading.
+  root.children.push(...segmentLinesWithHrs(kit, lines, hrLines, 0, starts[0] as number));
 
   const stack: [GroupNode, number][] = [[root, 0]];
   headings.forEach(([lineNum, level, headingText], idx) => {
-    // The body ends where the next heading's absorbed run begins.
-    const contentEnd = peelStarts[idx + 1] ?? lines.length;
+    // The body ends where the next section starts.
+    const contentEnd = starts[idx + 1] ?? lines.length;
+    for (let top = stack.at(-1); stack.length > 1 && (top?.[1] ?? 0) >= level; top = stack.at(-1)) {
+      stack.pop();
+    }
+    const parent = (stack.at(-1) as [GroupNode, number])[0];
+    if (headingText === null) {
+      // A group that is a heading's section: it and what follows it go to the section
+      // around.
+      parent.children.push(
+        ...segmentLinesWithHrs(kit, lines, hrLines, starts[idx] as number, contentEnd),
+      );
+      return;
+    }
 
-    const group = new GroupNode("", "group");
-    group.heading_group = true;
-    group.heading_level = level;
+    const section = new GroupNode("", "group");
+    section.heading_group = true;
+    section.heading_level = level;
 
-    // The absorbed leading run (an image glued above the heading, say).
-    group.children.push(
-      ...segmentLinesWithHrs(kit, lines, hrLines, peelStarts[idx] as number, lineNum, lineSegId),
+    // A row's cells written above the heading (`rowStart`).
+    section.children.push(
+      ...segmentLinesWithHrs(kit, lines, hrLines, starts[idx] as number, lineNum),
     );
 
     let visible = lstrip(headingText, "# ");
@@ -205,22 +232,15 @@ export function buildBlockAst(kit: RegexKit, text: string, ids: IdMint): GroupNo
       const style = kit.re(FIXED_STYLE_ID_PATTERN).fullmatch(headingId);
       if (style !== null) fixedStyleKey = style.text(1);
     }
-    group.heading_id = headingId;
-    group.fixed_style_key = fixedStyleKey;
-    const heading = new GroupNode(visible, `heading${level}` as NodeType);
-    heading.glued_content_id = lineSegId[lineNum] ?? null;
-    group.children.push(heading);
+    section.heading_id = headingId;
+    section.fixed_style_key = fixedStyleKey;
+    section.children.push(new GroupNode(visible, `heading${level}` as NodeType));
 
     // The body, breaks in source position.
-    group.children.push(
-      ...segmentLinesWithHrs(kit, lines, hrLines, lineNum + 1, contentEnd, lineSegId),
-    );
+    section.children.push(...segmentLinesWithHrs(kit, lines, hrLines, lineNum + 1, contentEnd));
 
-    for (let top = stack.at(-1); stack.length > 1 && (top?.[1] ?? 0) >= level; top = stack.at(-1)) {
-      stack.pop();
-    }
-    stack.at(-1)?.[0].children.push(group);
-    stack.push([group, level]);
+    parent.children.push(section);
+    stack.push([section, level]);
   });
 
   applySectionStops(root);

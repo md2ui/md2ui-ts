@@ -107,7 +107,7 @@ test("a chart draws a track and a bar per row, scaled against 100", () => {
 
 test("a five-row two-series chart draws a legend and vertical bars in series colours", () => {
   const painted = paintMarkdown(
-    "# T\n\nSales, Costs:\n- Jan: 90%, 10%\n- Feb: 40%, 20%\n- Mar: 70%, 30%\n- Apr: 70%, 30%\n- May: 70%, 30%\n",
+    "# T\n\n[\nSales, Costs:\n- Jan: 90%, 10%\n- Feb: 40%, 20%\n- Mar: 70%, 30%\n- Apr: 70%, 30%\n- May: 70%, 30%\n]\n",
     "## Charts\nBar thickness: 18\nBar width: fill\n",
     600,
   );

@@ -70,8 +70,8 @@ const isRating = (n: GroupNode | undefined): boolean =>
 // md2ui markdown_kind_line_tolerance_tests: test_rating_line_is_its_own_kind
 test("a rating line keeps a review body from twinning its header", () => {
   const root = groupDocument(
-    "![Sophia](https://example.com/sophia.jpg)\n**Sophia Rossi**\nClass of 2023\n\n" +
-      '⭐⭐⭐⭐⭐\n"This class was an absolute dream!"\n',
+    "[\n![Sophia](https://example.com/sophia.jpg)\n**Sophia Rossi**\nClass of 2023\n]\n\n" +
+      '[\n⭐⭐⭐⭐⭐\n"This class was an absolute dream!"\n]\n',
   );
   const [header, body] = root.children as [GroupNode, GroupNode];
   expect(isRating(body.children[0])).toBe(true);
@@ -81,7 +81,7 @@ test("a rating line keeps a review body from twinning its header", () => {
 // md2ui markdown_kind_line_tolerance_tests: test_what_reads_as_a_rating_line
 test("rating glyphs alone, half star at most; a lone star stays an emoji", () => {
   const line = (text: string): GroupNode =>
-    section(`## R\n\n${text}\nA quote that runs on.\n`).children[1]?.children[0] as GroupNode;
+    section(`## R\n\n[\n${text}\nA quote that runs on.\n]\n`).children[1]?.children[0] as GroupNode;
   for (const text of ["⭐⭐⭐⭐⭐", "★★★★½", "★★★☆☆", "**★★★**", "⭐️⭐️⭐️"]) {
     expect(isRating(line(text)), text).toBe(true);
   }
@@ -93,7 +93,9 @@ test("rating glyphs alone, half star at most; a lone star stays an emoji", () =>
 
 // md2ui markdown_kind_line_tolerance_tests: test_pair_still_never_twins_a_three_line_block
 test("a pair never matches a three-line block", () => {
-  const days = section("## Days\n\n### \n_FRI_\n___20___\n\n### \nStandup\nReview\nRetro\n");
+  const days = section(
+    "## Days\n\n### \n[\n_FRI_\n___20___\n]\n\n### \n[\nStandup\nReview\nRetro\n]\n",
+  );
   const [a, b] = days.children.slice(1) as [GroupNode, GroupNode];
   expect(kindSignatures(kit, a, [])[0]).toMatch(/^pair\(/);
   expect(treeSimilar(kit, a, b, new Map())).toBe(false);

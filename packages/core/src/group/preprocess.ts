@@ -13,14 +13,10 @@ import {
   LIST_MARKER_RE,
 } from "./block-splits.ts";
 import { type CodeBlockSpec, extractCodeBlocks } from "./code-blocks.ts";
-import {
-  type BracketConstruct,
-  type CardSpec,
-  isGroupLink,
-  scanBracketConstructs,
-} from "./constructs.ts";
+import { type BracketConstruct, type CardSpec, isGroupLink } from "./constructs.ts";
 import { protectEscapedTaskControls } from "./drawing-elements.ts";
 import { EARLY_ESCAPES, escapesOutsideCode } from "./escapes.ts";
+import { headingLevel, scanBracketConstructs } from "./groups.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { dedent, strip } from "./py/str.ts";
 import { protectEscapedSliders, SLIDER_RE } from "./sliders.ts";
@@ -108,10 +104,11 @@ export function preprocess(kit: RegexKit, source: string): Preprocessed {
 }
 
 /**
- * md2ui: `_rewrite_constructs`. Every link / image construct normalised: an
- * inline label spread over lines is flattened onto one, a block label (or a lone
- * link's glued lines) becomes a card sentinel, and a construct its own kind already encloses (or one past the
- * card depth) degrades to its label text, or disappears if it is an image.
+ * md2ui: `_rewrite_constructs`. Every construct normalised: a bracket group is
+ * always a card sentinel; an inline label spread over lines is flattened onto one, a
+ * block label (or a lone link's two lines) becomes a card sentinel, and a construct its
+ * own kind already encloses (or one past the card depth) degrades to its label text, or
+ * disappears if it is an image.
  */
 function rewriteConstructs(
   kit: RegexKit,
@@ -127,6 +124,14 @@ function rewriteConstructs(
   const out: string[] = [];
   let prev = 0;
   for (const c of constructs) {
+    if (c.url === null) {
+      // A group is always a card, and always on a line of its own: after `][` the next
+      // one starts on the line the last one closed on.
+      out.push(text.slice(prev, c.start) || (prev > 0 ? "\n" : ""));
+      prev = c.end;
+      out.push(plantCard(kit, cards, c, depth, inLink, inImage));
+      continue;
+    }
     out.push(text.slice(prev, c.start));
     prev = c.end;
 
@@ -156,6 +161,7 @@ function rewriteConstructs(
  * md2ui: `_plant_card`. Stashes a block-content construct and returns its sentinel.
  * The body is dedented (a card inside a list item carries the item's indent) and
  * normalised like the document, with this construct's kind added to the enclosing set.
+ * A group (no URL) is neither a link nor an image and takes no depth.
  */
 function plantCard(
   kit: RegexKit,
@@ -165,16 +171,18 @@ function plantCard(
   inLink: boolean,
   inImage: boolean,
 ): string {
+  const link = c.url !== null;
   let inner = rewriteConstructs(
     kit,
     cards,
     dedent(kit, c.inner),
-    depth + 1,
-    inLink || !c.is_image,
+    link ? depth + 1 : depth,
+    inLink || (link && !c.is_image),
     inImage || c.is_image,
   );
   inner = finishLines(kit, inner, HEADING_PATTERN, BACKSLASH_ESCAPE_RE);
   const cid = cards.length;
-  cards.push({ is_image: c.is_image, url: c.url, inner, raw: c.raw });
+  const level = link ? null : headingLevel(kit, inner);
+  cards.push({ is_image: c.is_image, url: c.url, inner, raw: c.raw, level });
   return cardSentinel(cid);
 }

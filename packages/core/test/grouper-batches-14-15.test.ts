@@ -1,8 +1,7 @@
 // Grouper rules at edges the corpus reaches once or not at all: an escaped `\#`, the
-// pair kind, a `:::` cell holding only a spacer and `---` that paints but never cuts.
+// pair kind and a `:::` cell holding only a spacer.
 // Expected values are md2ui's own tests; these run without fixtures.
 import { expect, test } from "vitest";
-import { gluedRules } from "../src/group/block-splits.ts";
 import { groupDocument } from "../src/group/grouper.ts";
 import type { GroupNode } from "../src/group/node.ts";
 import { RegexKit } from "../src/group/py/re.ts";
@@ -41,18 +40,18 @@ test("an authored heading inside a list item keeps its level", () => {
 
 // md2ui grouper_kind_tokens_tests: the pair kind.
 const DATE_AND_AGENDA =
-  "## \n\n_FRI_\n___20___\n\n" +
+  "## \n\n[\n_FRI_\n___20___\n]\n\n[\n" +
   "4:00 PM ... Finish packing\n6:00 PM ... Drop off keys\n" +
-  "6:30 PM ... Leave for airport\n";
+  "6:30 PM ... Leave for airport\n]\n";
 
-test("a two-line glued block never twins with a three-line one", () => {
+test("a two-line group never twins with a three-line one", () => {
   const [date, agenda] = glued(groupDocument(DATE_AND_AGENDA));
   expect(date?.kind_hash).not.toBe(agenda?.kind_hash);
   expect([date?.run_key, agenda?.run_key]).toEqual([null, null]);
 });
 
 test("two pairs still twin", () => {
-  const [a, b] = glued(groupDocument("## \n\nAccuracy\n**94%**\n\nRecall\n**81%**\n"));
+  const [a, b] = glued(groupDocument("## \n\n[\nAccuracy\n**94%**\n]\n\n[\nRecall\n**81%**\n]\n"));
   expect(a?.kind_hash).toBe(b?.kind_hash);
   expect(a?.run_key).not.toBeNull();
   expect(a?.run_key).toBe(b?.run_key);
@@ -98,34 +97,6 @@ test("spacer cells at a row's ends are the row's own edges", () => {
   const row = theRow(groupDocument("++++\n\n:::\n\nAlpha\n\n:::\n\nBravo\n\n:::\n\n+++\n"));
   expect(row.children.map((c) => c.content)).toEqual(["Alpha", "Bravo"]);
   expect([row.spacer_lead, row.spacer_trail]).toEqual(["++++", "+++"]);
-});
-
-// md2ui horizontal_rule_tests and column_divider_tests: `---` paints, never cuts.
-test("a tight rule divides one glued block", () => {
-  const root = groupDocument("Alpha one\n---\nBeta two\n---\nGamma three\n");
-  expect(root.children.map((c) => [c.type, c.glued_content_group])).toEqual([["group", true]]);
-  expect(root.children[0]?.children.map((c) => c.type)).toEqual([
-    "text",
-    "horizontal_rule",
-    "text",
-    "horizontal_rule",
-    "text",
-  ]);
-});
-
-test("a rule beside a heading, a list or a blank line still cuts", () => {
-  const kit = new RegexKit();
-  const cuts = (text: string): number[] => {
-    const lines = text.split("\n");
-    const breaks = new Set([1]);
-    return [...gluedRules(kit, lines, breaks, new Set())];
-  };
-  expect(cuts("Alpha\n---\nBeta")).toEqual([1]);
-  expect(cuts("Alpha\n---\n")).toEqual([]);
-  expect(cuts("- item\n---\nBeta")).toEqual([]);
-  expect(cuts("> quote\n---\nBeta")).toEqual([]);
-  expect(cuts("Alpha\n---\n| a |")).toEqual([]);
-  expect([...gluedRules(kit, ["## A", "---", "Text"], new Set([1]), new Set([0]))]).toEqual([]);
 });
 
 test("a rule does not end a row", () => {

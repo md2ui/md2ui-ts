@@ -97,6 +97,7 @@ test("a line of Text links runs with lines of plain buttons", () => {
 test("an overlay's lone link still matches a chip-badged link line", () => {
   const stays = `## Stays
 
+[
 ###
 ![
 \`Guest favourite\` ... _[🤍](agent:save?id=1)_
@@ -104,7 +105,9 @@ test("an overlay's lone link still matches a chip-badged link line", () => {
 ](https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800)
 **Flat in the centre**
 _6–8 Nov_
+]
 
+[
 ###
 ![
 ... _[🤍](agent:save?id=4)_
@@ -113,6 +116,7 @@ _6–8 Nov_
 ](https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800)
 **Condo in Zazil Ha**
 _23–25 Oct_
+]
 `;
   expect(runSizes(section(stays))).toEqual([2]);
 });

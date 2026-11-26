@@ -102,8 +102,8 @@ test("a run of list items alone has no card unless `List card: yes`", () => {
   expect(cards("## Plans\n\n- A | B\n- C | D\n- E | F\n")).toBe(0);
 });
 
-test("a lead-in glued to the list keeps the run's card", () => {
-  expect(cards("## Lead\n\nIngredients:\n- Flour\n- Sugar\n")).toBe(1);
+test("a lead-in grouped with the list keeps the run's card", () => {
+  expect(cards("## Lead\n\n[\nIngredients:\n- Flour\n- Sugar\n]\n")).toBe(1);
 });
 
 test("the items keep their arrangement; only the card goes", () => {

@@ -44,22 +44,11 @@ test("an escaped task box draws as written", () => {
 
 // md2ui column_spring_tests: test_a_spring_keeps_the_card_one_glued_block
 test("a spring keeps the card one glued block", () => {
-  const card = nodes(groupDocument("## \n🎯\n__Title__\n...\n_Caption_\n")).find(
+  const card = nodes(groupDocument("## \n[\n🎯\n__Title__\n...\n_Caption_\n]\n")).find(
     (n) => n.heading_group,
   );
   expect(card?.glued_content_group).toBe(true);
   expect(card?.valign_group).toBe(true);
   const nested = nodes(card as GroupNode).filter((n) => n !== card && n.glued_content_group);
   expect(nested).toEqual([]);
-});
-
-// The other side of the same rule (md2ui `glued_runs`): a spring with a blank line
-// beside it ends the run like any break.
-test("a spring beside a blank line still ends the run", () => {
-  const card = nodes(groupDocument("## \n🎯\n__Title__\n\n...\n_Caption_\n")).find(
-    (n) => n.heading_group,
-  );
-  expect(card?.valign_group).toBe(true);
-  expect(nodes(card as GroupNode).filter((n) => n.glued_content_group)).not.toEqual([]);
-  expect(card?.glued_content_group).toBe(false);
 });

@@ -122,7 +122,7 @@ test("blank lines inside a side never add columns", () => {
 test("blank-separated groups stay in the first side", () => {
   const row = theRow(
     groupDocument(
-      "_Contributor_\n**Haqqi**\n\n_Reading time_\n2 minutes\n::: 1 >\n" +
+      "[\n_Contributor_\n**Haqqi**\n]\n\n[\n_Reading time_\n2 minutes\n]\n::: 1 >\n" +
         "First paragraph.\n\nSecond paragraph.\n:::3\n",
     ),
   );

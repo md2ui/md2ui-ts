@@ -1,7 +1,7 @@
-// Block-content link and image cards (md2ui: markdown_grouper._expand_cards_walk,
-// _expand_cards_in, _build_card, _restore_unexpanded_sentinels). Phase 2.13 replaces
-// each card sentinel with the subtree of its body, grouped as a little document of
-// its own; the safety net puts back any sentinel the expander missed.
+// Block-content link and image cards, and bracket groups (md2ui: grouper_cards
+// _expand_cards_walk, _expand_cards_in, _build_card, _restore_unexpanded_sentinels).
+// Phase 2.13 replaces each card sentinel with the subtree of its body, grouped as a
+// little document of its own; the safety net puts back any sentinel the expander missed.
 import { destinationUrl } from "../utils/image-params.ts";
 import { buildBlockAst } from "./block-ast.ts";
 import {
@@ -13,6 +13,7 @@ import {
 } from "./block-passes.ts";
 import { splitAllLists, splitBlankLines, splitBlockquote, splitNewlines } from "./block-splits.ts";
 import type { CardSpec } from "./constructs.ts";
+import { markGroup } from "./groups.ts";
 import { type IdMint, inheritGlue } from "./ids.ts";
 import { GroupNode } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
@@ -29,6 +30,25 @@ export interface CardContext {
 const CARD_SENTINEL_RE = compile(String.raw`⟦md2ui-card-(\d+)⟧`);
 // md2ui: _CARD_SENTINEL_MARK, a cheap "might contain one" test.
 const CARD_SENTINEL_MARK = "⟦";
+
+/**
+ * md2ui: `CardContext.group_level`. The heading level of the bracket group `line`
+ * stands for, if it is one holding a heading (`buildBlockAst`).
+ */
+export function groupLevel(kit: RegexKit, cards: readonly CardSpec[], line: string): number | null {
+  const m = kit.re(CARD_SENTINEL_RE).fullmatch(line);
+  return m === null ? null : (cards[toInt(m.text(1))]?.level ?? null);
+}
+
+/**
+ * md2ui: `_is_group_sentinel`. Whether `line` is the sentinel of a group: a bracket
+ * group, or a link card, the same group made clickable. An image card is a picture with
+ * content.
+ */
+function isGroupSentinel(kit: RegexKit, ctx: CardContext, line: string): boolean {
+  const m = kit.re(CARD_SENTINEL_RE).fullmatch(line);
+  return m !== null && ctx.cards[toInt(m.text(1))]?.is_image === false;
+}
 
 /** md2ui: `_expand_cards_walk`. Every card sentinel replaced by its body's subtree. */
 export function expandCardsWalk(kit: RegexKit, ctx: CardContext, node: GroupNode): void {
@@ -63,19 +83,25 @@ function expandCardsIn(kit: RegexKit, ctx: CardContext, node: GroupNode): void {
 
 /**
  * md2ui: `_build_card`. One card's node, body and all: the body grouped as its own
- * little document and given Phase 1, 2 and 2.1's passes. An image card keeps its
- * URL as `card_bg_url`; a link card is a plain GROUP carrying `link_url`.
+ * little document and given Phase 1, 2 and 2.1's passes, then a group's meaning
+ * (`markGroup`). An image card keeps its URL as `card_bg_url`; a link card is a plain
+ * GROUP carrying `link_url`, and a bracket group one with none.
  */
 function buildCard(kit: RegexKit, ctx: CardContext, spec: CardSpec): GroupNode {
   let card: GroupNode;
-  if (spec.is_image) {
+  if (spec.is_image && spec.url !== null) {
     card = new GroupNode("", "image_card");
     card.card_bg_url = destinationUrl(spec.url);
   } else {
     card = new GroupNode("", "group");
     card.link_url = spec.url;
   }
-  const sub = buildBlockAst(kit, spec.inner, ctx.ids);
+  const sub = buildBlockAst(
+    kit,
+    spec.inner,
+    (line) => groupLevel(kit, ctx.cards, line),
+    spec.url === null,
+  );
   if (sub.children.length > 0) {
     // The flag a `...` line leaves on the body's root is the card's: it holds the regions.
     card.children = sub.children;
@@ -89,6 +115,13 @@ function buildCard(kit: RegexKit, ctx: CardContext, spec: CardSpec): GroupNode {
   pruneEmpty(card);
   restructureListBodies(kit, ctx.ids, card);
   stampListOrdinals(kit, card);
+  const blocks = strip(spec.inner, "\n").replaceAll(" ", "").includes("\n\n");
+  markGroup(
+    card,
+    (line) => isGroupSentinel(kit, ctx, line),
+    ctx.ids,
+    !(spec.is_image && blocks),
+  );
   // A body may itself hold a card (a link card wrapping an image card).
   expandCardsWalk(kit, ctx, card);
   return card;

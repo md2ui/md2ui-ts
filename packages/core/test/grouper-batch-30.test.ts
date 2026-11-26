@@ -187,7 +187,7 @@ const FUNDS =
   "- SPY: $718.66 (Apr) → $756.48 → $767.87 (Now)\n" +
   "- QQQ: $667.74 → $738.31 → $728.08\n" +
   "- DIA: $496.65 → $510.78 → $513.86\n";
-const DECLARED = "Price (USD):\n- SPY: 718 → 756 → 767\n- DIA: 496 → 510 → 513\n";
+const DECLARED = "[\nPrice (USD):\n- SPY: 718 → 756 → 767\n- DIA: 496 → 510 → 513\n]\n";
 
 const lineGroups = (text: string): GroupNode[] =>
   nodes(groupDocument(text)).filter((n) => n.line_group);
@@ -401,7 +401,7 @@ test("magnitudes chart as written", () => {
 test("sizes and measurements are declared, not written", () => {
   expect(charts("- A: 61 GB\n- B: 64 GB\n- C: 70 GB\n")).toHaveLength(0);
   expect(charts("- A: 12 kg\n- B: 14 kg\n- C: 9 kg\n")).toHaveLength(0);
-  const found = charts("Storage (GB):\n- A: 61\n- B: 64\n- C: 70\n");
+  const found = charts("[\nStorage (GB):\n- A: 61\n- B: 64\n- C: 70\n]\n");
   expect(found).toHaveLength(1);
   expect(found[0]?.["display_unit"]).toBe("GB");
 });
@@ -410,26 +410,28 @@ test("sizes and measurements are declared, not written", () => {
 // grouper half; `check` is md2ui's): a unit may be 32 characters (`value_format.MAX_UNIT`).
 test("a unit in words declares; one over 32 characters, or on a line over six words, does not", () => {
   const rows = "- Apple: 52\n- Microsoft: 21\n- Nvidia: 310\n";
-  const long = charts(`Average daily volume (millions of shares):\n${rows}`);
+  const long = charts(`[\nAverage daily volume (millions of shares):\n${rows}]\n`);
   expect(long.map((c) => c["display_unit"])).toEqual(["millions of shares"]);
-  expect(charts(`Volume (millions of shares, rounded to the nearest whole):\n${rows}`)).toEqual([]);
+  expect(
+    charts(`[\nVolume (millions of shares, rounded to the nearest whole):\n${rows}]\n`),
+  ).toEqual([]);
   const wordy = "The average daily trading volume per company (millions of shares):";
-  expect(charts(`${wordy}\n${rows}`)).toEqual([]);
+  expect(charts(`[\n${wordy}\n${rows}]\n`)).toEqual([]);
 });
 
 // md2ui chart_units_tests: test_plain_numbers_and_magnitudes_are_one_kind_under_a_declared_unit
 test("plain numbers and magnitudes are one kind under a declared unit", () => {
   expect(charts("- A: 900\n- B: 1.2K\n- C: 5K\n")).toHaveLength(0);
-  const found = charts("Users (count):\n- A: 900\n- B: 1.2K\n- C: 5K\n");
+  const found = charts("[\nUsers (count):\n- A: 900\n- B: 1.2K\n- C: 5K\n]\n");
   expect(found).toHaveLength(1);
   expect([found[0]?.unit, found[0]?.["display_unit"]]).toEqual(["", "count"]);
 });
 
 // md2ui chart_units_tests: test_check_is_quiet_on_the_rows_of_a_declared_chart (the grouper half)
 test("a declared unit charts every row", () => {
-  expect(charts("Followers (count):\n- Video: 12K\n- Photos: 4,800\n- Posts: 900K\n")).toHaveLength(
-    1,
-  );
+  expect(
+    charts("[\nFollowers (count):\n- Video: 12K\n- Photos: 4,800\n- Posts: 900K\n]\n"),
+  ).toHaveLength(1);
 });
 
 // md2ui chart_units_tests: test_a_ring_takes_a_declared_unit
@@ -497,7 +499,7 @@ test("a unit is declared in parentheses without digits", () => {
 
 // md2ui chart_units_tests: test_a_declared_unit_lets_bare_numbers_chart
 test("a declared unit lets bare numbers chart", () => {
-  const doc = "Temperature (°C):\n- Wed: 24\n- Thu: 23\n- Fri: 21\n";
+  const doc = "[\nTemperature (°C):\n- Wed: 24\n- Thu: 23\n- Fri: 21\n]\n";
   const found = charts(doc);
   expect(found).toHaveLength(1);
   expect([found[0]?.["display_unit"], found[0]?.unit]).toEqual(["°C", ""]);
@@ -510,7 +512,7 @@ test("a declared unit lets bare numbers chart", () => {
 
 // md2ui chart_units_tests: test_a_series_header_declares_the_unit_too
 test("a series header declares the unit too", () => {
-  const found = charts("High, Low (°C):\n- Wed: 24, 13\n- Thu: 23, 13\n");
+  const found = charts("[\nHigh, Low (°C):\n- Wed: 24, 13\n- Thu: 23, 13\n]\n");
   expect(found).toHaveLength(1);
   expect(found[0]?.series).toEqual(["High", "Low"]);
   expect(found[0]?.["display_unit"]).toBe("°C");

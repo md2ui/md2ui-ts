@@ -2,7 +2,7 @@
 // on, at edges the corpus does not reach. Expected values were read from md2ui's
 // Python (textwrap.dedent, int, markdown_grouper._scan_bracket_constructs).
 import { expect, test } from "vitest";
-import { scanBracketConstructs } from "../src/group/constructs.ts";
+import { scanBracketConstructs } from "../src/group/groups.ts";
 import { RegexKit } from "../src/group/py/re.ts";
 import { dedent, toInt } from "../src/group/py/str.ts";
 

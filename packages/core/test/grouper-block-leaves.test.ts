@@ -69,11 +69,13 @@ test("the bracketed glued label is the same card as the inline one", () => {
   expect(ofType(inline, "group").map((n) => n.link_url)).toEqual(["/b"]);
 });
 
-test("a label without glued lines stays a pill", () => {
+// A label of two lines is a card since md2ui 7a841ad, a blank line between them or not: a
+// blank line inside brackets never splits the group.
+test("a label of one line stays a pill", () => {
   for (const text of [
     "[**Gastos 2026** _Edited Oct 1_](/b)",
     "[\nPreview\n](/b)",
-    "[\nPreview\n\nmore\n](/b)",
+    "[\n\nPreview\n\n](/b)",
   ]) {
     expect(groupDocument(text).children.map((n) => n.type)).toEqual(["link"]);
   }

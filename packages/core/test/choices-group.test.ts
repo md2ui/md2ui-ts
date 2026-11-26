@@ -51,7 +51,7 @@ test("a count is named by the words before ➖, and its signs leave the words", 
 });
 
 test("a count alone on its line takes its caption; in a table, its row's first cell", () => {
-  const caption = sliders(groupDocument("_Adults_\n➖ [2/9] ➕\n"));
+  const caption = sliders(groupDocument("[\n_Adults_\n➖ [2/9] ➕\n]\n"));
   expect(caption[0]).toMatchObject({ count: true, label: "Adults" });
   const table = sliders(groupDocument("| Item | Qty |\n|---|---|\n| Socks | ➖ [2/9] ➕ |\n"));
   expect(table[0]).toMatchObject({ count: true, label: "Socks" });

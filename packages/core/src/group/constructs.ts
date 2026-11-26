@@ -1,12 +1,14 @@
 // Link and image constructs located in raw Markdown, possibly spanning lines (md2ui:
-// markdown_grouper._scan_bracket_constructs, grouper_types._BracketConstruct /
-// _CardSpec).
+// grouper_cards._scan_links, grouper_types._BracketConstruct / _CardSpec).
 import { LIST_MARKER_RE } from "./block-splits.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { lstrip, strip } from "./py/str.ts";
 import { LINK_DESTINATION } from "./split/link-syntax.ts";
 
-/** md2ui: `_BracketConstruct`. A `[label](url)` / `![alt](url)` span; indices are UTF-16. */
+/**
+ * md2ui: `_BracketConstruct`. A `[label](url)` / `![alt](url)` span, or a bracket group
+ * (`groups.ts`); indices are UTF-16.
+ */
 export interface BracketConstruct {
   /** Index of the opening `[` (or of `!` for an image). */
   readonly start: number;
@@ -15,8 +17,8 @@ export interface BracketConstruct {
   readonly is_image: boolean;
   /** Raw text between the brackets. */
   readonly inner: string;
-  /** Raw text between the parens. */
-  readonly url: string;
+  /** Raw text between the parens; null for a bracket group, which has no destination. */
+  readonly url: string | null;
   /** The whole construct, verbatim. */
   readonly raw: string;
 }
@@ -29,8 +31,8 @@ const ESCAPED_MARK_RE = compile(String.raw`\\.`);
 
 /**
  * md2ui: `_BracketConstruct.is_group_link`. A link alone on its lines, or a list
- * item's whole content, whose label holds two glued lines, or one line that lays itself
- * out: a card of those lines, not a pill. A one-line label without layout stays a pill,
+ * item's whole content, whose label holds two lines, blank lines between them or not,
+ * or one line that lays itself out: a card of those lines, not a pill. A one-line label without layout stays a pill,
  * an image's alt is metadata, and a link wrapped inside a sentence is prose.
  *
  * A one-line label lays itself out when it holds a spaced ` ... ` spring: a pill is only
@@ -43,22 +45,22 @@ export function isGroupLink(kit: RegexKit, c: BracketConstruct, text: string): b
   const marker = kit.re(LIST_MARKER_RE).match(before);
   if (marker !== null) before = before.slice(marker.end()); // an item's content is a line of its own
   const after = text.slice(c.end).split("\n", 1)[0] ?? "";
-  const lines = c.inner.split("\n").map((line) => strip(line));
-  const glued = lines.some((line, i) => i > 0 && line !== "" && lines[i - 1] !== "");
-  const row =
-    lines.filter((line) => line !== "").length === 1 &&
-    kit.re(ROW_LABEL_RE).test(kit.re(ESCAPED_MARK_RE).sub("", c.inner));
-  return (glued || row) && !strip(before) && !strip(after);
+  const lines = c.inner.split("\n").filter((line) => strip(line) !== "").length;
+  const row = lines === 1 && kit.re(ROW_LABEL_RE).test(kit.re(ESCAPED_MARK_RE).sub("", c.inner));
+  return (lines >= 2 || row) && !strip(before) && !strip(after);
 }
 
 /** md2ui: `_CardSpec`. A block-content construct pulled out of the source. */
 export interface CardSpec {
   readonly is_image: boolean;
-  readonly url: string;
+  /** Null: a bracket group, which has no destination. */
+  readonly url: string | null;
   /** The body Markdown, already normalised. */
   readonly inner: string;
   /** The original construct, for the restore fallback. */
   readonly raw: string;
+  /** A bracket group's first heading level, if it holds one. */
+  readonly level: number | null;
 }
 
 // A candidate that runs past either bound is abandoned, so a stray `[` cannot scan to
@@ -82,11 +84,11 @@ function advance(text: string, from: number, count: number): number {
 }
 
 /**
- * md2ui: `_scan_bracket_constructs`. Every TOP-LEVEL link / image construct in
- * `text`. A balanced scanner, since a label may hold brackets of its own; escaped
- * characters are skipped, and the destination must be a link's.
+ * md2ui: `_scan_links`. Every TOP-LEVEL link / image construct in `text`. A balanced
+ * scanner, since a label may hold brackets of its own; escaped characters are skipped,
+ * and the destination must be a link's.
  */
-export function scanBracketConstructs(kit: RegexKit, text: string): BracketConstruct[] {
+export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
   const out: BracketConstruct[] = [];
   const n = text.length;
   let i = 0;
