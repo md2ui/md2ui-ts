@@ -447,7 +447,6 @@ export function newTheme(): Draft<ResolvedTheme> {
     },
     horizontal_rule: { stroke_color: RULE_COLOR, stroke_width: 1 },
     horizontal_rule_overrides: {},
-    separators: { dash: false, bar: false },
     vertical_rule: { draw: false, stroke_color: RULE_COLOR, stroke_width: 1 },
     inline_code: newInlineCode(),
     code_blocks: {

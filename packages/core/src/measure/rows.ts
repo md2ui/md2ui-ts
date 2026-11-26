@@ -38,8 +38,8 @@ function isBarMarker(child: LayoutNode): boolean {
   if (child.type !== "-" || !truthy(rp)) return false;
   const lm = hint(rp, "list_marker") as Props | null;
   if (truthy(lm) && lm?.["mode"] === "bar" && truthy(lm["aside"] ?? true)) return true;
-  const sep = hint(rp, "separator") as Props | null;
-  return truthy(sep) && sep?.["kind"] === "rule";
+  // A drawn row separator is a line down the row: it spans the row, as an aside bar does.
+  return truthy(hint(rp, "separator"));
 }
 
 /** md2ui `_is_row_spacer`: a spacer across a line (md2ui ADR-203). */

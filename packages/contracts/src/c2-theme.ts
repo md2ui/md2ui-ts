@@ -563,12 +563,10 @@ export interface HorizontalRulePatch {
   readonly stroke_width: number | null;
 }
 
-/** `## Separators`: whether a consumed ` - ` or ` | ` is drawn back between the pieces. */
-export interface SeparatorsTheme {
-  readonly dash: boolean;
-  readonly bar: boolean;
-}
-
+/**
+ * `## Vertical Rule`: the line drawn in a cut's gap. A ` || ` cut always draws one; `draw`
+ * makes every plain ` | ` draw one too. A cut draws nothing else.
+ */
 export interface VerticalRuleTheme {
   readonly draw: boolean;
   readonly stroke_color: Argb;
@@ -694,7 +692,6 @@ export interface ResolvedTheme {
   readonly horizontal_rule: HorizontalRuleTheme;
   /** Scope (as in `text_style_overrides`) → patch. */
   readonly horizontal_rule_overrides: Readonly<Record<string, HorizontalRulePatch>>;
-  readonly separators: SeparatorsTheme;
   readonly vertical_rule: VerticalRuleTheme;
   readonly inline_code: InlineCodeTheme;
   readonly code_blocks: CodeBlockTheme;

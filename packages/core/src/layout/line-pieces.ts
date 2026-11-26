@@ -30,21 +30,11 @@ export function rowSpacerPx(run: Run, spelling: string): number {
 
 /** The cell a drawn row separator becomes, or `null` when the theme draws none for `ch`. */
 function separatorCell(run: Run, ch: string): GroupNode | null {
-  const seps = run.theme.separators;
-  let kind: string;
-  if (ch === INLINE_RULE || (ch === "|" && run.theme.vertical_rule.draw)) {
-    // ` || ` asks for a line here, whatever `Draw` says; `Draw: yes` draws one at every
-    // ` | ` too, and wins over `Bar`.
-    kind = "rule";
-  } else if (ch === "|" && seps.bar) {
-    kind = "glyph";
-  } else if (ch === "|" || !seps.dash) {
-    return null;
-  } else {
-    kind = "glyph";
-  }
+  // ` || ` asks for a line here, whatever `Draw` says; `Draw: yes` draws one at every
+  // ` | ` too. A cut draws nothing else.
+  if (!(ch === INLINE_RULE || (ch === "|" && run.theme.vertical_rule.draw))) return null;
   const n = new GroupNode(ch, "text");
-  n.separator_kind = kind;
+  n.separator_kind = "rule";
   return n;
 }
 
@@ -118,20 +108,15 @@ export function pieceStacks(run: Run, item: GroupNode): boolean {
 
 /**
  * md2ui `_line_item_width`: the width a flowed piece takes on one line: a spacer its
- * size, a drawn separator its stroke or glyph, an image its authored cap or its floor, a
+ * size, a drawn separator its stroke, an image its authored cap or its floor, a
  * group the width it is drawn at (its widest child when it stacks, its own flow when it
  * is a line), a leaf its measured line; each with its own wrap padding.
  */
 export function lineItemWidth(run: Run, item: GroupNode, width = 0): number {
   const { theme } = run;
   if (item.type === "spacer") return rowSpacerPx(run, item.content);
-  const sep = item.separator_kind;
-  if (sep !== null) {
-    if (sep === "rule") return theme.vertical_rule.stroke_width;
-    const w = run.measurer.leafLineWidth(leafInputs(run.input, item), null);
-    if (w !== null) return w;
-    return LEAF_WIDTH["one_word"] as number;
-  }
+  // A drawn separator is a rule: as wide as its stroke.
+  if (item.separator_kind !== null) return theme.vertical_rule.stroke_width;
   if (item.type === "image") {
     const props = run.urlProps.get(item);
     const capped =

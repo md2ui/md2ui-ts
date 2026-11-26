@@ -1,6 +1,6 @@
 // The small `## ` blocks of THEME.md, ported from md2ui's `pipeline/theme.py`: Content
-// arrangement (Bento targeting), Content Weight, Horizontal Rule, Separators, Vertical
-// Rule and Fonts. Each handler keeps its block state in its closure.
+// arrangement (Bento targeting), Content Weight, Horizontal Rule, Vertical Rule and
+// Fonts. Each handler keeps its block state in its closure.
 import type { HeadingLevel, ResolvedTheme } from "@md2ui/contracts";
 import { pyMax, pyMin } from "../group/py/math.ts";
 import { firstInt, partition, strip } from "../group/py/str.ts";
@@ -48,17 +48,6 @@ export function contentWeightSection(theme: Draft<ResolvedTheme>): Section {
 /** `## Horizontal Rule`. */
 export function horizontalRuleSection(theme: Draft<ResolvedTheme>): Section {
   return (line) => parseHorizontalRuleLine(theme.horizontal_rule, line);
-}
-
-/** `## Separators`. */
-export function separatorsSection(theme: Draft<ResolvedTheme>): Section {
-  return (line) => {
-    if (!line.includes(":") || line.startsWith("- ")) return;
-    const [key, val] = keyValue(line);
-    const shown = val.toLowerCase() === "show" || isYes(val);
-    if (key === "dash") theme.separators.dash = shown;
-    else if (key === "bar") theme.separators.bar = shown;
-  };
 }
 
 /** `## Vertical Rule`. */

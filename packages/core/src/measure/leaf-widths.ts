@@ -109,12 +109,9 @@ export function leafWidths(leaves: LeafKit): LeafWidths {
       if (isTextMarker(lm)) return Math.min(markerWidth(lm), available);
       return Math.min(Number(lm["size"] ?? 0), available);
     }
-    const sep = hint(rp, "separator") as Props | null;
-    if (sep !== null) {
-      if (sep["kind"] === "rule") return Math.min(theme.vertical_rule.stroke_width, available);
-      const char = String(sep["char"] || "");
-      return Math.min(text.advance(char, fontOf(fonts.typeface, theme.text.font_size)), available);
-    }
+    // A drawn separator is a rule: as wide as its stroke.
+    if (hint(rp, "separator") !== null)
+      return Math.min(theme.vertical_rule.stroke_width, available);
     if (hint(rp, "datapoint_bar") !== null) return available;
     const rr = hint(rp, "ring_role");
     if (rr !== null) {

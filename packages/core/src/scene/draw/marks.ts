@@ -24,27 +24,15 @@ export const drawRule: BoxDrawer = (d, box, p) => {
 };
 
 /**
- * md2ui `_draw_row_separator`: the vertical rule the theme draws for ` | `, or the
- * separator character in the body text style (so it takes the body colour's replacement).
+ * md2ui `_draw_row_separator`: a drawn row separator is a vertical rule, the twin of the
+ * horizontal one turned 90°, spanning the cell's full height (stretched to the row).
  */
 export const drawSeparator: BoxDrawer = (d, box, p) => {
-  const { theme, leaves } = d.sizer;
-  const sep = hint(box.render_properties, "separator") as Props;
-  if (sep["kind"] === "rule") {
-    const rule = theme.vertical_rule;
-    const x = box.x + box.width / 2;
-    const color = replaceColor(rule.stroke_color, box.bg_stack, theme, "stroke");
-    p.line(x, box.y, x, box.y + box.height, rule.stroke_width, color);
-    return;
-  }
-  const ch = String(sep["char"] ?? "");
-  if (ch === "") return;
-  const size = theme.text.font_size;
-  const font = fontOf(leaves.fonts.typeface, size);
-  const color = replaceColor(theme.text.color, box.bg_stack, theme);
-  p.text(box.y + size, [
-    { text: ch, x: box.x, font, color: css(color), width: leaves.text.advance(ch, font) },
-  ]);
+  const { theme } = d.sizer;
+  const rule = theme.vertical_rule;
+  const x = box.x + box.width / 2;
+  const color = replaceColor(rule.stroke_color, box.bg_stack, theme, "stroke");
+  p.line(x, box.y, x, box.y + box.height, rule.stroke_width, color);
 };
 
 /**

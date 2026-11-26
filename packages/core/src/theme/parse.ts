@@ -22,7 +22,6 @@ import {
   contentWeightSection,
   fontsSection,
   horizontalRuleSection,
-  separatorsSection,
   verticalRuleSection,
 } from "./simple.ts";
 import { tablesSection } from "./tables.ts";
@@ -82,8 +81,6 @@ export function parseTheme(text: string): ResolvedTheme {
         return colorReplacementsSection(theme);
       case "horizontal rule":
         return horizontalRuleSection(theme);
-      case "separators":
-        return separatorsSection(theme);
       case "vertical rule":
         return verticalRuleSection(theme);
       case "emoji styles":

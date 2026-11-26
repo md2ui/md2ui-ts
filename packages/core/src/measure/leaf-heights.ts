@@ -139,11 +139,8 @@ export function leafHeights(leaves: LeafKit): LeafHeights {
       if (isTextMarker(lm)) return markerInk(lm).height;
       return Math.max(Number(lm["size"] ?? 0), theme.text.font_size);
     }
-    const sep = hint(rp, "separator") as Props | null;
-    if (sep !== null) {
-      // A rule stretches to the row; a glyph is one text line.
-      return sep["kind"] === "rule" ? 0 : theme.text.font_size * LINE_SCALE;
-    }
+    // A drawn separator is a rule: it stretches to the row, so it claims no height.
+    if (hint(rp, "separator") !== null) return 0;
     const dpb = hint(rp, "datapoint_bar") as Props | null;
     if (dpb !== null) return datapointBarHeight(dpb, theme);
     const rr = hint(rp, "ring_role");
@@ -193,8 +190,8 @@ export function leafHeights(leaves: LeafKit): LeafHeights {
       const lineH = Math.min(Math.max(size, body), body * LINE_SCALE);
       return size + Math.max(0, (lineH - size) / 2);
     }
-    const sep = hint(rp, "separator") as Props | null;
-    if (sep !== null) return sep["kind"] === "rule" ? null : theme.text.font_size;
+    // A drawn separator is a rule: a line, nothing to align.
+    if (hint(rp, "separator") !== null) return null;
     if (["datapoint_bar", "chart", "line_chart"].some((k) => hint(rp, k) !== null)) return null;
     const rr = hint(rp, "ring_role");
     if (rr !== null) return ringOf(rr, rp).size;

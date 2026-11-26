@@ -47,7 +47,6 @@ export type {
   RootTheme,
   RotateChannel,
   SectionStyle,
-  SeparatorsTheme,
   ShadowSpec,
   SliderTheme,
   SpacerKey,
