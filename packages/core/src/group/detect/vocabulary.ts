@@ -198,11 +198,3 @@ export const SYMBOL_CURRENCY: Readonly<Record<string, string>> = Object.freeze({
   "£": "GBP",
   "¥": "JPY",
 });
-
-// md2ui: detector_vocabulary._MAGNITUDE
-export const MAGNITUDE: Readonly<Record<string, bigint>> = Object.freeze({
-  K: 1_000n,
-  M: 1_000_000n,
-  B: 1_000_000_000n,
-  T: 1_000_000_000_000n,
-});

@@ -7,7 +7,7 @@
 // types the pipeline scans for are ported (ADR-102).
 
 import { type DateTime, datetime, isoformat, strptime } from "../py/datetime.ts";
-import { compile, type RegexKit } from "../py/re.ts";
+import { compile, type Pattern, type RegexKit } from "../py/re.ts";
 import { lstrip, rstrip, strip } from "../py/str.ts";
 import { decimal, decimalTimes, pyInt, ValueError } from "../py/value.ts";
 import type { DataPointValue } from "./types.ts";
@@ -15,11 +15,9 @@ import {
   CURRENCY_SYMBOLS,
   DATE_CHIP_JOIN,
   DAY_NAMES_RE,
-  DIMENSION_UNITS,
   DURATION_UNIT_SECONDS,
   EMOJI_CHAR_PATTERN,
   ISO_CURRENCY_CODES,
-  MAGNITUDE,
   MAGNITUDE_MULTIPLIERS,
   MAGNITUDE_WORDS,
   MINUS,
@@ -236,84 +234,78 @@ export function parseDatetimeIso(matched: string, kit: RegexKit): DataPointValue
   throw new ValueError("Invalid ISO datetime");
 }
 
-// py: rf"({_MONTH_NAMES_LONG}) (\d{{1,2}})-(\d{{1,2}}), (\d{{4}})"
-const DATE_RANGE = compile(String.raw`(${MONTH_NAMES_LONG}) (\d{1,2})-(\d{1,2}), (\d{4})`, i);
-
-// md2ui: detector_parsers._parse_date_range ("January 12-28, 2026")
-export function parseDateRange(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(DATE_RANGE).match(matched);
-  if (match) {
-    const [month, startDay, endDay, year] = [1, 2, 3, 4].map((n) => match.text(n)) as [
-      string,
-      string,
-      string,
-      string,
-    ];
-    return {
-      start: isoformat(STRP_BIG_B_D_Y(`${month} ${startDay}, ${year}`)),
-      end: isoformat(STRP_BIG_B_D_Y(`${month} ${endDay}, ${year}`)),
-    };
-  }
-  throw new ValueError("Invalid date range");
+// md2ui: detector_parsers._guard_value. The value of a guard type nothing reads (phone, email,
+// url, version, quarter, date range, dimension, range, time): its span keeps a cut out of the
+// text, so no value is built and the AST records `value: null`. A guard parser that can REJECT
+// a match keeps that check (the phone and date-range ones), because rejection decides which
+// span wins.
+export function guardValue(): DataPointValue {
+  return null;
 }
 
-// py: rf"({_MONTH_NAMES_SHORT}) (\d{{1,2}})-(\d{{1,2}}), (\d{{4}})"
+// py: rf"({months}) (\d{{1,2}})-(\d{{1,2}}), (\d{{4}})"
+const DATE_RANGE = compile(String.raw`(${MONTH_NAMES_LONG}) (\d{1,2})-(\d{1,2}), (\d{4})`, i);
 const DATE_RANGE_SHORT = compile(
   String.raw`(${MONTH_NAMES_SHORT}) (\d{1,2})-(\d{1,2}), (\d{4})`,
   i,
 );
 
-// md2ui: detector_parsers._parse_date_range_short ("Jan 12-28, 2026")
+// md2ui: detector_parsers._check_date_range: both days must exist ("February 30-31, 2026" is not one).
+function checkDateRange(
+  matched: string,
+  kit: RegexKit,
+  range: Pattern,
+  parse: (s: string) => DateTime,
+): DataPointValue {
+  const match = kit.re(range).match(matched);
+  if (!match) throw new ValueError("Invalid date range");
+  const [month, startDay, endDay, year] = [1, 2, 3, 4].map((n) => match.text(n)) as [
+    string,
+    string,
+    string,
+    string,
+  ];
+  parse(`${month} ${startDay}, ${year}`);
+  parse(`${month} ${endDay}, ${year}`);
+  return null;
+}
+
+// md2ui: detector_parsers._parse_date_range ("January 12-28, 2026"). A guard: no value.
+export function parseDateRange(matched: string, kit: RegexKit): DataPointValue {
+  return checkDateRange(matched, kit, DATE_RANGE, STRP_BIG_B_D_Y);
+}
+
+// md2ui: detector_parsers._parse_date_range_short ("Jan 12-28, 2026"). A guard: no value.
 export function parseDateRangeShort(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(DATE_RANGE_SHORT).match(matched);
-  if (match) {
-    const [month, startDay, endDay, year] = [1, 2, 3, 4].map((n) => match.text(n)) as [
-      string,
-      string,
-      string,
-      string,
-    ];
-    return {
-      start: isoformat(STRP_B_D_Y(`${month} ${startDay}, ${year}`)),
-      end: isoformat(STRP_B_D_Y(`${month} ${endDay}, ${year}`)),
-    };
-  }
-  throw new ValueError("Invalid date range");
+  return checkDateRange(matched, kit, DATE_RANGE_SHORT, STRP_B_D_Y);
 }
 
 // py: r"\s+[-–—]\s+"
 const RANGE_DASH_SPLIT = compile(String.raw`\s+[-–—]\s+`);
 
-// md2ui: detector_parsers._parse_date_range_endpoint. One endpoint of a two-endpoint range.
-function parseDateRangeEndpoint(text: string): Fields {
+// md2ui: detector_parsers._check_date_range_endpoint. One endpoint of a two-endpoint range
+// must read as a date ("Jul. 5 - Dec. 5" is two dates instead).
+function checkDateRangeEndpoint(text: string): void {
   const s = rstrip(strip(text), ".");
-  const formats: readonly (readonly [(s: string) => DateTime, boolean])[] = [
-    [STRP_BIG_B_D_Y, true],
-    [STRP_B_D_Y, true],
-    [STRP_BIG_B_D, false],
-    [STRP_B_D, false],
-  ];
-  for (const [parse, hasYear] of formats) {
-    let dt: DateTime;
+  for (const parse of [STRP_BIG_B_D_Y, STRP_B_D_Y, STRP_BIG_B_D, STRP_B_D]) {
     try {
-      dt = parse(s);
+      parse(s);
     } catch (error) {
       if (error instanceof ValueError) continue;
       throw error;
     }
-    if (hasYear) return { datetime: isoformat(dt), has_year: true };
-    return { month: dt.month, day: dt.day, has_year: false };
+    return;
   }
   throw new ValueError(`Cannot parse date range endpoint: ${s}`);
 }
 
-// md2ui: detector_parsers._parse_date_range_two_endpoints ("Jul 5 - Dec 5")
+// md2ui: detector_parsers._parse_date_range_two_endpoints ("Jul 5 - Dec 5"). A guard: no value.
 export function parseDateRangeTwoEndpoints(matched: string, kit: RegexKit): DataPointValue {
   const parts = kit.re(RANGE_DASH_SPLIT).split(matched, 1);
   if (parts.length !== 2) throw new ValueError("Invalid two-endpoint date range");
-  const start = parseDateRangeEndpoint(parts[0] as string);
-  const end = parseDateRangeEndpoint(parts[1] as string);
-  return { start, end, has_year: start["has_year"] === true && end["has_year"] === true };
+  checkDateRangeEndpoint(parts[0] as string);
+  checkDateRangeEndpoint(parts[1] as string);
+  return null;
 }
 
 /** md2ui: detector_parsers._connector: which spelling joined a date to its day. */
@@ -962,104 +954,6 @@ export function parseMeasurementHeight(matched: string, kit: RegexKit): DataPoin
   throw new ValueError("Invalid height");
 }
 
-// ----------------------------------------------------------------------- time
-
-/** The 24-hour clock hour of a 12-hour reading. */
-function hour24(hour: number, period: string): number {
-  if (period.toUpperCase() === "PM" && hour !== 12) return hour + 12;
-  if (period.toUpperCase() === "AM" && hour === 12) return 0;
-  return hour;
-}
-
-// py: r"(\d{1,2}):(\d{2})\s*(AM|PM)"
-const TIME_12H = compile(String.raw`(\d{1,2}):(\d{2})\s*(AM|PM)`, i);
-
-// md2ui: detector_parsers._parse_time_12h ("3:00 PM", "11:30 am")
-export function parseTime12h(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(TIME_12H).match(matched);
-  if (match) {
-    const period = match.text(3);
-    return {
-      hour: hour24(pyInt(match.text(1)), period),
-      minute: pyInt(match.text(2)),
-      subtype: "time_12h",
-      period: period.toUpperCase(),
-    };
-  }
-  throw new ValueError("Invalid 12h time");
-}
-
-// py: r"(\d{1,2})\s*(AM|PM)"
-const TIME_HOURS_ONLY = compile(String.raw`(\d{1,2})\s*(AM|PM)`, i);
-
-// md2ui: detector_parsers._parse_time_hours_only ("3 PM", "11 AM")
-export function parseTimeHoursOnly(matched: string, kit: RegexKit): DataPointValue {
-  const m = kit.re(TIME_HOURS_ONLY).match(matched);
-  if (m) {
-    const period = m.text(2);
-    return {
-      hour: hour24(pyInt(m.text(1)), period),
-      minute: 0,
-      subtype: "time_12h",
-      period: period.toUpperCase(),
-    };
-  }
-  throw new ValueError("Invalid hours-only time");
-}
-
-// py: r"(\d{1,2}):(\d{2})(?::(\d{2}))?"
-const TIME_24H = compile(String.raw`(\d{1,2}):(\d{2})(?::(\d{2}))?`);
-
-// md2ui: detector_parsers._parse_time_24h ("14:30", "09:15")
-export function parseTime24h(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(TIME_24H).match(matched);
-  if (match) {
-    const second = match.group(3);
-    return {
-      hour: pyInt(match.text(1)),
-      minute: pyInt(match.text(2)),
-      second: second ? pyInt(second) : 0,
-      subtype: "time_24h",
-    };
-  }
-  throw new ValueError("Invalid 24h time");
-}
-
-// py: rf"(\d{{1,2}}):(\d{{2}})\s*(AM|PM)\s*{_RANGE_OP}\s*(\d{{1,2}}):(\d{{2}})\s*(AM|PM)"
-const TIME_RANGE_12H = compile(
-  String.raw`(\d{1,2}):(\d{2})\s*(AM|PM)\s*${RANGE_OP}\s*(\d{1,2}):(\d{2})\s*(AM|PM)`,
-  i,
-);
-
-// md2ui: detector_parsers._parse_time_range_12h ("8:00 AM - 5:00 PM")
-export function parseTimeRange12h(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(TIME_RANGE_12H).match(matched);
-  if (match) {
-    return {
-      start: { hour: hour24(pyInt(match.text(1)), match.text(3)), minute: pyInt(match.text(2)) },
-      end: { hour: hour24(pyInt(match.text(4)), match.text(6)), minute: pyInt(match.text(5)) },
-      subtype: "time_range",
-    };
-  }
-  throw new ValueError("Invalid 12h time range");
-}
-
-// py: rf"(\d{{1,2}}):(\d{{2}})\s*{_RANGE_OP}\s*(\d{{1,2}}):(\d{{2}})"
-const TIME_RANGE_24H = compile(String.raw`(\d{1,2}):(\d{2})\s*${RANGE_OP}\s*(\d{1,2}):(\d{2})`);
-
-// md2ui: detector_parsers._parse_time_range_24h ("08:00 - 17:00")
-export function parseTimeRange24h(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(TIME_RANGE_24H).match(matched);
-  if (match) {
-    return {
-      start: { hour: pyInt(match.text(1)), minute: pyInt(match.text(2)) },
-      end: { hour: pyInt(match.text(3)), minute: pyInt(match.text(4)) },
-      subtype: "time_range",
-    };
-  }
-  throw new ValueError("Invalid 24h time range");
-}
-
 // ------------------------------------------------------------ durations and quarters
 
 // py: r"(\d+)\s*([A-Za-z]+)"
@@ -1101,108 +995,6 @@ export function parseDuration(matched: string, kit: RegexKit): DataPointValue {
     return { value: pyInt(match.text(1)), unit };
   }
   throw new ValueError("Invalid duration");
-}
-
-// py: r"Q([1-4])\s*(\d{4})|(\d{4})\s*Q([1-4])"
-const QUARTER = compile(String.raw`Q([1-4])\s*(\d{4})|(\d{4})\s*Q([1-4])`, i);
-
-// md2ui: detector_parsers._parse_quarter ("Q3 2023", "2024 Q1")
-export function parseQuarter(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(QUARTER).search(matched);
-  if (match) {
-    if (match.group(1)) return { quarter: pyInt(match.text(1)), year: pyInt(match.text(2)) };
-    return { quarter: pyInt(match.text(4)), year: pyInt(match.text(3)) };
-  }
-  throw new ValueError("Invalid quarter");
-}
-
-// ---------------------------------------------------------------------- ranges
-
-// py: r"\$?(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:and|-)\s*\$?(\d+(?:,\d{3})*(?:\.\d+)?)"
-const RANGE_BETWEEN = compile(
-  String.raw`\$?(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:and|-)\s*\$?(\d+(?:,\d{3})*(?:\.\d+)?)`,
-  i,
-);
-
-// md2ui: detector_parsers._parse_range_between ("between $100 and $500")
-export function parseRangeBetween(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(RANGE_BETWEEN).search(matched);
-  if (match) {
-    return {
-      min: decimal(match.text(1).replaceAll(",", "")),
-      max: decimal(match.text(2).replaceAll(",", "")),
-      is_currency: matched.includes("$"),
-    };
-  }
-  throw new ValueError("Invalid between range");
-}
-
-// py: r"\$(\d+(?:,\d{3})*(?:\.\d+)?)\s*-\s*\$(\d+(?:,\d{3})*(?:\.\d+)?)"
-const RANGE_CURRENCY = compile(
-  String.raw`\$(\d+(?:,\d{3})*(?:\.\d+)?)\s*-\s*\$(\d+(?:,\d{3})*(?:\.\d+)?)`,
-);
-
-// md2ui: detector_parsers._parse_range_currency ("$100-$500")
-export function parseRangeCurrency(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(RANGE_CURRENCY).match(matched);
-  if (match) {
-    return {
-      min: decimal(match.text(1).replaceAll(",", "")),
-      max: decimal(match.text(2).replaceAll(",", "")),
-      currency: "USD",
-    };
-  }
-  throw new ValueError("Invalid currency range");
-}
-
-// py: rf"({_CURRENCY_SYMBOLS})(\d+(?:,\d{{3}})*(?:\.\d+)?)\s*{_RANGE_OP}\s*"
-// py: rf"{_CURRENCY_SYMBOLS}?(\d+(?:,\d{{3}})*(?:\.\d+)?)\s*([KMBT])"
-const RANGE_CURRENCY_SHARED = compile(
-  String.raw`(${CURRENCY_SYMBOLS})(\d+(?:,\d{3})*(?:\.\d+)?)\s*${RANGE_OP}\s*` +
-    String.raw`${CURRENCY_SYMBOLS}?(\d+(?:,\d{3})*(?:\.\d+)?)\s*([KMBT])`,
-  i,
-);
-
-// md2ui: detector_parsers._parse_range_currency_shared ("€180-200M": the suffix is both ends')
-export function parseRangeCurrencyShared(matched: string, kit: RegexKit): DataPointValue {
-  const m = kit.re(RANGE_CURRENCY_SHARED).match(matched);
-  if (!m) throw new ValueError("Invalid shared-magnitude currency range");
-  const magnitude = m.text(4).toUpperCase();
-  const factor = MAGNITUDE[magnitude] as bigint;
-  return {
-    min: decimalTimes(m.text(2).replaceAll(",", ""), factor),
-    max: decimalTimes(m.text(3).replaceAll(",", ""), factor),
-    currency: lookup(SYMBOL_CURRENCY, m.text(1)) ?? "USD",
-    magnitude,
-  };
-}
-
-// py: r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*(\w+)"
-const RANGE_UNIT = compile(String.raw`(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*(\w+)`);
-
-// md2ui: detector_parsers._parse_range_unit ("20-30 units")
-export function parseRangeUnit(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(RANGE_UNIT).match(matched);
-  if (match) {
-    return {
-      min: decimal(match.text(1)),
-      max: decimal(match.text(2)),
-      unit: match.text(3).toLowerCase(),
-    };
-  }
-  throw new ValueError("Invalid unit range");
-}
-
-// py: rf"~?(\d+(?:\.\d+)?)\s*{_RANGE_OP}\s*(\d+(?:\.\d+)?)%"
-const RANGE_PERCENTAGE = compile(String.raw`~?(\d+(?:\.\d+)?)\s*${RANGE_OP}\s*(\d+(?:\.\d+)?)%`);
-
-// md2ui: detector_parsers._parse_range_percentage ("15-20%", "~15-20%", "10.5 to 15.5%")
-export function parseRangePercentage(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(RANGE_PERCENTAGE).match(matched);
-  if (match) {
-    return { min: decimal(match.text(1)), max: decimal(match.text(2)), unit: "percent" };
-  }
-  throw new ValueError("Invalid percentage range");
 }
 
 // --------------------------------------------------------------------- changes
@@ -1315,68 +1107,21 @@ export function parseChangeBare(matched: string, kit: RegexKit): DataPointValue 
 // py: r"\D"
 const NON_DIGIT = compile(String.raw`\D`);
 
-/** `(digits[a:b])` by code point. */
-function slice(digits: readonly string[], from: number, to?: number): string {
-  return digits.slice(from, to).join("");
-}
-
-/** The `+1 (555) 123-4567` form of eleven digits starting with 1. */
-function northAmerican(digits: readonly string[]): string {
-  return `+1 (${slice(digits, 1, 4)}) ${slice(digits, 4, 7)}-${slice(digits, 7)}`;
-}
-
-// md2ui: detector_parsers._parse_phone ("(555) 123-4567", "+1-555-123-4567")
-export function parsePhone(matched: string, kit: RegexKit): DataPointValue {
-  const digits = kit.re(NON_DIGIT).sub("", matched);
-  const chars = [...digits];
-  let formatted: string;
-  if (chars.length === 10) {
-    formatted = `(${slice(chars, 0, 3)}) ${slice(chars, 3, 6)}-${slice(chars, 6)}`;
-  } else if (chars.length === 11 && chars[0] === "1") {
-    formatted = northAmerican(chars);
-  } else {
-    formatted = matched;
-  }
-  return { digits, formatted };
-}
-
 // py: r"\+(?P<cc>\d{1,3})(?P<sep>[ .\-])(?:(?:\d{2,5})(?P=sep))*(?:\d{2,8})"
 export const PHONE_INTERNATIONAL_PATTERN = String.raw`\+(?P<cc>\d{1,3})(?P<sep>[ .\-])(?:(?:\d{2,5})(?P=sep))*(?:\d{2,8})`;
 const PHONE_INTERNATIONAL = compile(PHONE_INTERNATIONAL_PATTERN);
 
-// md2ui: detector_parsers._parse_phone_international ("+52 951 514 4173", "+44-20-7946-0958")
+// md2ui: detector_parsers._parse_phone_international ("+52 951 514 4173", "+44-20-7946-0958").
+// Its digit count must be E.164's, so "+1 555" is a change and a number instead. A guard: no value.
 export function parsePhoneInternational(matched: string, kit: RegexKit): DataPointValue {
-  const m = kit.re(PHONE_INTERNATIONAL).match(matched);
-  if (!m) throw new ValueError(`Cannot parse international phone: ${matched}`);
-  const countryCode = m.text("cc");
-  const digits = kit.re(NON_DIGIT).sub("", matched);
-  const chars = [...digits];
-  if (!(chars.length >= 7 && chars.length <= 15)) {
-    throw new ValueError(`Digit count ${chars.length} outside E.164 range: ${matched}`);
+  if (!kit.re(PHONE_INTERNATIONAL).match(matched)) {
+    throw new ValueError(`Cannot parse international phone: ${matched}`);
   }
-  let formatted = matched;
-  if (countryCode === "1" && chars.length === 11) formatted = northAmerican(chars);
-  return { digits, country_code: countryCode, formatted };
-}
-
-// py: r"(\d+)\.(\d+)(?:\.(\d+))?(?:-(.+))?"
-const VERSION = compile(String.raw`(\d+)\.(\d+)(?:\.(\d+))?(?:-(.+))?`);
-
-// md2ui: detector_parsers._parse_version ("v1.2.3", "2.0.0-beta")
-export function parseVersion(matched: string, kit: RegexKit): DataPointValue {
-  const versionStr = lstrip(matched, "vV");
-  const parts = kit.re(VERSION).match(versionStr);
-  if (parts) {
-    const patch = parts.group(3);
-    return {
-      major: pyInt(parts.text(1)),
-      minor: pyInt(parts.text(2)),
-      patch: patch ? pyInt(patch) : 0,
-      prerelease: parts.group(4) ?? null,
-      string: versionStr,
-    };
+  const length = [...kit.re(NON_DIGIT).sub("", matched)].length;
+  if (!(length >= 7 && length <= 15)) {
+    throw new ValueError(`Digit count ${length} outside E.164 range: ${matched}`);
   }
-  throw new ValueError("Invalid version");
+  return null;
 }
 
 // py: r"(\d+(?:\.\d+)?)\s*(\w+)"
@@ -1403,46 +1148,6 @@ export function parseFileSize(matched: string, kit: RegexKit): DataPointValue {
     };
   }
   throw new ValueError("Invalid file size");
-}
-
-// ------------------------------------------------------------------- dimensions
-
-// py: r'(\d+(?:\.\d+)?)\s*["\']?\s*[xX×]\s*(\d+(?:\.\d+)?)\s*["\']?\s*(\w*)'
-const DIMENSION = compile(
-  String.raw`(\d+(?:\.\d+)?)\s*["\']?\s*[xX×]\s*(\d+(?:\.\d+)?)\s*["\']?\s*(\w*)`,
-);
-
-// md2ui: detector_parsers._parse_dimension ("1920x1080", "8.5 x 11 inches")
-export function parseDimension(matched: string, kit: RegexKit): DataPointValue {
-  const match = kit.re(DIMENSION).match(matched);
-  if (match) {
-    const unit = match.text(3);
-    return {
-      width: decimal(match.text(1)),
-      height: decimal(match.text(2)),
-      unit: unit ? unit.toLowerCase() : null,
-    };
-  }
-  throw new ValueError("Invalid dimension");
-}
-
-// py: rf"(\d+(?:\.\d+)?)\s*({_DIMENSION_UNITS})\s*(?:[xX×]|by)\s*(\d+(?:\.\d+)?)\s*({_DIMENSION_UNITS})"
-const DIMENSION_PER_UNIT = compile(
-  String.raw`(\d+(?:\.\d+)?)\s*(${DIMENSION_UNITS})\s*(?:[xX×]|by)\s*(\d+(?:\.\d+)?)\s*(${DIMENSION_UNITS})`,
-  i,
-);
-
-// md2ui: detector_parsers._parse_dimension_per_unit ("24 cm × 33 cm", "9.5 in by 13 in")
-export function parseDimensionPerUnit(matched: string, kit: RegexKit): DataPointValue {
-  const m = kit.re(DIMENSION_PER_UNIT).match(matched);
-  if (m) {
-    return {
-      width: decimal(m.text(1)),
-      height: decimal(m.text(3)),
-      unit: m.text(2).toLowerCase(),
-    };
-  }
-  throw new ValueError("Invalid per-unit dimension");
 }
 
 // ------------------------------------------------------------ fractions, links, emoji

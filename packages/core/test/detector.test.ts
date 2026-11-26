@@ -122,3 +122,26 @@ test("lines holding a dotted non-amount or a bare hour group", () => {
   for (const line of ["Price: 25.12.2021 €", "Build 1.2.3 €", "Meeting: February 4, 2026, 3 PM"])
     expect(groupMarkdown(line).children.length).toBeGreaterThan(0);
 });
+
+// md2ui 22c51ca (markdown_data_point_tests, data_point_detector_date_range_tests): a guard
+// type keeps its span but builds no value; a guard parser that can reject a match still does.
+test("guard data points carry no value, and a rejecting guard still rejects", () => {
+  const guards = [
+    ["Call (555) 123-4567", "phone"],
+    ["Mail ana@example.com", "email"],
+    ["See https://example.com/x", "url"],
+    ["Ship v2.1.0", "version"],
+    ["In Q3 2023", "quarter"],
+    ["Jan 12-28, 2026", "date_range"],
+    ["A 1920x1080 screen", "dimension"],
+    ["Fees 15-20%", "range"],
+    ["Opens 3 PM", "time"],
+  ] as const;
+  for (const [text, type] of guards) {
+    const hit = detectDataPoints(text).find((d) => d.type === type);
+    expect(hit, text).toBeDefined();
+    expect(hit?.value, text).toBeNull();
+  }
+  expect(detectDataPoints("February 30-31, 2026").some((d) => d.type === "date_range")).toBe(false);
+  expect(detectDataPoints("+1 555").some((d) => d.type === "phone")).toBe(false);
+});

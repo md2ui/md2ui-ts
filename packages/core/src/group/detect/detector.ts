@@ -14,6 +14,7 @@ import { cpLen, lstrip, rstrip } from "../py/str.ts";
 import { decimal, pyInt, ValueError } from "../py/value.ts";
 import { LINK_DESTINATION } from "../split/link-syntax.ts";
 import {
+  guardValue,
   type Parser,
   PHONE_INTERNATIONAL_PATTERN,
   parseChangeBare,
@@ -37,8 +38,6 @@ import {
   parseDatetimeShortMonth,
   parseDayOfWeek,
   parseDayOfWeekShort,
-  parseDimension,
-  parseDimensionPerUnit,
   parseDuration,
   parseDurationCompound,
   parseEmoji,
@@ -51,15 +50,8 @@ import {
   parseMeasurementTemp,
   parseMeasurementTempDual,
   parseMonthYear,
-  parsePhone,
   parsePhoneInternational,
   parseQuantity,
-  parseQuarter,
-  parseRangeBetween,
-  parseRangeCurrency,
-  parseRangeCurrencyShared,
-  parseRangePercentage,
-  parseRangeUnit,
   parseRankingHash,
   parseRankingPlace,
   parseRankingTop,
@@ -77,13 +69,7 @@ import {
   parseScoreStars,
   parseShorthandMagnitude,
   parseSignedPercentage,
-  parseTime12h,
-  parseTime24h,
-  parseTimeHoursOnly,
-  parseTimeRange12h,
-  parseTimeRange24h,
   parseUnicodeFraction,
-  parseVersion,
   parseWeekdayDate,
   parseWeekdayDay,
   parseWeekdayDayShort,
@@ -586,27 +572,27 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
   register(
     String.raw`\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*${RANGE_OP}\s*\d{1,2}:\d{2}\s*(?:AM|PM)\b`,
     "time",
-    parseTimeRange12h,
+    guardValue,
   ),
   // py: rf"\b(?:[01]?\d|2[0-3]):[0-5]\d\s*{_RANGE_OP}\s*(?:[01]?\d|2[0-3]):[0-5]\d\b"
   register(
     String.raw`\b(?:[01]?\d|2[0-3]):[0-5]\d\s*${RANGE_OP}\s*(?:[01]?\d|2[0-3]):[0-5]\d\b`,
     "time",
-    parseTimeRange24h,
+    guardValue,
   ),
 
   // Time patterns: 3:00 PM, 14:30, 2:30 PM
   // py: rf"\b\d{{1,2}}:\d{{2}}\s*(?:{_AMPM})\b"
-  register(String.raw`\b\d{1,2}:\d{2}\s*(?:${AMPM})\b`, "time", parseTime12h),
+  register(String.raw`\b\d{1,2}:\d{2}\s*(?:${AMPM})\b`, "time", guardValue),
   // py: r"\b(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?\s*(?:hours?)?\b"
   register(
     String.raw`\b(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?\s*(?:hours?)?\b`,
     "time",
-    parseTime24h,
+    guardValue,
   ),
   // Hours-only 12-hour time: 3 PM, 11 AM, 3pm, 11am
   // py: rf"\b(?:1[0-2]|0?[1-9])\s*(?:{_AMPM})\b"
-  register(String.raw`\b(?:1[0-2]|0?[1-9])\s*(?:${AMPM})\b`, "time", parseTimeHoursOnly),
+  register(String.raw`\b(?:1[0-2]|0?[1-9])\s*(?:${AMPM})\b`, "time", guardValue),
 
   // Duration patterns. COMPOUND first: `4 hours 35 minutes`, `1h 20m` are one span.
   // py: r"(?<![$€£¥,.\d])\b\d+\s*(?:h|hr|hrs|hour|hours|d|day|days|"
@@ -630,22 +616,22 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
 
   // Quarter patterns: Q3 2023, Q1 2024
   // py: r"\bQ[1-4]\s*\d{4}\b"
-  register(String.raw`\bQ[1-4]\s*\d{4}\b`, "quarter", parseQuarter),
+  register(String.raw`\bQ[1-4]\s*\d{4}\b`, "quarter", guardValue),
   // py: r"\b\d{4}\s*Q[1-4]\b"
-  register(String.raw`\b\d{4}\s*Q[1-4]\b`, "quarter", parseQuarter),
+  register(String.raw`\b\d{4}\s*Q[1-4]\b`, "quarter", guardValue),
 
   // Range patterns: 20-30 units, between $100-$500, $100-$500
   // py: r"\bbetween\s*\$?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:and|-)\s*\$?\d+(?:,\d{3})*(?:\.\d+)?\b"
   register(
     String.raw`\bbetween\s*\$?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:and|-)\s*\$?\d+(?:,\d{3})*(?:\.\d+)?\b`,
     "range",
-    parseRangeBetween,
+    guardValue,
   ),
   // py: r"\$\d+(?:,\d{3})*(?:\.\d+)?\s*-\s*\$\d+(?:,\d{3})*(?:\.\d+)?"
   register(
     String.raw`\$\d+(?:,\d{3})*(?:\.\d+)?\s*-\s*\$\d+(?:,\d{3})*(?:\.\d+)?`,
     "range",
-    parseRangeCurrency,
+    guardValue,
   ),
   // A currency range that names its symbol ONCE and may share a magnitude suffix:
   // `€180-200M` means €180M to €200M.
@@ -655,21 +641,17 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
     String.raw`${CURRENCY_SYMBOLS}\d+(?:,\d{3})*(?:\.\d+)?\s*${RANGE_OP}\s*` +
       String.raw`${CURRENCY_SYMBOLS}?\d+(?:,\d{3})*(?:\.\d+)?\s*[KMBT]\b`,
     "range",
-    parseRangeCurrencyShared,
+    guardValue,
   ),
   // py: rf"(?<![$€£¥,.\d])\b\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*(?:{_QUANTITY_UNITS})\b"
   register(
     String.raw`(?<![$€£¥,.\d])\b\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*(?:${QUANTITY_UNITS})\b`,
     "range",
-    parseRangeUnit,
+    guardValue,
   ),
   // Percentage range: 15-20%, ~15-20%, 10.5-15.5%
   // py: rf"~?\d+(?:\.\d+)?\s*{_RANGE_OP}\s*\d+(?:\.\d+)?%"
-  register(
-    String.raw`~?\d+(?:\.\d+)?\s*${RANGE_OP}\s*\d+(?:\.\d+)?%`,
-    "range",
-    parseRangePercentage,
-  ),
+  register(String.raw`~?\d+(?:\.\d+)?\s*${RANGE_OP}\s*\d+(?:\.\d+)?%`, "range", guardValue),
 
   // Change patterns: +15% increase, -$200 decrease, up 10%. Signed quantity change:
   // (?<!\w) keeps signs attached to a preceding letter/digit (OAX-2024-789456) out.
@@ -708,13 +690,11 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
 
   // Phone patterns: (555) 123-4567, +1-555-123-4567, 555.123.4567
   // py: r"\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"
-  register(String.raw`\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b`, "phone", parsePhone),
+  register(String.raw`\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b`, "phone", guardValue),
 
   // Email patterns: user@example.com
   // py: r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b"
-  register(String.raw`\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b`, "email", (m) => ({
-    address: m.toLowerCase(),
-  })),
+  register(String.raw`\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b`, "email", guardValue),
 
   // Markdown image: ``![alt](url)``. The link twin below excludes it with a lookbehind.
   // The match is the PROTECTED RANGE that stops the separator and colon splits cutting
@@ -743,25 +723,19 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
   // Angle-bracket autolink (``<https://...>``): the match spans the brackets so the
   // whole autolink stays ONE node.
   // py: r"<https?://[^\s<>]+>"
-  register(String.raw`<https?://[^\s<>]+>`, "url", (m) => ({
-    url: m.slice(1, -1),
-    scheme: m.slice(1, -1).split("://")[0] as string,
-  })),
+  register(String.raw`<https?://[^\s<>]+>`, "url", guardValue),
 
   // URL patterns. The classes exclude the markdown-link delimiters ``( ) [ ]`` so a URL
   // cannot run past a link's closing paren into the next link.
   // py: r"https?://[^\s<>\"'\[\]()]+"
-  register(String.raw`https?://[^\s<>\"'\[\]()]+`, "url", (m) => ({
-    url: m,
-    scheme: m.split("://")[0] as string,
-  })),
+  register(String.raw`https?://[^\s<>\"'\[\]()]+`, "url", guardValue),
   // py: r"\b(?:www\.)[^\s\[\]()]+\.[a-z]{2,}(?:/[^\s\[\]()]*)?\b"
   // py: r"|\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|org|net|io|co|dev|app|ai|edu|gov)\b"
   register(
     String.raw`\b(?:www\.)[^\s\[\]()]+\.[a-z]{2,}(?:/[^\s\[\]()]*)?\b` +
       String.raw`|\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|org|net|io|co|dev|app|ai|edu|gov)\b`,
     "url",
-    (m) => ({ url: m, scheme: null }),
+    guardValue,
   ),
 
   // Version patterns: require a version signal (a `v` prefix, a 3rd part, or a
@@ -774,7 +748,7 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
       String.raw`|(?<!,)\d+\.\d+\.\d+(?:-[\w.]+)?` +
       String.raw`|(?<!,)\d+\.\d+-[\w.]+)\b`,
     "version",
-    parseVersion,
+    guardValue,
   ),
 
   // File size patterns: 500 MB, 1.5 GB, 2 TB, 100 KB
@@ -790,7 +764,7 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
   register(
     String.raw`(?<![$€£¥,.\d])\b\d+(?:\.\d+)?\s*(?:${DIMENSION_UNITS})\s*(?:[xX×]|\bby\b)\s*\d+(?:\.\d+)?\s*(?:${DIMENSION_UNITS})\b`,
     "dimension",
-    parseDimensionPerUnit,
+    guardValue,
   ),
 
   // Dimension patterns: 1920x1080, 8.5" x 11", 4 x 6 inches
@@ -798,7 +772,7 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
   register(
     String.raw`(?<![$€£¥,.\d])\b\d+(?:\.\d+)?\s*["\']?\s*[xX×]\s*\d+(?:\.\d+)?\s*["\']?\s*(?:inches|inch|in|cm|mm|px|pixels?)?\b`,
     "dimension",
-    parseDimension,
+    guardValue,
   ),
 
   // Emoji patterns (Unicode ranges)
