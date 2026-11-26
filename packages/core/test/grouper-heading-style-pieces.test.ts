@@ -5,6 +5,7 @@
 import { expect, test } from "vitest";
 import { groupDocument } from "../src/group/grouper.ts";
 import type { GroupNode } from "../src/group/node.ts";
+import { paintMarkdown } from "./scene-kit.ts";
 
 const leaves = (n: GroupNode): GroupNode[] =>
   n.children.length === 0 ? [n] : n.children.flatMap(leaves);
@@ -71,4 +72,24 @@ test("a tier wrapper is kept as under a heading", () => {
   const [leaf, ...rest] = leaves(groupDocument("= ## ___Big___"));
   expect(rest).toEqual([]);
   expect([leaf?.content, leaf?.text_style, leaf?.atx_level]).toEqual(["___Big___", null, 2]);
+});
+
+// md2ui c6633f3 (heading_style_line_tests: test_an_id_is_a_jump_target_not_a_section)
+test("an id on a heading-style line is a jump target, not a section", () => {
+  const md = `[Go](#plans)\n\n${"Filler\n\n".repeat(30)}= ## Plans {#plans}`;
+  const root = groupDocument(md);
+  const plans = leaves(root).at(-1) as GroupNode;
+  expect([plans.content, plans.atx_level, plans.heading_id]).toEqual(["Plans", 2, "plans"]);
+  expect(
+    [root, ...root.children].some((n) => n.heading_group),
+    "no section",
+  ).toBe(false);
+  const { scene } = paintMarkdown(md, "", 900);
+  expect(scene.anchors["plans"]).toBeGreaterThan(scene.height / 2);
+  const styled = leaves(groupDocument("= ## Plans {#plans-1}"))[0] as GroupNode;
+  expect([styled.content, styled.heading_id, styled.section_style_key]).toEqual([
+    "Plans",
+    "plans-1",
+    null,
+  ]);
 });

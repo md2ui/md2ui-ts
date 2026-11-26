@@ -44,6 +44,7 @@ import {
   consumeHeadingStylePrefixes,
   consumeLineValigns,
   deriveLineSplitGroups,
+  type HeadingStyleLines,
 } from "./line-flow.ts";
 import { GroupNode } from "./node.ts";
 import { unpairUnread } from "./pairs.ts";
@@ -73,8 +74,8 @@ class Grouper {
   code_specs: CodeBlockSpec[] = [];
   /** md2ui `_unwrapped_lines`: each line Phase 2.16 left unstamped, for Phase 6.055. */
   unwrapped_lines = new Map<number, string>();
-  /** md2ui `heading_style_lines`: each heading-style line's level, consumed at Phase 2.16; stamped at 6.18. */
-  heading_style_lines = new Map<number, number>();
+  /** md2ui `heading_style_lines`: each heading-style line's level and `{#id}`, consumed at Phase 2.16; stamped at 6.18. */
+  heading_style_lines: HeadingStyleLines = { levels: new Map(), anchors: new Map() };
   /** The end-of-line valign tokens Phase 2.165 consumed, by line; applied at Phase 6.1. */
   line_valigns: ReturnType<typeof consumeLineValigns> = new Map();
   /** md2ui `_feed_slots`: the feed slots the respell wrote as their words, stamped at Phase 6.246. */

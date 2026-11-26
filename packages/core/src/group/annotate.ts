@@ -12,7 +12,7 @@ import { STAR_SCORE_LABELS, tryContainerDisplay, tryLeafDisplay } from "./displa
 import { ESCAPABLE_SEPARATORS, valueEscapeSpans } from "./escapes.ts";
 import { glueStackedBlock } from "./glue.ts";
 import { quotedElementEdits } from "./inline-marks.ts";
-import { stampLineLevels } from "./line-flow.ts";
+import { type HeadingStyleLines, stampHeadingLines } from "./line-flow.ts";
 import { classifyLinkContent } from "./link-content.ts";
 import { ELEMENT_LEAF_TYPES, GroupNode } from "./node.ts";
 import { lateEscapeEdits } from "./node-reads.ts";
@@ -220,8 +220,8 @@ function textStyleChain(node: GroupNode, chain: readonly string[]): string[] {
 /**
  * md2ui: `_stamp_finished_tree` (Phases 6.15–6.245): the stamps on the finished tree,
  * in one pre-order walk. 6.15 one glue per stacked block; 6.18 each piece of a
- * heading-style line (`= ## x`, `- # x`) takes the line's level as `atx_level`
- * (`lineLevels`, its marker consumed at Phase 2.16); 6.17 the late escapes and a declined
+ * heading-style line (`= ## x`, `- # x`) takes the line's level as `atx_level`, and its
+ * first piece the line's `{#id}` (`headingLines`, consumed at Phase 2.16); 6.17 the late escapes and a declined
  * element's quotes dropped from the content; 6.2 emoji roles; 6.24 the fixed section style; 6.245 the styling chain; 6.246
  * a segmented choice run.
  */
@@ -233,13 +233,13 @@ export function stampFinishedTree(
   emojiInHeading = false,
   sectionKey: string | null = null,
   chain: readonly string[] = ["root"],
-  lineLevels: ReadonlyMap<number, number> | null = null,
+  headingLines: HeadingStyleLines | null = null,
 ): void {
   const [childGlued, childInHeading] = glueStackedBlock(kit, node, inGlued, inHeading);
   // 6.18 — a heading written inside another block, or a `= #` heading-style line, keeps
   // its level, not its marker (consumed at Phase 2.16), on every piece of its line: a
-  // text style only, never a section or its box (md2ui ADR-409).
-  if (lineLevels !== null) stampLineLevels(kit, node, lineLevels);
+  // text style only, never a section or its box (md2ui ADR-409); its `{#id}` an anchor.
+  if (headingLines !== null) stampHeadingLines(kit, node, headingLines);
   // 6.17 — the separator backslashes go, then the quotes of a declined element;
   // nothing can split any more, so from here they would only be drawn.
   if (node.content) {
@@ -262,7 +262,7 @@ export function stampFinishedTree(
       childEmojiInHeading,
       key,
       childChain,
-      lineLevels,
+      headingLines,
     );
   }
 }

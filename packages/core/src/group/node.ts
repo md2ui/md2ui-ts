@@ -233,8 +233,10 @@ export class GroupNode {
     if (this.heading_group) {
       d.heading_group = true;
       d.heading_level = this.heading_level;
-      if (this.heading_id !== null) d.heading_id = this.heading_id;
-      if (this.fixed_style_key !== null) d.fixed_style_key = this.fixed_style_key;
+    }
+    if (this.heading_id !== null) d.heading_id = this.heading_id;
+    if (this.heading_group && this.fixed_style_key !== null) {
+      d.fixed_style_key = this.fixed_style_key;
     }
     if (this.pure_element) d.pure_element = true;
     if (this.key_side) d.key_side = true;

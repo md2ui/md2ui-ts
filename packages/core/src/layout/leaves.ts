@@ -207,7 +207,8 @@ function makeLeafBare(run: Run, node: GroupNode, width: number): LayoutNode {
     content_id: node.node_id,
     section_level: node.heading_group ? node.heading_level : null,
     section_style_key: node.section_style_key,
-    heading_id: node.heading_group ? node.heading_id : null,
+    // A `= ## x {#id}` leaf has an id and no section.
+    heading_id: node.heading_id,
     rotation_index: fixed ? node.fixed_rotation_index : node.rotation_index,
     rotation_chain: [...node.rotation_chain],
     rotation_path: [...node.rotation_path],

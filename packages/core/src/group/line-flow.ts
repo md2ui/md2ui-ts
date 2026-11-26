@@ -1,13 +1,14 @@
 // How one source line's pieces flow (md2ui: pipeline/grouper_line_flow.py). Two per-line
 // marks are read the same way, consumed from the whole line at Phase 2.16 and applied by
-// its id once the line is in pieces: the end-of-line valign, and the level of a
-// heading-style line (`= ## x`, `- # x`).
+// its id once the line is in pieces: the end-of-line valign, and the level and `{#id}` of
+// a heading-style line (`= ## x`, `- # x`).
+import { HEADING_ID_PATTERN } from "./block-ast.ts";
 import { markRowPieces, rowFlows } from "./column-rows.ts";
 import { editContent } from "./content-edits.ts";
 import { clearFalseGlue } from "./glue.ts";
 import { type GroupNode, HEADING_TYPE_RE } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
-import { rstrip } from "./py/str.ts";
+import { rstrip, strip } from "./py/str.ts";
 
 /** A line's authored vertical alignment, as `line_valign` carries it. */
 type LineValign = "top" | "center" | "baseline" | "bottom";
@@ -55,15 +56,27 @@ const ATX_PREFIX_RE = compile("^(?:= )?(#{1,6}) (?=.)");
 const CODE_TYPES: readonly string[] = Object.freeze(["code_block", "inline_code"]);
 
 /**
- * md2ui: `consume_heading_style_prefixes` (Phase 2.16). Strips the ATX marker of every
- * heading-style line and returns its level by `source_line_id`, as the valign tokens are:
- * nothing has cut, read or peeled the line yet, so every later pass sees the line the
- * author meant (`= ## [Go](/x)` is a link and peels to a button, as under `## `). A leaf
- * with no line id takes the level itself. Code is literal, and `\# x` still carries its
- * backslash here, so it is text that starts with a hash.
+ * md2ui: `HeadingStyleLines`. The heading-style lines of one document, by
+ * `source_line_id`: each one's level, and the `{#id}` of those that wrote one.
  */
-export function consumeHeadingStylePrefixes(kit: RegexKit, node: GroupNode): Map<number, number> {
-  const found = new Map<number, number>();
+export interface HeadingStyleLines {
+  readonly levels: Map<number, number>;
+  readonly anchors: Map<number, string>;
+}
+
+/**
+ * md2ui: `consume_heading_style_prefixes` (Phase 2.16). Strips the ATX marker of every
+ * heading-style line, and its trailing `{#id}`, recording both against the line, as the
+ * valign tokens are: nothing has cut, read or peeled the line yet, so every later pass
+ * sees the line the author meant (`= ## [Go](/x)` is a link and peels to a button, as
+ * under `## `). A leaf with no line id takes the level itself. The `{#id}` is the line's
+ * jump target, read as a section opener's is (`block-ast.ts`); the line opens no section,
+ * so a `{#name-N}` id styles nothing, and an id with no text before it is left as
+ * written. Code is literal, and `\# x` still carries its backslash here, so it is text
+ * that starts with a hash.
+ */
+export function consumeHeadingStylePrefixes(kit: RegexKit, node: GroupNode): HeadingStyleLines {
+  const found: HeadingStyleLines = { levels: new Map(), anchors: new Map() };
   const walk = (n: GroupNode): void => {
     const match =
       n.content && n.children.length === 0 && !CODE_TYPES.includes(n.type)
@@ -71,8 +84,16 @@ export function consumeHeadingStylePrefixes(kit: RegexKit, node: GroupNode): Map
         : null;
     if (match !== null) {
       n.content = n.content.slice(match.end());
-      if (n.source_line_id === null) n.atx_level = match.text(1).length;
-      else found.set(n.source_line_id, match.text(1).length);
+      if (n.source_line_id === null) {
+        n.atx_level = match.text(1).length;
+        return;
+      }
+      found.levels.set(n.source_line_id, match.text(1).length);
+      const attr = kit.re(HEADING_ID_PATTERN).search(n.content);
+      if (attr !== null && strip(n.content.slice(0, attr.start()))) {
+        found.anchors.set(n.source_line_id, attr.text(1));
+        n.content = rstrip(n.content.slice(0, attr.start()));
+      }
     }
     for (const child of n.children) walk(child);
   };
@@ -81,21 +102,25 @@ export function consumeHeadingStylePrefixes(kit: RegexKit, node: GroupNode): Map
 }
 
 /**
- * md2ui: `stamp_line_levels` (Phase 6.18). Gives each leaf child of `node` its line's
- * heading level from `consumeHeadingStylePrefixes`. Code opts out, as on a `## ` line, and
- * so does a display's key: under `## ` it is drawn in the display's own label style. A
- * piece that only a cut left starting with a marker (the middle region of
+ * md2ui: `stamp_heading_lines` (Phase 6.18). Gives each leaf child of `node` its line's
+ * heading level, and the line's `{#id}` to the first of them as its `heading_id`: popped,
+ * so one leaf carries it, an anchor and never a section. Code opts out of the level, as on
+ * a `## ` line, and so does a display's key: under `## ` it is drawn in the display's own
+ * label style. A piece that only a cut left starting with a marker (the middle region of
  * `... ## Title ...`) is no heading-style line, but its marker is still read here, so the
  * region keeps the level.
  */
-export function stampLineLevels(
-  kit: RegexKit,
-  node: GroupNode,
-  levels: ReadonlyMap<number, number>,
-): void {
+export function stampHeadingLines(kit: RegexKit, node: GroupNode, lines: HeadingStyleLines): void {
   for (const child of node.children) {
-    if (child.children.length > 0 || CODE_TYPES.includes(child.type)) continue;
-    const level = child.source_line_id === null ? undefined : levels.get(child.source_line_id);
+    if (child.children.length > 0) continue;
+    const line = child.source_line_id;
+    const anchor = line === null ? undefined : lines.anchors.get(line);
+    if (line !== null && anchor !== undefined) {
+      child.heading_id = anchor;
+      lines.anchors.delete(line);
+    }
+    if (CODE_TYPES.includes(child.type)) continue;
+    const level = line === null ? undefined : lines.levels.get(line);
     if (level !== undefined) {
       if (!(child.type === "key" && node.datapoint_display)) child.atx_level = level;
       continue;

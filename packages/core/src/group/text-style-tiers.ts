@@ -9,6 +9,7 @@ import { IMAGE_RE, INLINE_CODE_RE } from "./block-splits.ts";
 import { keepContent } from "./content-edits.ts";
 import { type IdMint, inheritGlue } from "./ids.ts";
 import { isLoneEmoji } from "./inline-marks.ts";
+import type { HeadingStyleLines } from "./line-flow.ts";
 import { LINK_CONTENT_RE } from "./link-content.ts";
 import { GroupNode, type NodeType } from "./node.ts";
 import { compile, type RegexKit, reEscape } from "./py/re.ts";
@@ -27,8 +28,8 @@ export interface TierContext {
   readonly ids: IdMint;
   /** md2ui `_unwrapped_lines`: each unstamped line's text, by `source_line_id`. */
   readonly unwrappedLines: Map<number, string>;
-  /** md2ui `heading_style_lines`: each heading-style line's level, by `source_line_id`. */
-  readonly headingStyleLines: ReadonlyMap<number, number>;
+  /** md2ui `heading_style_lines`: the heading-style lines, by `source_line_id`. */
+  readonly headingStyleLines: HeadingStyleLines;
 }
 
 // md2ui: _TEXT_STYLE_TIERS. Underscore run length -> tier.
@@ -169,7 +170,7 @@ export function annotateTextStyleTiers(
   if (
     node.type.startsWith("heading") ||
     node.atx_level ||
-    (node.source_line_id !== null && context.headingStyleLines.has(node.source_line_id))
+    (node.source_line_id !== null && context.headingStyleLines.levels.has(node.source_line_id))
   )
     return;
   const hit = detectUnderscoreWrap(kit, node.content);

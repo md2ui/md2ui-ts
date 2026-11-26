@@ -22,7 +22,7 @@ import { lstrip, rstrip, strip } from "./py/str.ts";
 // py: re.compile(r"^(#{1,6})\s")
 export const HEADING_PATTERN = compile(String.raw`^(#{1,6})\s`);
 // py: re.compile(r"(?:^|\s)\{#([^{}\s]+)\}\s*$")
-const HEADING_ID_PATTERN = compile(String.raw`(?:^|\s)\{#([^{}\s]+)\}\s*$`);
+export const HEADING_ID_PATTERN = compile(String.raw`(?:^|\s)\{#([^{}\s]+)\}\s*$`);
 // py: re.compile(r"^([a-z0-9]+(?:-[a-z0-9]+)*)-([1-9][0-9]*)$")
 const FIXED_STYLE_ID_PATTERN = compile("^([a-z0-9]+(?:-[a-z0-9]+)*)-([1-9][0-9]*)$");
 
