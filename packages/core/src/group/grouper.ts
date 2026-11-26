@@ -40,7 +40,11 @@ import { type Respelled, respell, stampFeedSlots } from "./feed-slots.ts";
 import { fingerprints } from "./fingerprint.ts";
 import { collapseGroups, wrapGluedContent, wrapLoneRootContent } from "./glue.ts";
 import { IdMint } from "./ids.ts";
-import { consumeLineValigns, deriveLineSplitGroups } from "./line-flow.ts";
+import {
+  consumeHeadingStylePrefixes,
+  consumeLineValigns,
+  deriveLineSplitGroups,
+} from "./line-flow.ts";
 import { GroupNode } from "./node.ts";
 import { unpairUnread } from "./pairs.ts";
 import { preprocess } from "./preprocess.ts";
@@ -50,7 +54,7 @@ import { separateStructuredContentWalk } from "./separate.ts";
 import { restoreEscapedSliders, splitSliders, stampSliders } from "./sliders.ts";
 import { restoreInlineSpacerText, stampSpacers, stripSpacerLines } from "./spacers.ts";
 import { subgroupTablesWalk } from "./tables.ts";
-import { annotateTextStyleTiers } from "./text-style-tiers.ts";
+import { annotateTextStyleTiers, type TierContext } from "./text-style-tiers.ts";
 
 /** Receives the tree after each ported phase, by md2ui's phase name (`2.1`). */
 type PhaseRecorder = (phase: string, root: GroupNode) => void;
@@ -69,6 +73,8 @@ class Grouper {
   code_specs: CodeBlockSpec[] = [];
   /** md2ui `_unwrapped_lines`: each line Phase 2.16 left unstamped, for Phase 6.055. */
   unwrapped_lines = new Map<number, string>();
+  /** md2ui `heading_style_lines`: each heading-style line's level, consumed at Phase 2.16; stamped at 6.18. */
+  heading_style_lines = new Map<number, number>();
   /** The end-of-line valign tokens Phase 2.165 consumed, by line; applied at Phase 6.1. */
   line_valigns: ReturnType<typeof consumeLineValigns> = new Map();
   /** md2ui `_feed_slots`: the feed slots the respell wrote as their words, stamped at Phase 6.246. */
@@ -77,6 +83,15 @@ class Grouper {
   constructor(text: string, kit: RegexKit) {
     this.text = text;
     this.kit = kit;
+  }
+
+  /** md2ui `_tiers`: what the two tier runs share. */
+  private tierContext(): TierContext {
+    return {
+      ids: this.ids,
+      unwrappedLines: this.unwrapped_lines,
+      headingStyleLines: this.heading_style_lines,
+    };
   }
 
   /**
@@ -140,14 +155,12 @@ class Grouper {
     assignSourceLineIds(this.ids, ast);
     record?.("2.15", ast);
 
-    // Phase 2.16 — authored display tiers, whole-LINE pass, before detection.
+    // Phase 2.16 — authored display tiers, whole-LINE pass, before detection. First the
+    // `= #` / `- #` heading-style markers go, for the same reason; both runs skip those
+    // lines, as they skip headings (6.18 stamps them).
     this.unwrapped_lines = new Map();
-    annotateTextStyleTiers(
-      this.kit,
-      ast,
-      { ids: this.ids, unwrappedLines: this.unwrapped_lines },
-      true,
-    );
+    this.heading_style_lines = consumeHeadingStylePrefixes(this.kit, ast);
+    annotateTextStyleTiers(this.kit, ast, this.tierContext(), true);
     record?.("2.16", ast);
 
     // Phase 2.165 — consume the end-of-line vertical align tokens.
@@ -198,12 +211,7 @@ class Grouper {
     record?.("6.05", ast);
 
     // Phase 6.055 — authored display tiers on the final leaves, the wrapper consumed.
-    annotateTextStyleTiers(
-      this.kit,
-      ast,
-      { ids: this.ids, unwrappedLines: this.unwrapped_lines },
-      false,
-    );
+    annotateTextStyleTiers(this.kit, ast, this.tierContext(), false);
     record?.("6.055", ast);
 
     // Phase 6.06 — datapoint display replacements and their payloads.
@@ -238,7 +246,7 @@ class Grouper {
 
     // Phases 6.15–6.245 — the finishing stamps in one pre-order walk; then any inline
     // spacer mark no separator consumed is the author's `+++` again.
-    stampFinishedTree(this.kit, ast);
+    stampFinishedTree(this.kit, ast, false, false, false, null, ["root"], this.heading_style_lines);
     restoreInlineSpacerText(this.kit, ast);
     record?.("6.15–6.245", ast);
 

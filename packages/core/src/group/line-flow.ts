@@ -1,5 +1,9 @@
-// How one source line's pieces flow (md2ui: pipeline/grouper_line_flow.py).
+// How one source line's pieces flow (md2ui: pipeline/grouper_line_flow.py). Two per-line
+// marks are read the same way, consumed from the whole line at Phase 2.16 and applied by
+// its id once the line is in pieces: the end-of-line valign, and the level of a
+// heading-style line (`= ## x`, `- # x`).
 import { markRowPieces, rowFlows } from "./column-rows.ts";
+import { editContent } from "./content-edits.ts";
 import { clearFalseGlue } from "./glue.ts";
 import { type GroupNode, HEADING_TYPE_RE } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
@@ -39,6 +43,69 @@ export function consumeLineValigns(kit: RegexKit, node: GroupNode): Map<number, 
   };
   walk(kit, node);
   return found;
+}
+
+// md2ui: _ATX_PREFIX_RE. An ATX heading marker at the start of a line that is not a
+// section opener: a heading written inside another block (`- # Title`, `> # Title`),
+// which the block parse keeps as the block's text, or a heading-style line (`= # Title`,
+// in any block), which opens no section.
+// py: re.compile(r"^(?:= )?(#{1,6}) (?=.)")
+const ATX_PREFIX_RE = compile("^(?:= )?(#{1,6}) (?=.)");
+/** The leaves whose text is literal: an ATX marker in them is code, not a heading. */
+const CODE_TYPES: readonly string[] = Object.freeze(["code_block", "inline_code"]);
+
+/**
+ * md2ui: `consume_heading_style_prefixes` (Phase 2.16). Strips the ATX marker of every
+ * heading-style line and returns its level by `source_line_id`, as the valign tokens are:
+ * nothing has cut, read or peeled the line yet, so every later pass sees the line the
+ * author meant (`= ## [Go](/x)` is a link and peels to a button, as under `## `). A leaf
+ * with no line id takes the level itself. Code is literal, and `\# x` still carries its
+ * backslash here, so it is text that starts with a hash.
+ */
+export function consumeHeadingStylePrefixes(kit: RegexKit, node: GroupNode): Map<number, number> {
+  const found = new Map<number, number>();
+  const walk = (n: GroupNode): void => {
+    const match =
+      n.content && n.children.length === 0 && !CODE_TYPES.includes(n.type)
+        ? kit.re(ATX_PREFIX_RE).match(n.content)
+        : null;
+    if (match !== null) {
+      n.content = n.content.slice(match.end());
+      if (n.source_line_id === null) n.atx_level = match.text(1).length;
+      else found.set(n.source_line_id, match.text(1).length);
+    }
+    for (const child of n.children) walk(child);
+  };
+  walk(node);
+  return found;
+}
+
+/**
+ * md2ui: `stamp_line_levels` (Phase 6.18). Gives each leaf child of `node` its line's
+ * heading level from `consumeHeadingStylePrefixes`. Code opts out, as on a `## ` line, and
+ * so does a display's key: under `## ` it is drawn in the display's own label style. A
+ * piece that only a cut left starting with a marker (the middle region of
+ * `... ## Title ...`) is no heading-style line, but its marker is still read here, so the
+ * region keeps the level.
+ */
+export function stampLineLevels(
+  kit: RegexKit,
+  node: GroupNode,
+  levels: ReadonlyMap<number, number>,
+): void {
+  for (const child of node.children) {
+    if (child.children.length > 0 || CODE_TYPES.includes(child.type)) continue;
+    const level = child.source_line_id === null ? undefined : levels.get(child.source_line_id);
+    if (level !== undefined) {
+      if (!(child.type === "key" && node.datapoint_display)) child.atx_level = level;
+      continue;
+    }
+    const match = child.content ? kit.re(ATX_PREFIX_RE).match(child.content) : null;
+    if (match !== null) {
+      child.atx_level = match.text(1).length;
+      editContent(child, [[0, match.end(), ""]]);
+    }
+  }
 }
 
 // md2ui: _NO_FLOW_CONTAINER_TYPES. A pair stacks its value; an image card stacks its body.

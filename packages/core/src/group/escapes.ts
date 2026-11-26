@@ -19,7 +19,7 @@ export const ESCAPABLE_SEPARATORS = "-|:,.";
 // md2ui: VALUE_ESCAPES — escaping one says the token is text.
 const VALUE_ESCAPES = "/%$";
 // md2ui: CONTROL_ESCAPES — escaping one says it is not a control mark. `#` is the
-// heading marker, read by the block parse and by Phase 6.18 (`- # Title`), so `\# x`
+// heading marker, read by the block parse and by Phase 2.16 (`- # Title`), so `\# x`
 // is text that starts with a hash, in a paragraph and a list item alike. `>` is the
 // blockquote marker, read by the block parse: `\> x` is text that starts with an angle.
 const CONTROL_ESCAPES = "@+#>";

@@ -18,11 +18,17 @@ import { handDataPoints } from "./split-apply.ts";
 
 type Tier = NonNullable<GroupNode["text_style"]>;
 
-/** What the two runs share: the id mint, and the lines Phase 2.16 left unstamped. */
+/**
+ * What the two runs share: the id mint, the lines Phase 2.16 left unstamped, and the
+ * heading-style lines whose level `consumeHeadingStylePrefixes` records just before the
+ * first run.
+ */
 export interface TierContext {
   readonly ids: IdMint;
   /** md2ui `_unwrapped_lines`: each unstamped line's text, by `source_line_id`. */
   readonly unwrappedLines: Map<number, string>;
+  /** md2ui `heading_style_lines`: each heading-style line's level, by `source_line_id`. */
+  readonly headingStyleLines: ReadonlyMap<number, number>;
 }
 
 // md2ui: _TEXT_STYLE_TIERS. Underscore run length -> tier.
@@ -158,8 +164,14 @@ export function annotateTextStyleTiers(
     return;
   }
   if (NO_TIER_TYPES.includes(node.type)) return;
-  // A heading is a heading first: `# ___x___` keeps its markers.
-  if (node.type.startsWith("heading")) return;
+  // A heading is a heading first: `# ___x___` keeps its markers. A heading-style line
+  // (`= ## ___x___`) is in a heading's style too, and keeps its markers the same way.
+  if (
+    node.type.startsWith("heading") ||
+    node.atx_level ||
+    (node.source_line_id !== null && context.headingStyleLines.has(node.source_line_id))
+  )
+    return;
   const hit = detectUnderscoreWrap(kit, node.content);
   if (record && hit === null && node.source_line_id !== null) {
     context.unwrappedLines.set(node.source_line_id, node.content);

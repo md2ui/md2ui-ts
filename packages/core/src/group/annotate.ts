@@ -12,21 +12,13 @@ import { STAR_SCORE_LABELS, tryContainerDisplay, tryLeafDisplay } from "./displa
 import { ESCAPABLE_SEPARATORS, valueEscapeSpans } from "./escapes.ts";
 import { glueStackedBlock } from "./glue.ts";
 import { quotedElementEdits } from "./inline-marks.ts";
+import { stampLineLevels } from "./line-flow.ts";
 import { classifyLinkContent } from "./link-content.ts";
 import { ELEMENT_LEAF_TYPES, GroupNode } from "./node.ts";
 import { lateEscapeEdits } from "./node-reads.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { charAt, charBefore, isspace } from "./py/str.ts";
 import { bracketQuoteRanges, mergePq } from "./ranges.ts";
-
-// md2ui: _ATX_PREFIX_RE. An ATX heading marker still on a leaf's text: a heading
-// written inside another block (`- # Title`, `> # Title`), which the block parse
-// keeps as the block's text, or a heading-style line (`= # Title`, in any block),
-// which opens no section.
-// py: re.compile(r"^(?:= )?(#{1,6}) (?=.)")
-const ATX_PREFIX_RE = compile("^(?:= )?(#{1,6}) (?=.)");
-/** The leaves whose text is literal: an ATX marker in them is code, not a heading. */
-const CODE_TYPES: readonly string[] = Object.freeze(["code_block", "inline_code"]);
 
 /**
  * md2ui: `_detect_through_markers`. The data points of `content`, detected as if
@@ -227,10 +219,10 @@ function textStyleChain(node: GroupNode, chain: readonly string[]): string[] {
 
 /**
  * md2ui: `_stamp_finished_tree` (Phases 6.15–6.245): the stamps on the finished tree,
- * in one pre-order walk. 6.15 one glue per stacked block; 6.18 a heading written inside
- * another block keeps its level as `atx_level`, not its marker; 6.17 the late escapes
- * and a declined element's quotes dropped from the content (after 6.18, so `\# x` stays
- * text); 6.2 emoji roles; 6.24 the fixed section style; 6.245 the styling chain; 6.246
+ * in one pre-order walk. 6.15 one glue per stacked block; 6.18 each piece of a
+ * heading-style line (`= ## x`, `- # x`) takes the line's level as `atx_level`
+ * (`lineLevels`, its marker consumed at Phase 2.16); 6.17 the late escapes and a declined
+ * element's quotes dropped from the content; 6.2 emoji roles; 6.24 the fixed section style; 6.245 the styling chain; 6.246
  * a segmented choice run.
  */
 export function stampFinishedTree(
@@ -241,19 +233,13 @@ export function stampFinishedTree(
   emojiInHeading = false,
   sectionKey: string | null = null,
   chain: readonly string[] = ["root"],
+  lineLevels: ReadonlyMap<number, number> | null = null,
 ): void {
   const [childGlued, childInHeading] = glueStackedBlock(kit, node, inGlued, inHeading);
-  // 6.18 — a heading written inside another block, or a `= #` heading-style line,
-  // keeps its level, not its marker, so no later stage parses it: a text style only,
-  // never a section or its box (md2ui ADR-409). Code is literal; `\# x` (6.17 not yet
-  // run) is text.
-  if (node.content && node.children.length === 0 && !CODE_TYPES.includes(node.type)) {
-    const atx = kit.re(ATX_PREFIX_RE).match(node.content);
-    if (atx !== null) {
-      node.atx_level = atx.text(1).length;
-      editContent(node, [[0, atx.end(), ""]]);
-    }
-  }
+  // 6.18 — a heading written inside another block, or a `= #` heading-style line, keeps
+  // its level, not its marker (consumed at Phase 2.16), on every piece of its line: a
+  // text style only, never a section or its box (md2ui ADR-409).
+  if (lineLevels !== null) stampLineLevels(kit, node, lineLevels);
   // 6.17 — the separator backslashes go, then the quotes of a declined element;
   // nothing can split any more, so from here they would only be drawn.
   if (node.content) {
@@ -268,7 +254,16 @@ export function stampFinishedTree(
   // 6.246 — a ` | ` run of one choice's options, drawn as one control (md2ui ADR-405).
   node.segmented_run = isSegmentedRun(kit, node);
   for (const child of node.children) {
-    stampFinishedTree(kit, child, childGlued, childInHeading, childEmojiInHeading, key, childChain);
+    stampFinishedTree(
+      kit,
+      child,
+      childGlued,
+      childInHeading,
+      childEmojiInHeading,
+      key,
+      childChain,
+      lineLevels,
+    );
   }
 }
 
