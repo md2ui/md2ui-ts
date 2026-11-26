@@ -4,7 +4,8 @@
 // A chart value is a number: `%`, a currency and a magnitude stand alone, every other
 // unit is written bare and declared once. A run of `- Key: value` rows in one unit is
 // a bar chart (`chart_group`); a run of `- Key: a → b → c` lines in one unit, with as
-// many points each, is several lines on one axis (`line_group`). md2ui's reasons for a
+// many points each, is several lines on one axis (`line_group`). A line right above a
+// list joins it as its title first, when the two chart together. md2ui's reasons for a
 // refusal feed its `check` command, which is not ported: here a refusal is null.
 
 import { asDict, type DataPoint } from "./detect/types.ts";
@@ -402,8 +403,94 @@ function flagLineGroups(kit: RegexKit, node: GroupNode): void {
   if (flagged.length > 0) wrapRuns(node, flagged);
 }
 
-/** md2ui: `_flag_charts` (Phase 6.07). Bar charts first, then lines on one axis over the rest. */
-export function flagCharts(kit: RegexKit, ast: GroupNode): void {
+/** md2ui: `_flag_runs`. Bar charts first, then lines on one axis over the rest. */
+function flagRuns(kit: RegexKit, ast: GroupNode): void {
   flagChartGroups(kit, ast, false);
   flagLineGroups(kit, ast);
+}
+
+/**
+ * A copy of `node` to flag on trial: every node copied, children and all. The flagging
+ * only assigns fields and replaces `children` arrays, never edits a shared value in
+ * place, so this is all of md2ui's `copy.deepcopy` the trial needs.
+ */
+function trialCopy(node: GroupNode): GroupNode {
+  const copy = Object.assign(new GroupNode(), node);
+  copy.children = node.children.map(trialCopy);
+  return copy;
+}
+
+/** md2ui: `_trial_charts`. Whether `nodes`, copied into a group of their own, draw a chart or a line there. */
+function trialCharts(kit: RegexKit, nodes: readonly GroupNode[]): boolean {
+  const trial = new GroupNode("", "group");
+  trial.children = nodes.map(trialCopy);
+  flagRuns(kit, trial);
+  return (
+    trial.chart_group ||
+    trial.line_group ||
+    trial.children.some((c) => c.chart_group || c.line_group)
+  );
+}
+
+/**
+ * md2ui: `_charts_with`. Whether `below`, a list (a group of list items and nothing
+ * else), draws a chart or a line with `header` right above it: the two tried together,
+ * as one group.
+ */
+function chartsWith(kit: RegexKit, header: GroupNode, below: GroupNode): boolean {
+  const listed =
+    below.children.length > 0 &&
+    below.children.every((c) => c.type === "list_item" || c.type === "ordered_item");
+  const flagged = below.chart_group || below.line_group || below.table_group;
+  return (
+    below.type === "group" && listed && !flagged && trialCharts(kit, [header, ...below.children])
+  );
+}
+
+/**
+ * md2ui: `_attach_titles`. Post-order: a one-line text right above a list joins the
+ * list's group when the two chart together. The line is a display reading of the list
+ * (md2ui ADR-205, rule 9), so a blank line between, which leaves the tree as it is,
+ * changes nothing, and a heading or a line of prose between keeps them apart. A unit or
+ * series line the list needs to chart always joins; over a list that charts anyway,
+ * only a line ending in `:` or declaring a unit does, so a caption stays a caption. A
+ * line inside a group stays there: the group is the author's, and a title that closes
+ * one is not moved out of it.
+ */
+function attachTitles(kit: RegexKit, node: GroupNode): void {
+  for (const kid of node.children) attachTitles(kit, kid);
+  const kids = node.children;
+  let i = 1;
+  while (i < kids.length) {
+    const title = kids[i - 1] as GroupNode;
+    const below = kids[i] as GroupNode;
+    if (
+      title.children.length > 0 ||
+      (title.type !== "text" && title.type !== "segment") ||
+      title.content.includes("\n")
+    ) {
+      i += 1;
+      continue;
+    }
+    const text = rstrip(bareContent(title.content));
+    const labels = text.endsWith(":") || declaredUnit(kit, rstrip(text, ":")) !== null;
+    if (
+      (labels || seriesHeaderNames(kit, title) !== null) &&
+      chartsWith(kit, title, below) &&
+      (labels || !trialCharts(kit, below.children))
+    ) {
+      below.children.unshift(...kids.splice(i - 1, 1));
+      continue;
+    }
+    i += 1;
+  }
+}
+
+/**
+ * md2ui: `_flag_charts` (Phase 6.07). Titles join their lists, then bar charts, then
+ * lines on one axis over what is left.
+ */
+export function flagCharts(kit: RegexKit, ast: GroupNode): void {
+  attachTitles(kit, ast);
+  flagRuns(kit, ast);
 }
