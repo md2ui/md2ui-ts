@@ -628,10 +628,6 @@ the quieter one on the order page. -->
 - ❌ #FFE3D8
 - ⚠️ #FBEBD0
 
-## Separators
-Dash: hide
-Pipe: hide
-
 ## Horizontal Rule
 Stroke width: 1
 Stroke color: #E3EBD3

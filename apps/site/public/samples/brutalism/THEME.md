@@ -404,10 +404,6 @@ Padding: 8
 Icon color: #0A0A0A
 Background color: #EDFF54
 
-## Separators
-Dash: hide
-Bullet: show
-
 ## Horizontal Rule
 Stroke width: 3
 Stroke color: #D4D0C6

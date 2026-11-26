@@ -286,10 +286,6 @@ Color: #000000
 ### Link
 Color: #000000
 
-## Separators
-Dash: hide
-Pipe: hide
-
 ## Horizontal Rule
 Stroke color: #000000
 Stroke width: 3

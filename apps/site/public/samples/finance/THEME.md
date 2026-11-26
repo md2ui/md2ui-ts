@@ -209,11 +209,6 @@ Stroke width: 1
 Stroke color: #263040
 Stroke width: 1
 
-## Separators
-Dash: hide
-Bullet: show
-Bar: hide
-
 ## Vertical Rule
 Draw: no
 

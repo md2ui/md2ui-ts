@@ -475,11 +475,6 @@ On background color: image
 Stroke color: #E5E5EA
 Stroke width: 1
 
-## Separators
-Dash: hide
-Bullet: show
-Bar: hide
-
 ## Content arrangement
 
 ### Bento

@@ -535,11 +535,6 @@ On background color: image
 Stroke color: #E8E3DD
 Stroke width: 1
 
-## Separators
-Dash: hide
-Bullet: hide
-Bar: hide
-
 ## Vertical Rule
 Draw: no
 
