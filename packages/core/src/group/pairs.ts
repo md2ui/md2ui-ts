@@ -10,6 +10,7 @@
 import { detectThroughMarkers } from "./annotate.ts";
 import { splitImages } from "./block-splits.ts";
 import { restoreEscapedTaskControls } from "./drawing-elements.ts";
+import { takePictureLinks } from "./element-splits.ts";
 import { GroupNode, type NodeType } from "./node.ts";
 import type { RegexKit } from "./py/re.ts";
 import { bracketQuoteRanges, mergePq } from "./ranges.ts";
@@ -55,6 +56,7 @@ function asWritten(
   else {
     line = piece(kit, "group", "", pair);
     line.children = pieces.map(([t, part]) => piece(kit, t === "text" ? kind : t, part, pair));
+    takePictureLinks(kit, line.children);
   }
   restoreEscapedTaskControls(kit, line);
   restoreEscapedSliders(kit, line);

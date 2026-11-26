@@ -9,7 +9,7 @@
 
 import { type DateTime, isoformat, strptime } from "../py/datetime.ts";
 import { compileFirst } from "../py/first-lookahead.ts";
-import { type Pattern, RegexKit } from "../py/re.ts";
+import { compile, type Match, type Pattern, RegexKit } from "../py/re.ts";
 import { cpLen, lstrip, rstrip } from "../py/str.ts";
 import { decimal, pyInt, ValueError } from "../py/value.ts";
 import { LINK_DESTINATION } from "../split/link-syntax.ts";
@@ -111,6 +111,10 @@ const TIME_TAIL =
   String.raw`(?:\d{1,2}:\d{2}(?::\d{2})?\s*(?:${AMPM})?` +
   String.raw`|(?:1[0-2]|0?[1-9])\s*(?:${AMPM}))`;
 
+// A markdown image, `![alt](url)`: alone, or the label of a linked picture.
+// py: image = re.compile(rf"!\[[^\]]*\]\({LINK_DESTINATION}\)")
+const IMAGE = String.raw`!\[[^\]]*\]\(${LINK_DESTINATION}\)`;
+const IMAGE_RE = compile(IMAGE);
 // A drawing-element token: a task control `[ ]` / `[x]` or a slider `[65%]` / `[3/10]`.
 // py: r"[ xX]|(?:100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%|\d{1,4}(?:\.\d+)?/\d{1,4}"
 const CONTROL = String.raw`[ xX]|(?:100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%|\d{1,4}(?:\.\d+)?/\d{1,4}`;
@@ -699,9 +703,11 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
   // Markdown image: ``![alt](url)``. The link twin below excludes it with a lookbehind.
   // The match is the PROTECTED RANGE that stops the separator and colon splits cutting
   // inside the alt text or the URL; the parser is the link's, handed the span without `!`.
-  // py: rf"!\[[^\]]*\]\({LINK_DESTINATION}\)"
-  register(String.raw`!\[[^\]]*\]\(${LINK_DESTINATION}\)`, "image", (m, kit) =>
-    parseMarkdownLink(m.slice(1), kit),
+  // A linked picture, ``[![alt](src)](url)``, is one span, as the linked control below
+  // is: read as a link, it would end at the picture's `)`.
+  // py: rf"\[{image.pattern}\]\({LINK_DESTINATION}\)|{image.pattern}"
+  register(String.raw`\[${IMAGE}\]\(${LINK_DESTINATION}\)|${IMAGE}`, "image", (m, kit) =>
+    parseMarkdownLink((kit.re(IMAGE_RE).search(m) as Match).text().slice(1), kit),
   ),
 
   // Drawing-element token: a task control `[ ]` / `[x]` or a slider `[65%]` / `[3/10]`,

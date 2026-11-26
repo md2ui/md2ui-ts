@@ -2,7 +2,7 @@
 // pipeline/grouper_element_splits.py): an emoji, a link or a backticked chip, all
 // in ONE pass. Any regular text beside the elements makes the line prose, and then
 // only a run the author separated with a separator peels.
-import { INLINE_CODE_RE } from "./block-splits.ts";
+import { IMAGE_RE, INLINE_CODE_RE } from "./block-splits.ts";
 import type { DataPoint } from "./detect/types.ts";
 import {
   detectStyleWrap,
@@ -13,8 +13,9 @@ import {
   quotedElementSpans,
   wrappedElementVariant,
 } from "./inline-marks.ts";
-import type { NodeType } from "./node.ts";
-import type { RegexKit } from "./py/re.ts";
+import { linkDestination } from "./link-content.ts";
+import type { GroupNode, NodeType } from "./node.ts";
+import type { Match, RegexKit } from "./py/re.ts";
 import { isspace, lstrip, rstrip, strip } from "./py/str.ts";
 import { elementWrapperSpan, makeIsSafe, mergePq, type Range } from "./ranges.ts";
 import { ruleApplicable } from "./split/criteria.ts";
@@ -289,4 +290,25 @@ export function splitElements(
   if (middle) result.push([nodeLabel, wrapped(middle), null, false]);
   for (const h of trailing) result.push(piece(h));
   return result.length > 0 ? result : null;
+}
+
+/**
+ * md2ui: `take_picture_links`. Gives each linked picture among `nodes` its link: the image
+ * split cut `[![alt](src)](url)` out whole, so that its line was read with it, and it
+ * becomes the IMAGE `![alt](src)` carrying `link_url`, what a link card holding one
+ * picture collapses to (`glue.ts`), clicked the same way. The detector read the linked
+ * picture as one IMAGE span, wrapper and all; it now spans the picture alone.
+ */
+export function takePictureLinks(kit: RegexKit, nodes: readonly GroupNode[]): void {
+  for (const node of nodes) {
+    const url = node.type === "image" ? linkDestination(kit, node.content) : null;
+    if (url === null) continue;
+    // The image split matched this very shape, so the picture is there.
+    const image = kit.re(IMAGE_RE).match(node.content, 1) as Match;
+    node.content = image.text(1);
+    node.link_url = url;
+    node.data_points = node.data_points
+      .filter((dp) => dp.type === "image")
+      .map((dp) => ({ ...dp, start: 0, end: node.content.length, matched: node.content }));
+  }
 }

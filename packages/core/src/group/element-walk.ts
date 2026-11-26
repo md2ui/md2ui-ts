@@ -6,7 +6,7 @@ import { applySplitterPieces } from "./block-passes.ts";
 import { BREAK_TYPES, INLINE_CODE_RE, KEEP_WHEN_EMPTY, splitImages } from "./block-splits.ts";
 import { parseEmoji } from "./detect/parsers.ts";
 import type { DataPoint } from "./detect/types.ts";
-import { splitElements, splitEmojiClusters } from "./element-splits.ts";
+import { splitElements, splitEmojiClusters, takePictureLinks } from "./element-splits.ts";
 import type { IdMint } from "./ids.ts";
 import type { GroupNode } from "./node.ts";
 import type { RegexKit } from "./py/re.ts";
@@ -52,7 +52,9 @@ export function peelBoundaryDpsWalk(kit: RegexKit, ids: IdMint, node: GroupNode)
   ) {
     const result = splitImages(kit, node.content);
     if (result !== null) {
-      for (const piece of applySplitterPieces(ids, node, result)) peelElements(kit, ids, piece);
+      const pieces = applySplitterPieces(ids, node, result);
+      takePictureLinks(kit, [node, ...pieces]);
+      for (const piece of pieces) peelElements(kit, ids, piece);
     }
   }
   peelElements(kit, ids, node);

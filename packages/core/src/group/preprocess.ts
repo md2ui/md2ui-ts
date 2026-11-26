@@ -9,6 +9,7 @@ import {
   breakNodeType,
   finishLines,
   flatLabel,
+  IMAGE_RE,
   LIST_MARKER_RE,
 } from "./block-splits.ts";
 import { type CodeBlockSpec, extractCodeBlocks } from "./code-blocks.ts";
@@ -58,9 +59,13 @@ const CONTROL_LABEL = compile(String.raw`\[[ xX]\]`);
  * inline content; anything block-level needs a sub-document of its own.
  */
 function constructIsInlineOnly(kit: RegexKit, inner: string): boolean {
+  // A label that is one picture (`[![alt](src)](url)`) is a picture that is tapped, not
+  // a card: it stays on its line, and the image split, which reads the line after its
+  // springs and separators, takes the link too.
   if (
     kit.re(CONTROL_LABEL).fullmatch(inner) !== null ||
-    kit.re(SLIDER_RE).fullmatch(inner) !== null
+    kit.re(SLIDER_RE).fullmatch(inner) !== null ||
+    kit.re(IMAGE_RE).fullmatch(inner) !== null
   )
     return true;
   if (inner.includes("[")) return false; // a nested link or image

@@ -47,8 +47,14 @@ const QUOTE_LINE_RE = compile(String.raw`^[ \t]*>[ ]?(.*)$`);
  * md2ui: `IMAGE_RE`. An `![alt](url)`; `![alt]()`, an empty source, is one with no
  * picture (md2ui ADR-406).
  */
-// py: re.compile(rf"(!\[[^\]]*\]\({LINK_DESTINATION}\))")
-export const IMAGE_RE = compile(String.raw`(!\[[^\]]*\]\(${LINK_DESTINATION}\))`);
+// py: _IMAGE = rf"!\[[^\]]*\]\({LINK_DESTINATION}\)"
+const IMAGE = String.raw`!\[[^\]]*\]\(${LINK_DESTINATION}\)`;
+// py: re.compile(rf"({_IMAGE})")
+export const IMAGE_RE = compile(`(${IMAGE})`);
+// md2ui: _PICTURE_RE. What the image split cuts out: an image, or a link whose label is
+// one image (`[![alt](src)](url)`, a picture that is tapped), wrapper and all.
+// py: re.compile(rf"(\[{_IMAGE}\]\({LINK_DESTINATION}\)|{_IMAGE})")
+const PICTURE_RE = compile(String.raw`(\[${IMAGE}\]\(${LINK_DESTINATION}\)|${IMAGE})`);
 /** md2ui: `INLINE_CODE_RE`. A backtick span. */
 // py: re.compile(r"(`[^`]+`)")
 export const INLINE_CODE_RE = compile(String.raw`(\x60[^\x60]+\x60)`);
@@ -508,10 +514,10 @@ function splitInline(
 }
 
 /**
- * md2ui: `_split_images`. `![alt](url)` cut out as IMAGE pieces; image markup inside
- * a code span is literal text.
+ * md2ui: `_split_images`. `![alt](url)` cut out as IMAGE pieces, a linked one keeping its
+ * `[…](url)` for `takePictureLinks`; image markup inside a code span is literal text.
  */
 export function splitImages(kit: RegexKit, content: string): Piece[] | null {
   const code = [...kit.re(INLINE_CODE_RE).finditer(content)].map((m) => m.span());
-  return splitInline(kit, content, IMAGE_RE, "image", code.length > 0 ? code : null);
+  return splitInline(kit, content, PICTURE_RE, "image", code.length > 0 ? code : null);
 }
