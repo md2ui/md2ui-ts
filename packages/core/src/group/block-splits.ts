@@ -98,7 +98,10 @@ const ITEM_MARKER_RE = compile(String.raw`^([ \t]*)(?:[-*+]|\d+[.)])(?:[ \t]|$)`
 // py: re.split(r"\n{2,}", content)
 const BLANK_LINES = compile(String.raw`\n{2,}`);
 
-/** md2ui: `_PARTITION_TYPES`. The breaks that partition a box, transparent to the heading peel. */
+/**
+ * md2ui: `_PARTITION_TYPES`. The breaks that partition a box: a run above a heading that
+ * holds one is that heading's row, and starts its section (`block-ast.ts` `rowStart`).
+ */
 export const PARTITION_TYPES: readonly NodeType[] = Object.freeze([
   "column_divider",
   "vertical_spring",
@@ -132,74 +135,6 @@ export function breakNodeType(kit: RegexKit, line: string): NodeType | null {
   if (kit.re(SPACER_RE).match(line)) return "spacer";
   if (kit.re(LIST_MARKER_BREAK_RE).match(line)) return "horizontal_rule";
   return null;
-}
-
-/**
- * md2ui: `glued_rules`. The `---` lines that divide a glued block rather than cut it:
- * `---` paints and `___` cuts. A rule written tight between two body lines of one
- * block (no heading, break, list item, quote or table line on either side) stays a
- * line of that block's text, the way `- ---` divides the items of one list.
- */
-export function gluedRules(
-  kit: RegexKit,
-  lines: readonly string[],
-  breaks: ReadonlySet<number>,
-  headings: ReadonlySet<number>,
-): Set<number> {
-  const bodyLine = (j: number): boolean => {
-    const line = lines[j] ?? "";
-    return (
-      strip(line) !== "" &&
-      !breaks.has(j) &&
-      !headings.has(j) &&
-      kit.re(LIST_MARKER_RE).match(lstrip(line)) === null &&
-      kit.re(BLOCKQUOTE_LINE_RE).match(line) === null &&
-      !lstrip(line).startsWith("|")
-    );
-  };
-  const out = new Set<number>();
-  for (const i of breaks) {
-    if (
-      breakNodeType(kit, lines[i] as string) === "horizontal_rule" &&
-      bodyLine(i - 1) &&
-      bodyLine(i + 1)
-    ) {
-      out.add(i);
-    }
-  }
-  return out;
-}
-
-/**
- * md2ui: `glued_runs`. The lines of each glued block: two or more non-blank lines with
- * no blank line and no break between them. A lone `...` written tight between two
- * such lines divides the space inside that one box, the way a `+++` does, so it does
- * not end the run; it is not a member of it either.
- */
-export function gluedRuns(
-  kit: RegexKit,
-  lines: readonly string[],
-  breaks: ReadonlySet<number>,
-): number[][] {
-  const body = (j: number): boolean =>
-    j >= 0 && j < lines.length && !breaks.has(j) && strip(lines[j] as string) !== "";
-  const runs: number[][] = [];
-  let run: number[] = [];
-  for (let i = 0; i <= lines.length; i += 1) {
-    if (body(i)) run.push(i);
-    else if (
-      !(
-        breaks.has(i) &&
-        breakNodeType(kit, lines[i] as string) === "vertical_spring" &&
-        body(i - 1) &&
-        body(i + 1)
-      )
-    ) {
-      if (run.length >= 2) runs.push(run);
-      run = [];
-    }
-  }
-  return runs;
 }
 
 // md2ui: _weight. A written weight as a number; null when none was written.
@@ -384,7 +319,7 @@ export function splitNewlines(kit: RegexKit, content: string): Piece[] | null {
   }
   const kept = pieces.map((p) => strip(p, "\n")).filter((p) => p !== "");
   if (kept.length <= 1) return null;
-  // A `---` that `gluedRules` left inside the block is its divider.
+  // A `---` line of a list item's body is its divider.
   return kept.map(
     (p): Piece => [kit.re(HORIZONTAL_RULE_RE).match(p) !== null ? "horizontal_rule" : "text", p],
   );

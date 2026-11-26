@@ -32,8 +32,8 @@ function holdsDivider(node: GroupNode): number | null {
 }
 
 /**
- * md2ui: `_leading_cells`. Detaches and returns the cells the peel absorbed ABOVE a
- * section's heading, once the section is itself a cell of a row outside it.
+ * md2ui: `_leading_cells`. Detaches and returns the cells written ABOVE a section's
+ * heading, its row's cells (`block-ast.ts` `rowStart`), once the section is itself a cell of a row outside it.
  */
 function leadingCells(kit: RegexKit, section: GroupNode, rowOpen: boolean): GroupNode[] {
   const kids = section.children;
