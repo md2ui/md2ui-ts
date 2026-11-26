@@ -23,13 +23,7 @@ import type { UrlProps } from "./url-hints.ts";
 type SpacerScope = readonly [level: number, fixedStyleKey: string | null, inImageCard: boolean];
 
 /** md2ui `_decide_group` / `_render_child`: build one grouper node at a width. */
-type BuildNode = (
-  run: Run,
-  node: GroupNode,
-  width: number,
-  inGlued?: boolean,
-  ownerLevel?: number,
-) => LayoutNode;
+type BuildNode = (run: Run, node: GroupNode, width: number, ownerLevel?: number) => LayoutNode;
 
 /** md2ui's per-kind grid maps (`_kind_members`, `_kind_min_width`, `_kind_max_run`, `_kind_occurrences`). */
 export interface KindMaps {

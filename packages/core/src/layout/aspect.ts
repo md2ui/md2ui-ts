@@ -35,7 +35,7 @@ function cellHeight(run: Run, unit: GroupNode, width: number, ownerLevel: number
   const hit = byBucket?.get(bucket);
   if (hit !== undefined) return hit;
   const w = Math.max(bucket * CELL_HEIGHT_BUCKET, 1);
-  const sub = run.renderChild(run, unit, w, false, ownerLevel);
+  const sub = run.renderChild(run, unit, w, ownerLevel);
   const h = run.measurer.layoutHeight(sub, w) || 0;
   if (byBucket === undefined) {
     byBucket = new Map();

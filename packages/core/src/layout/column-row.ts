@@ -194,19 +194,18 @@ export function buildColumnRow(
   run: Run,
   node: GroupNode,
   available: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode {
   const [groups, written] = rowGroups(node, node.children.length, available);
   const cells = groups.map((g) => columnStack(run, node, g));
   if (cells.length === 1) {
-    const only = run.renderChild(run, cells[0] as GroupNode, available, inGlued, ownerLevel);
+    const only = run.renderChild(run, cells[0] as GroupNode, available, ownerLevel);
     return edgeSpacers(run, node, only, available);
   }
   const gaps = groupGaps(node, groups);
   const weights = rowWeights(cells.length, written);
   if (weights === null) {
-    return flowLineGroup(run, node, available, inGlued, ownerLevel, cells, gaps);
+    return flowLineGroup(run, node, available, ownerLevel, cells, gaps);
   }
   // The row's gaps are cells of no weight: a line's, laid between its cells.
   const items = withSeparators(run, node, cells, gaps);
@@ -221,7 +220,7 @@ export function buildColumnRow(
   const lines: LayoutNode[] = [];
   for (const lineCells of split) {
     if (lineCells.length === 1) {
-      lines.push(run.renderChild(run, lineCells[0] as GroupNode, available, inGlued, ownerLevel));
+      lines.push(run.renderChild(run, lineCells[0] as GroupNode, available, ownerLevel));
       continue;
     }
     const lineWeights = lineCells.map((c) => weightOf.get(c) ?? 0);
@@ -229,7 +228,7 @@ export function buildColumnRow(
     const row = layoutNode(
       "row",
       lineWeights,
-      lineCells.map((c, k) => run.renderChild(run, c, widths[k] as number, inGlued, ownerLevel)),
+      lineCells.map((c, k) => run.renderChild(run, c, widths[k] as number, ownerLevel)),
     );
     row.column_row = true;
     voteSpacers(run, node, [row], [lineCells], available, lineWeights);

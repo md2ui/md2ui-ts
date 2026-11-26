@@ -53,19 +53,12 @@ function rotationIndex(run: Run, node: GroupNode, key: string | null): number {
  * decorated with the node's render hints, rotation slot, section, card, spring, line
  * flags, edge spacers and gutter marker.
  */
-export function decideGroup(
-  run: Run,
-  node: GroupNode,
-  width: number,
-  inGlued = false,
-  ownerLevel = 0,
-): LayoutNode {
+export function decideGroup(run: Run, node: GroupNode, width: number, ownerLevel = 0): LayoutNode {
   if (isLeaf(node)) return makeLeaf(run, node, width);
   if (node.repeated_children === null) {
     throw new Error("layout: the input was not fingerprinted (md2ui ASTPatternAnalyzer)");
   }
   const { theme } = run;
-  const glued = inGlued || node.glued_content_group;
   const section = node.heading_group && node.heading_level !== null;
   const own = section ? (node.heading_level as number) : ownerLevel;
   const innerWidth = Math.max(0, width - unitPaddingX(node, theme));
@@ -92,7 +85,7 @@ export function decideGroup(
     !node.table_group &&
     sameSectionKind(node, only)
   ) {
-    let result = decideGroup(run, only, childWidth, glued, own);
+    let result = decideGroup(run, only, childWidth, own);
     if (node.children.length > 1) result = rideSpacers(run, node, only, result, childWidth);
     if (section && result.section_level === null) {
       result.section_level = node.heading_level;
@@ -122,16 +115,16 @@ export function decideGroup(
 
   let result: LayoutNode;
   if (node.column_row_group) {
-    result = buildColumnRow(run, node, childWidth, glued, own);
+    result = buildColumnRow(run, node, childWidth, own);
   } else if (
     run.themeAsides &&
     !drawnChart(theme, node) &&
     !dpDisplayEnabled(theme, node) &&
     bentoRuns(run.bentoLevel, node).length === 0
   ) {
-    result = decideGroupSourced(run, node, childWidth, glued, own);
+    result = decideGroupSourced(run, node, childWidth, own);
   } else {
-    result = decideGroupRules(run, node, childWidth, glued, own);
+    result = decideGroupRules(run, node, childWidth, own);
   }
   run.markerSuppressed = prevSuppressed;
   run.spacerScope = prevScope;
@@ -179,14 +172,13 @@ function decideGroupSourced(
   run: Run,
   node: GroupNode,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode {
   if (run.pinned.has(node) || themeAsksIconAside(run, node, ownerLevel)) {
-    const aside = iconAside(run, node, width, inGlued, ownerLevel);
+    const aside = iconAside(run, node, width, ownerLevel);
     if (aside !== null) return aside;
   }
-  return decideGroupRules(run, node, width, inGlued, ownerLevel);
+  return decideGroupRules(run, node, width, ownerLevel);
 }
 
 /**
@@ -198,11 +190,10 @@ function decideGroupRules(
   run: Run,
   node: GroupNode,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode {
   const { theme } = run;
-  if (node.table_group) return buildTable(run, node, width, inGlued, ownerLevel);
+  if (node.table_group) return buildTable(run, node, width, ownerLevel);
   if (drawnChart(theme, node)) return buildChart(node);
   if (
     (node.datapoint_display === "unit_ratio" ||
@@ -210,7 +201,7 @@ function decideGroupRules(
       node.datapoint_display === "line_chart") &&
     dpDisplayEnabled(theme, node)
   ) {
-    return buildDatapointDisplay(run, node, width, inGlued, ownerLevel);
+    return buildDatapointDisplay(run, node, width, ownerLevel);
   }
   if (node.datapoint_display === "date_chip") {
     if (dpDisplayEnabled(theme, node)) return buildDateChip(run, node, width);
@@ -224,20 +215,20 @@ function decideGroupRules(
   if (run.bentoLevel !== null) {
     const runs = bentoRuns(run.bentoLevel, node);
     if (runs.length > 0) {
-      const mosaic = buildBentoRuns(run, node, runs, width, inGlued, ownerLevel);
+      const mosaic = buildBentoRuns(run, node, runs, width, ownerLevel);
       if (mosaic !== null) return mosaic;
     }
   }
-  if (node.line_split_group) return flowLineGroup(run, node, width, inGlued, ownerLevel);
-  if (isFullWidth(node)) return buildCol(run, node, width, inGlued, ownerLevel);
+  if (node.line_split_group) return flowLineGroup(run, node, width, ownerLevel);
+  if (isFullWidth(node)) return buildCol(run, node, width, ownerLevel);
   if (
     (node.repeated_children?.size ?? 0) > 0 ||
     node.children.some((c) => c.orphan_grid) ||
     packsAnyUnique(run, node)
   ) {
-    return buildGrouped(run, node, width, inGlued, ownerLevel);
+    return buildGrouped(run, node, width, ownerLevel);
   }
-  return buildCol(run, node, width, inGlued, ownerLevel);
+  return buildCol(run, node, width, ownerLevel);
 }
 
 /**
@@ -249,14 +240,13 @@ function kvPairNode(
   run: Run,
   node: GroupNode,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode | null {
   const key = node.children.find((c) => c.type === "key");
   const value = node.children.find((c) => c.type === "value");
   if (key === undefined || value === undefined) return null;
-  const builtKey = renderChild(run, key, width, inGlued, ownerLevel);
-  const builtValue = renderChild(run, value, width, inGlued, ownerLevel);
+  const builtKey = renderChild(run, key, width, ownerLevel);
+  const builtValue = renderChild(run, value, width, ownerLevel);
   const keyMin = minWidth(key, run.minWidths);
   const valueMin = minWidth(value, run.minWidths);
   const gap = colGap(run.kit, key, run.theme, ownerLevel, run.spacerScope[1]);
@@ -272,17 +262,9 @@ function isFullWidth(node: GroupNode): boolean {
 }
 
 /** md2ui `_build_col`: every child stacked at the full width. */
-function buildCol(
-  run: Run,
-  node: GroupNode,
-  width: number,
-  inGlued: boolean,
-  ownerLevel: number,
-): LayoutNode {
+function buildCol(run: Run, node: GroupNode, width: number, ownerLevel: number): LayoutNode {
   const children = node.children.map((child) =>
-    isGroup(child)
-      ? decideGroup(run, child, width, inGlued, ownerLevel)
-      : makeLeaf(run, child, width),
+    isGroup(child) ? decideGroup(run, child, width, ownerLevel) : makeLeaf(run, child, width),
   );
   return layoutNode(
     "col",
@@ -296,18 +278,12 @@ function buildCol(
  * stacked; an inline spacer's leaf; a drawn row separator's cell; a group's decision; or
  * a leaf.
  */
-export function renderChild(
-  run: Run,
-  child: GroupNode,
-  width: number,
-  inGlued = false,
-  ownerLevel = 0,
-): LayoutNode {
+export function renderChild(run: Run, child: GroupNode, width: number, ownerLevel = 0): LayoutNode {
   if (run.stackIds.has(child)) {
     return layoutNode(
       "col",
       child.children.map(() => 1),
-      child.children.map((c) => renderChild(run, c, width, inGlued, ownerLevel)),
+      child.children.map((c) => renderChild(run, c, width, ownerLevel)),
     );
   }
   const sep = child.separator_kind;
@@ -317,7 +293,7 @@ export function renderChild(
       render_properties: { separator: { char: child.content, kind: sep } },
     });
   }
-  if (isGroup(child)) return decideGroup(run, child, width, inGlued, ownerLevel);
+  if (isGroup(child)) return decideGroup(run, child, width, ownerLevel);
   return makeLeaf(run, child, width);
 }
 
@@ -357,18 +333,17 @@ function buildDatapointDisplay(
   run: Run,
   node: GroupNode,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode {
   const p = node.datapoint_payload ?? {};
   const dp = run.theme.datapoints;
   if (node.datapoint_display === "line_chart") {
-    return lineChartCol(run, node, width, inGlued, ownerLevel);
+    return lineChartCol(run, node, width, ownerLevel);
   }
   if (node.datapoint_display === "unit_ratio") {
     if (unitRatioIsRing(run.theme)) return buildRing(run, node);
-    if (p["from_kv"]) return unitRatioKvCol(run, node, p, width, inGlued, ownerLevel);
-    let leaves = node.children.map((c) => renderChild(run, c, width, inGlued, ownerLevel));
+    if (p["from_kv"]) return unitRatioKvCol(run, node, p, width, ownerLevel);
+    let leaves = node.children.map((c) => renderChild(run, c, width, ownerLevel));
     let widths = node.children.map((c) => textWidth(run, c));
     const first = node.children[0];
     if (first !== undefined && (!dp.unit_ratio_show_total || !dp.unit_ratio_show_key)) {
@@ -382,7 +357,7 @@ function buildDatapointDisplay(
     }
     return barTextRow(run, p, "unit", leaves, widths, width);
   }
-  return kvBarCol(run, node, p, "percent", width, inGlued, ownerLevel);
+  return kvBarCol(run, node, p, "percent", width, ownerLevel);
 }
 
 /**
@@ -397,7 +372,6 @@ function kvBarCol(
   payload: Record<string, unknown>,
   kind: string,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode {
   const { kv_bar: bar } = run.theme.datapoints;
@@ -405,20 +379,20 @@ function kvBarCol(
   const showValue = kind !== "percent" || bar.show_value;
   let inner: LayoutNode | null = null;
   if (showKey && showValue) {
-    inner = kvPairNode(run, node, width, inGlued, ownerLevel);
+    inner = kvPairNode(run, node, width, ownerLevel);
   } else {
     const key = node.children.find((c) => c.type === "key");
     const value = node.children.find((c) => c.type === "value");
     if (key !== undefined && value !== undefined) {
       const visible = [
-        ...(showKey ? [renderChild(run, key, width, inGlued, ownerLevel)] : []),
-        ...(showValue ? [renderChild(run, value, width, inGlued, ownerLevel)] : []),
+        ...(showKey ? [renderChild(run, key, width, ownerLevel)] : []),
+        ...(showValue ? [renderChild(run, value, width, ownerLevel)] : []),
       ];
       if (visible.length === 0) return layoutNode("col", [1], [barLeaf(payload, kind)]);
       inner = visible[0] as LayoutNode;
     }
   }
-  inner ??= buildCol(run, node, width, inGlued, ownerLevel);
+  inner ??= buildCol(run, node, width, ownerLevel);
   inner.line_split = true;
   return barStackCol(inner, payload, kind, bar.position);
 }
@@ -428,21 +402,15 @@ function kvBarCol(
  * `Key: a → b → c`. Unlike a bar's, a line's text never stacks: the key stays left and
  * the last value, as written with its declared unit, right, at every width.
  */
-function lineChartCol(
-  run: Run,
-  node: GroupNode,
-  width: number,
-  inGlued: boolean,
-  ownerLevel: number,
-): LayoutNode {
+function lineChartCol(run: Run, node: GroupNode, width: number, ownerLevel: number): LayoutNode {
   const key = node.children.find((c) => c.type === "key");
   const value = node.children.find((c) => c.type === "value");
   let inner: LayoutNode;
   if (key === undefined || value === undefined) {
-    inner = buildCol(run, node, width, inGlued, ownerLevel);
+    inner = buildCol(run, node, width, ownerLevel);
   } else {
-    const builtKey = renderChild(run, key, width, inGlued, ownerLevel);
-    const builtValue = renderChild(run, value, width, inGlued, ownerLevel);
+    const builtKey = renderChild(run, key, width, ownerLevel);
+    const builtValue = renderChild(run, value, width, ownerLevel);
     const payload = node.datapoint_payload ?? {};
     const points = payload["points"];
     const last = (Array.isArray(points) ? points.at(-1) : undefined) as
@@ -472,7 +440,6 @@ function unitRatioKvCol(
   node: GroupNode,
   payload: Record<string, unknown>,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode {
   const dp = run.theme.datapoints;
@@ -484,11 +451,11 @@ function unitRatioKvCol(
     key === undefined ||
     value === undefined
   ) {
-    return kvBarCol(run, node, payload, "kv_unit", width, inGlued, ownerLevel);
+    return kvBarCol(run, node, payload, "kv_unit", width, ownerLevel);
   }
   const visible: LayoutNode[] = [];
-  if (dp.unit_ratio_show_key) visible.push(renderChild(run, key, width, inGlued, ownerLevel));
-  const builtValue = renderChild(run, value, width, inGlued, ownerLevel);
+  if (dp.unit_ratio_show_key) visible.push(renderChild(run, key, width, ownerLevel));
+  const builtValue = renderChild(run, value, width, ownerLevel);
   if (!dp.unit_ratio_show_total) withTextOverride(builtValue, unitRatioText(run, payload, false));
   visible.push(builtValue);
   let textPart: LayoutNode;

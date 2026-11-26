@@ -14,7 +14,6 @@ export function buildTable(
   run: Run,
   node: GroupNode,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode {
   const rows: LayoutNode[] = [];
@@ -25,7 +24,7 @@ export function buildTable(
       const cells: LayoutNode[] = [];
       for (const cell of child.children) {
         const built = isGroup(cell)
-          ? run.decideGroup(run, cell, width / n, inGlued, ownerLevel)
+          ? run.decideGroup(run, cell, width / n, ownerLevel)
           : makeLeaf(run, cell, width / n);
         built.in_table = role;
         if (cell.table_align) {
@@ -42,7 +41,7 @@ export function buildTable(
         ),
       );
     } else if (isGroup(child)) {
-      rows.push(run.decideGroup(run, child, width, inGlued, ownerLevel));
+      rows.push(run.decideGroup(run, child, width, ownerLevel));
     } else {
       rows.push(makeLeaf(run, child, width));
     }

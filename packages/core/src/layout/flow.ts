@@ -77,7 +77,6 @@ export function flowRows(
   run: Run,
   items: readonly GroupNode[],
   available: number,
-  inGlued: boolean,
   ownerLevel: number,
   opts: FlowOptions,
 ): LayoutNode[] {
@@ -121,7 +120,7 @@ export function flowRows(
   const rows: LayoutNode[] = [];
   for (const [pieces, asked] of batches) {
     if (pieces.length === 1) {
-      rows.push(run.renderChild(run, pieces[0] as GroupNode, available, inGlued, ownerLevel));
+      rows.push(run.renderChild(run, pieces[0] as GroupNode, available, ownerLevel));
       continue;
     }
     let cells = [...asked];
@@ -134,7 +133,7 @@ export function flowRows(
       "row",
       cells,
       pieces.map((item, k) =>
-        markFill(run.renderChild(run, item, cells[k] as number, inGlued, ownerLevel), fill),
+        markFill(run.renderChild(run, item, cells[k] as number, ownerLevel), fill),
       ),
     );
     row.line_split = lineSplit;
@@ -156,7 +155,6 @@ export function flowLineGroup(
   run: Run,
   node: GroupNode,
   available: number,
-  inGlued: boolean,
   ownerLevel: number,
   rowCells: readonly GroupNode[] | null = null,
   gaps: readonly string[] | null = null,
@@ -175,7 +173,7 @@ export function flowLineGroup(
     run.theme,
   );
   const flow = (more: Omit<FlowOptions, "widthOf" | "floor">): LayoutNode[] =>
-    flowRows(run, pieces, available, inGlued, ownerLevel, { widthOf, floor, ...more });
+    flowRows(run, pieces, available, ownerLevel, { widthOf, floor, ...more });
   let lines: GroupNode[][] = [];
   let rows = flow({ lines });
   // One wraps, all wrap: a line that wrapped its pieces votes in its run; a cloud of

@@ -41,13 +41,7 @@ function runMinWidth(run: Run, item: GroupNode): number {
  * Trusted, not verified (ADR-302). The build is a trial build with side effects, so
  * the memo decides which builds happen: each block is built once per width per call.
  */
-function blockWidth(
-  run: Run,
-  item: GroupNode,
-  width: number,
-  inGlued: boolean,
-  ownerLevel: number,
-): number {
+function blockWidth(run: Run, item: GroupNode, width: number, ownerLevel: number): number {
   let byWidth = run.blockWidths.get(item);
   if (byWidth === undefined) {
     byWidth = new Map();
@@ -55,7 +49,7 @@ function blockWidth(
   }
   const hit = byWidth.get(width);
   if (hit !== undefined) return hit;
-  const built = run.renderChild(run, item, width, inGlued, ownerLevel);
+  const built = run.renderChild(run, item, width, ownerLevel);
   const ask = Math.max(run.measurer.blockWidth(built, width), runMinWidth(run, item));
   byWidth.set(width, ask);
   return ask;
@@ -70,11 +64,10 @@ export function packSections(
   run: Run,
   items: readonly GroupNode[],
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode[] {
-  return flowRows(run, items, width, inGlued, ownerLevel, {
-    widthOf: (c) => blockWidth(run, c, width, inGlued, ownerLevel),
+  return flowRows(run, items, width, ownerLevel, {
+    widthOf: (c) => blockWidth(run, c, width, ownerLevel),
     oneRun: false,
     fill: true,
     balance: true,

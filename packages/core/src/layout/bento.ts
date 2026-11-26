@@ -78,7 +78,6 @@ function buildBento(
   run: Run,
   cells: readonly GroupNode[],
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode | null {
   const { theme } = run;
@@ -111,7 +110,7 @@ function buildBento(
     const key = `${i},${s}`;
     let hit = cellCache.get(key);
     if (hit === undefined) {
-      const sub = run.renderChild(run, cells[i] as GroupNode, spanW(s), inGlued, ownerLevel);
+      const sub = run.renderChild(run, cells[i] as GroupNode, spanW(s), ownerLevel);
       const h = run.measurer.layoutHeight(sub, spanW(s));
       hit = [sub, Math.max(h, 1)];
       cellCache.set(key, hit);
@@ -297,12 +296,11 @@ export function buildBentoRuns(
   node: GroupNode,
   runs: readonly (readonly [number, number])[],
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode | null {
   const packed = new Map<number, LayoutNode>();
   for (const [start, end] of runs) {
-    const mosaic = buildBento(run, node.children.slice(start, end), width, inGlued, ownerLevel);
+    const mosaic = buildBento(run, node.children.slice(start, end), width, ownerLevel);
     if (mosaic !== null) packed.set(start, mosaic);
   }
   if (packed.size === 0) return null;
@@ -314,5 +312,5 @@ export function buildBentoRuns(
   }
   const spliced = new Map<number, readonly [LayoutNode, number]>();
   for (const [start, mosaic] of packed) spliced.set(start, [mosaic, runEnd.get(start) as number]);
-  return buildGrouped(run, node, width, inGlued, ownerLevel, spliced);
+  return buildGrouped(run, node, width, ownerLevel, spliced);
 }

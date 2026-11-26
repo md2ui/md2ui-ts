@@ -71,13 +71,7 @@ export function asideMinWidth(
  * md2ui `_build_icon_aside`: the icon in a fixed gutter on the side it was written on,
  * beside the rest (one child, or a col of them).
  */
-function buildIconAside(
-  run: Run,
-  node: GroupNode,
-  width: number,
-  inGlued: boolean,
-  ownerLevel: number,
-): LayoutNode {
+function buildIconAside(run: Run, node: GroupNode, width: number, ownerLevel: number): LayoutNode {
   const kids = node.children;
   const head = kids[0] as GroupNode;
   const leading = head.type === "emoji" && head.emoji_kind === "alone";
@@ -92,9 +86,9 @@ function buildIconAside(
   iconCell.render_properties = { ...iconCell.render_properties, aside_fixed: true };
   let restCell: LayoutNode;
   if (rest.length === 1) {
-    restCell = run.renderChild(run, rest[0] as GroupNode, restWidth, inGlued, ownerLevel);
+    restCell = run.renderChild(run, rest[0] as GroupNode, restWidth, ownerLevel);
   } else {
-    const built = rest.map((c) => run.renderChild(run, c, restWidth, inGlued, ownerLevel));
+    const built = rest.map((c) => run.renderChild(run, c, restWidth, ownerLevel));
     restCell = layoutNode(
       "col",
       built.map(() => 1),
@@ -114,7 +108,6 @@ export function iconAside(
   run: Run,
   node: GroupNode,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode | null {
   if (!iconAsideCandidate(node)) return null;
@@ -125,5 +118,5 @@ export function iconAside(
       ? head
       : (kids[kids.length - 1] as GroupNode);
   if (asideMinWidth(run, icon, kids, ownerLevel) > width) return null;
-  return buildIconAside(run, node, width, inGlued, ownerLevel);
+  return buildIconAside(run, node, width, ownerLevel);
 }

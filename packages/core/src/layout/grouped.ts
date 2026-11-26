@@ -53,7 +53,6 @@ export function buildGrouped(
   run: Run,
   node: GroupNode,
   width: number,
-  inGlued: boolean,
   ownerLevel: number,
   packed: ReadonlyMap<number, readonly [LayoutNode, number]> = new Map(),
 ): LayoutNode {
@@ -62,7 +61,7 @@ export function buildGrouped(
   const kids = node.children;
   const n = kids.length;
   const stack = (members: readonly GroupNode[]): void => {
-    for (const c of members) sections.push(run.renderChild(run, c, width, inGlued, ownerLevel));
+    for (const c of members) sections.push(run.renderChild(run, c, width, ownerLevel));
   };
   const lineWidth = (c: GroupNode): number => lineItemWidth(run, c, width);
   let i = 0;
@@ -79,7 +78,7 @@ export function buildGrouped(
       if (child.orphan_grid && isGroup(child)) {
         const ocols = kindCols(run, child, width, ownerLevel) || 1;
         if (ocols > 1) {
-          sections.push(...gridRows(run, [child], width, ocols, inGlued, ownerLevel));
+          sections.push(...gridRows(run, [child], width, ocols, ownerLevel));
           i += 1;
           continue;
         }
@@ -87,7 +86,7 @@ export function buildGrouped(
       let j = i;
       while (j < n && !packed.has(j) && packsUnique(run, kids[j] as GroupNode, repeated)) j += 1;
       if (j - i >= 2) {
-        sections.push(...packSections(run, kids.slice(i, j), width, inGlued, ownerLevel));
+        sections.push(...packSections(run, kids.slice(i, j), width, ownerLevel));
         i = j;
         continue;
       }
@@ -110,7 +109,7 @@ export function buildGrouped(
     // A run of one line's elements flows; spread over several lines it is a list.
     if (ELEMENT_LEAF_TYPES.includes(head.type) && lineCount(members) === 1) {
       sections.push(
-        ...flowRows(run, members, width, inGlued, ownerLevel, {
+        ...flowRows(run, members, width, ownerLevel, {
           widthOf: lineWidth,
           lineSplit: true,
         }),
@@ -129,7 +128,7 @@ export function buildGrouped(
     ) {
       if (sameLine) {
         sections.push(
-          ...flowRows(run, members, width, inGlued, ownerLevel, {
+          ...flowRows(run, members, width, ownerLevel, {
             widthOf: lineWidth,
             // A run of carded line groups emits rows of cards, which space as cards.
             lineSplit: !head.glued_content_group,
@@ -140,9 +139,7 @@ export function buildGrouped(
         if (LIST_ITEM_TYPES.includes(head.type)) unifyRunRender(run, members, width);
         // One wraps, all wrap (ADR-301): the lines poll their breaks.
         sections.push(
-          ...stackedLines(run.fitPolls, members, (c) =>
-            run.renderChild(run, c, width, inGlued, ownerLevel),
-          ),
+          ...stackedLines(run.fitPolls, members, (c) => run.renderChild(run, c, width, ownerLevel)),
         );
       }
       i = j;
@@ -166,7 +163,7 @@ export function buildGrouped(
         cols = balanceCols(cols, members.length);
       }
     }
-    if (cols > 1) sections.push(...gridRows(run, members, width, cols, inGlued, ownerLevel));
+    if (cols > 1) sections.push(...gridRows(run, members, width, cols, ownerLevel));
     else stack(members);
     i = j;
   }

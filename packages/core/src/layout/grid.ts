@@ -28,7 +28,6 @@ export function gridRows(
   items: readonly GroupNode[],
   available: number,
   cols: number,
-  inGlued: boolean,
   ownerLevel: number,
 ): LayoutNode[] {
   const head = items[0] as GroupNode;
@@ -49,7 +48,7 @@ export function gridRows(
         width = Math.max(0, (available - (n - 1) * gap) / n);
         rowCols = n;
       }
-      const children = batch.map((item) => run.renderChild(run, item, width, inGlued, ownerLevel));
+      const children = batch.map((item) => run.renderChild(run, item, width, ownerLevel));
       const row = layoutNode("row", new Array<number>(rowCols).fill(1), children, {
         grid: true,
         grid_cols: rowCols,
