@@ -21,9 +21,10 @@ import { bracketQuoteRanges, mergePq } from "./ranges.ts";
 
 // md2ui: _ATX_PREFIX_RE. An ATX heading marker still on a leaf's text: a heading
 // written inside another block (`- # Title`, `> # Title`), which the block parse
-// keeps as the block's text.
-// py: re.compile(r"^(#{1,6}) (?=.)")
-const ATX_PREFIX_RE = compile("^(#{1,6}) (?=.)");
+// keeps as the block's text, or a heading-style line (`= # Title`, in any block),
+// which opens no section.
+// py: re.compile(r"^(?:= )?(#{1,6}) (?=.)")
+const ATX_PREFIX_RE = compile("^(?:= )?(#{1,6}) (?=.)");
 /** The leaves whose text is literal: an ATX marker in them is code, not a heading. */
 const CODE_TYPES: readonly string[] = Object.freeze(["code_block", "inline_code"]);
 
@@ -242,8 +243,10 @@ export function stampFinishedTree(
   chain: readonly string[] = ["root"],
 ): void {
   const [childGlued, childInHeading] = glueStackedBlock(kit, node, inGlued, inHeading);
-  // 6.18 — a heading written inside another block keeps its level, not its marker, so
-  // no later stage parses it. Code is literal; `\# x` (6.17 not yet run) is text.
+  // 6.18 — a heading written inside another block, or a `= #` heading-style line,
+  // keeps its level, not its marker, so no later stage parses it: a text style only,
+  // never a section or its box (md2ui ADR-409). Code is literal; `\# x` (6.17 not yet
+  // run) is text.
   if (node.content && node.children.length === 0 && !CODE_TYPES.includes(node.type)) {
     const atx = kit.re(ATX_PREFIX_RE).match(node.content);
     if (atx !== null) {

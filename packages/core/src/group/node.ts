@@ -117,7 +117,7 @@ export class GroupNode {
   key_side = false;
   /** md2ui `top_heading_level`, on the root only: the shallowest heading-section level in the document. */
   top_heading_level: number | null = null;
-  /** md2ui `atx_level`, on a leaf written as a heading inside another block (`- # Title`): its ATX level, the marker dropped from `content` (Phase 6.18). 0 when it is not one. */
+  /** md2ui `atx_level`, on a leaf written as a heading inside another block (`- # Title`) or as a heading-style line (`= # Title`): its ATX level, the marker dropped from `content` (Phase 6.18). 0 when it is not one. */
   atx_level = 0;
   section_style_key: string | null = null;
   heading_ctx = 0;
