@@ -14,7 +14,7 @@ import { groupingIndex } from "../src/scene/scene.ts";
 import { paintMarkdown } from "./scene-kit.ts";
 
 // Too long to share a 320 px line with a price.
-const LONG = "A charred double smash burger with crisp fries";
+const LONG = "A charred double smash burger with crisp fries and a pickle on the side";
 
 function boxes(markdown: string, width: number) {
   const { scene, grouping } = paintMarkdown(markdown, "", width);
@@ -55,8 +55,8 @@ describe("a wrapped spring line", () => {
   });
 
   it("wraps the end of A ... B ... C first, to the left", () => {
-    const b = boxes("Charred Double Smash Burger ... Lisbon, Portugal ... $14.50", 320);
-    const first = b.y("Charred Double Smash Burger");
+    const b = boxes("Charred Double Smash Burger with fries ... Lisbon, Portugal ... $14.50", 320);
+    const first = b.y("Charred Double Smash Burger with fries");
     expect(b.y("Lisbon, Portugal"), "A and B keep one line").toBe(first);
     expect(b.y("$14.50"), "the end wraps").toBeGreaterThan(first);
     expect(b.align("Lisbon, Portugal")).toBe("center");

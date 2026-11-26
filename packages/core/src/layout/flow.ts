@@ -6,12 +6,13 @@
 import { type GroupNode, HEADING_TYPE_RE } from "../group/node.ts";
 import { pySum } from "../group/py/math.ts";
 import { cellPerLine, lineBreaks, rowStacks } from "./fit-votes.ts";
-import { lineItemWidth, voteSpacers, withSeparators } from "./line-pieces.ts";
+import { lineItemWidth, pieceStacks, voteSpacers, withSeparators } from "./line-pieces.ts";
 import { type LayoutNode, layoutNode } from "./node.ts";
-import { batchWidth, flowPairGap, isPureElementGroup } from "./node-units.ts";
+import { batchWidth, flowPairGap, isPureElementGroup, minWidth } from "./node-units.ts";
 import type { Run } from "./run.ts";
 import { trimRowEdges } from "./spacers.ts";
 import { rewrap } from "./spring-wrap.ts";
+import { type Floor, fits, floors, share } from "./wrap-first.ts";
 
 /** One flow batch: its pieces and the width each asked for. */
 type Batch = [items: GroupNode[], widths: number[]];
@@ -32,6 +33,8 @@ export interface FlowOptions {
   readonly breaks?: ReadonlySet<GroupNode>;
   /** Receives the pieces of each row. */
   readonly lines?: GroupNode[][];
+  /** A line's floors: its text wraps before a piece moves (ADR-305). */
+  readonly floor?: Floor | null;
 }
 
 /**
@@ -81,13 +84,14 @@ export function flowRows(
   const { theme } = run;
   const { widthOf, lineSplit = false, oneRun = true, fill = false, balance = false } = opts;
   const breaks = opts.breaks ?? new Set<GroupNode>();
+  const floor = opts.floor ?? null;
 
   let batches: Batch[] = [];
   let batch: GroupNode[] = [];
   let widths: number[] = [];
   let cur = 0;
   const close = (): void => {
-    if (batch.length > 0) batches.push([batch, widths]);
+    if (batch.length > 0) batches.push([batch, share(batch, widths, floor, available, theme)]);
     batch = [];
     widths = [];
     cur = 0;
@@ -97,7 +101,11 @@ export function flowRows(
     const last = batch[batch.length - 1];
     const pairGap = last !== undefined ? flowPairGap(last, item, theme) : 0;
     let needed = last !== undefined ? cur + pairGap + w : w;
-    if (last !== undefined && (needed > available || breaks.has(item))) {
+    let over = needed > available;
+    if (over && last !== undefined && !breaks.has(item)) {
+      over = !fits([...batch, item], floor, available, theme);
+    }
+    if (last !== undefined && (over || breaks.has(item))) {
       close();
       needed = w;
     }
@@ -158,8 +166,16 @@ export function flowLineGroup(
   // One cell per piece: the row's gaps and edges are its line's.
   let pieces = withSeparators(run, node, cells, gaps);
   let widthOf = (c: GroupNode): number => lineItemWidth(run, c, available);
-  const flow = (more: Omit<FlowOptions, "widthOf">): LayoutNode[] =>
-    flowRows(run, pieces, available, inGlued, ownerLevel, { widthOf, ...more });
+  // Read at each flow, the spring settling's included: a cell per line has none.
+  let floor: Floor | null = floors(
+    widthOf,
+    (c) => pieceStacks(run, c),
+    (c) => (c.line_split_group ? withSeparators(run, c) : c.children),
+    (c) => minWidth(c, run.minWidths),
+    run.theme,
+  );
+  const flow = (more: Omit<FlowOptions, "widthOf" | "floor">): LayoutNode[] =>
+    flowRows(run, pieces, available, inGlued, ownerLevel, { widthOf, floor, ...more });
   let lines: GroupNode[][] = [];
   let rows = flow({ lines });
   // One wraps, all wrap: a line that wrapped its pieces votes in its run; a cloud of
@@ -175,6 +191,7 @@ export function flowLineGroup(
   // A `:::` row that wraps its cells has stacked them: a vote in its run.
   if (!line && rowStacks(polls, node, rows)) {
     widthOf = cellPerLine(widthOf, available);
+    floor = null; // a cell per line: no text wraps to keep one beside it
     lines = [];
     rows = flow({ lines });
   }

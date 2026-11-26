@@ -111,7 +111,7 @@ export function withSeparators(
  * md2ui `_piece_stacks`: a flowed group piece is laid out as a `col` unless it is itself
  * one line; a date chip stacks only where the theme draws chips.
  */
-function pieceStacks(run: Run, item: GroupNode): boolean {
+export function pieceStacks(run: Run, item: GroupNode): boolean {
   if (item.datapoint_display === "date_chip") return dpDisplayEnabled(run.theme, item);
   return !item.line_split_group;
 }
