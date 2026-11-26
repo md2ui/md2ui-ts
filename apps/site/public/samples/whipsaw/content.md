@@ -26,7 +26,7 @@ Mon-15
 
 ...
 
-::: 0
+||| 0
 
 - 9:00 AM Team Standup
 - 10:00 AM 1:1 with Emily
@@ -88,11 +88,11 @@ ___Walk 16 min northeast___
 
 _Next bus leaves in 20 minutes_
 
-::: 1
+||| 1
 
 ![Walk route](https://zoomata.com/wp-content/uploads/moscone_deet_new.png?md2ui.aspect_ratio=4:3)
 
-:::1
+|||1
 
 ](agent:open-directions?mode=walk)
 
@@ -140,9 +140,9 @@ ___Yellow Line to SFO___
 ...
 _4 stops until destination_
 ]
-:::1
+|||1
 ![Subway map](https://img.sfist.com/assets_c/2014/03/Map_bayarea_transtitimes-thumb-640xauto-835942.jpg?md2ui.aspect_ratio=1:1)
-:::1
+|||1
 
 ## 
 

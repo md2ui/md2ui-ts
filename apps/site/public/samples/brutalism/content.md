@@ -15,7 +15,7 @@ with a `spine.`___
 A full button system rendered in raw `brutalist` craft. Thick black borders, a hard offset shadow that `compresses on press`, no soft gradients, no apologies. Every variant, size and state on one canvas.
 
 [✨ Generate a button](agent:generate-button) *[View prompt](agent:view-prompt)*
-::: 1 >
+||| 1 >
 > _Live_preview.tsx_
 >
 > [Primary](agent:preview?variant=primary)
@@ -25,7 +25,7 @@ A full button system rendered in raw `brutalist` craft. Thick black borders, a h
 > **[Inverse](agent:preview?variant=inverse)**
 >
 > _[Pressed](agent:preview?variant=pressed)_ | _← compresses_
-:::1
+|||1
 ___
 ***
 ___
@@ -186,7 +186,7 @@ ___Ship this\
 button system.___
 
 Drop the prompt into Superdesign and it generates the whole brutalist set\: borders, offset shadows, press-to-compress, every variant and state.
-::: 1 >
+||| 1 >
 ```
 // PROMPT
 Design a brutalist button system: 3px black
@@ -198,7 +198,7 @@ disabled, loading.
 ```
 
 [📋 Copy prompt](agent:copy-prompt)
-:::1
+|||1
 ___
 ***
 ___
@@ -212,10 +212,10 @@ ___People\
 who stopped\
 staring at\
 `blank canvas.`___
-::: 1 >
+||| 1 >
 - ___4.9___ : _Avg rating_
 - ___2.1k___ : _Reviews & counting_
-:::1
+|||1
 ___
 
 [All proof](agent:filter?f=all) *[From devs](agent:filter?f=devs)* *[From founders](agent:filter?f=founders)* *[From designers](agent:filter?f=designers)* *[People who switched](agent:filter?f=switched)*
@@ -256,7 +256,7 @@ __"Switched from three different tools to just this. The infinite canvas plus pr
 
 ## Got a win to share? {#ink-2}
 _Drop a review. We read every single one._
-:::
+|||
 ... [Leave a testimonial](agent:leave-testimonial)
 ___
 ***
@@ -277,11 +277,11 @@ __A raw, confident slider system for AI product design. Hard borders, blocky ind
 **[See it move ⬇️](agent:see-it-move)** *[Copy the prompt](agent:copy-prompt?pack=carousel)*
 
 _☑️ No-JS keyboard nav_ +++ _☑️ Tailwind native_ +++ _☑️ Drop-in tokens_
-::: 1 >
+||| 1 >
 - ___38___ : _Slider layouts_
 - ___0ms___ : _Fade delay_
 - ___A11y___ : _Focus-safe_
 - ___5k+___ : _Remixes_
-:::1
+|||1
 ___
 ***

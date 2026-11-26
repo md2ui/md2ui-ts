@@ -2,7 +2,7 @@
 
 ___
 [![md2ui on GitHub](samples/home/github.svg?md2ui.max_width=28&md2ui.aspect_ratio=1:1&md2ui.fit=contain) Go to github](https://github.com/md2ui/)
-:::0
+|||0
 ...
 
 ... Try the samples ⬆️
@@ -18,7 +18,7 @@ ___
 
 _Note: md2ui is an experiment, still in active development._
 
-::: 1 >
+||| 1 >
 
 ___UI generated from plain Markdown, no ~~`code required`~~.___
 
@@ -32,7 +32,7 @@ An agent answers in Markdown, and md2ui turns that answer into a real, interacti
 
 *[Edit this page ✏️](agent:edit-source)* | ⬅️ This page is Markdown too.
 
-:::3
+|||3
 
 
 # {#feature-band-1}

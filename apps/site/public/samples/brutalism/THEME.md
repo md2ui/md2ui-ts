@@ -98,7 +98,7 @@ Col spacing: 10
 Group row spacing: 20
 Group col spacing: 24
 
-<!-- The live-preview window: a quote, so it can sit in a `:::` cell. -->
+<!-- The live-preview window: a quote, so it can sit in a `|||` cell. -->
 ### Quotes
 Background color: #F7F5EF
 Stroke width: 3
