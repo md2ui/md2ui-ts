@@ -2,7 +2,8 @@
 // `tests/bracket_groups_tests.py`). A newline no longer groups: each line is its own
 // block, and a list, a quote and a table stay one block each. What an author wants drawn
 // as one unit is written between a `[` line and a `]` line, each alone in column 0;
-// blank lines inside never split it, and `][` closes one and opens the next.
+// blank lines inside never split it, and `][` closes one and opens the next. A group is
+// owned by its highest-ranking heading (md2ui 469d1ac).
 import { describe, expect, it } from "vitest";
 import { collapseGroups } from "../src/group/glue.ts";
 import { groupDocument, groupMarkdown } from "../src/group/grouper.ts";
@@ -93,6 +94,28 @@ describe("a group", () => {
     expect(runs(plans)).toEqual([[1, 2]]);
     expect(one.heading_group && two.heading_group, "## Two is ## One's sibling").toBe(true);
     expect(kid(two, 0).type).toBe("image");
+  });
+
+  // md2ui 469d1ac: a group belongs to its highest-ranking heading.
+  it("is owned by its highest-ranking heading", () => {
+    const owner = kid(groupDocument("[\n![p](p.png)\n## Owner\ntext\n### Deeper\ndeep\n]\n"), 0);
+    expect([owner.heading_group, owner.heading_level]).toEqual([true, 2]);
+    expect(kid(owner, 0).type).toBe("image");
+    expect(owner.children.at(-1)?.heading_group).toBe(true);
+  });
+
+  it("splits into sibling sections when several share its top rank", () => {
+    const page = "## Page\n[\n### A\na\n\n![b](b.png)\n### B\nb\n]\nafter\n";
+    const section = kid(groupDocument(page), 0);
+    const box = kid(section, 1);
+    expect(box.heading_group).toBe(false);
+    expect(box.children).toHaveLength(2);
+    const [a, b] = box.children as [GroupNode, GroupNode];
+    expect(a.heading_group && b.heading_group, "each section is its heading's card").toBe(true);
+    expect(a.children.at(-1)?.type, "a line between two is the one before's").toBe("image");
+    expect(section.children.at(-1)?.content).toBe("after");
+    const closed = kid(groupDocument(page.replace("a\n\n![b]", "a\n***\n![b]")), 0);
+    expect(kid(kid(kid(closed, 1), 1), 0).type, "after a `***` it opens the next").toBe("image");
   });
 
   it("of groups is no card, yet bounds its run", () => {

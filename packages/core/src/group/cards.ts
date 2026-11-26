@@ -115,13 +115,7 @@ function buildCard(kit: RegexKit, ctx: CardContext, spec: CardSpec): GroupNode {
   pruneEmpty(card);
   restructureListBodies(kit, ctx.ids, card);
   stampListOrdinals(kit, card);
-  const blocks = strip(spec.inner, "\n").replaceAll(" ", "").includes("\n\n");
-  markGroup(
-    card,
-    (line) => isGroupSentinel(kit, ctx, line),
-    ctx.ids,
-    !(spec.is_image && blocks),
-  );
+  markGroup(card, (line) => isGroupSentinel(kit, ctx, line), ctx.ids);
   // A body may itself hold a card (a link card wrapping an image card).
   expandCardsWalk(kit, ctx, card);
   return card;

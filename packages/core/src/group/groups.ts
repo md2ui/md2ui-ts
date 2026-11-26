@@ -122,41 +122,50 @@ export function scanBracketConstructs(kit: RegexKit, text: string): BracketConst
 }
 
 /**
- * md2ui: `heading_level`. The level of the first heading in a group's `body` (its
- * nested groups already sentinels), or null: the section the group is.
+ * md2ui: `heading_level`. The rank of the highest-ranking heading (fewest `#`) in a
+ * group's `body`, its nested groups already sentinels, or null: the level of the section
+ * or sections the group is, among its siblings outside.
  */
 export function headingLevel(kit: RegexKit, body: string): number | null {
+  let top: number | null = null;
   for (const line of body.split("\n")) {
     const m = kit.re(HEADING_PATTERN).match(line);
-    if (m !== null) return m.text(1).length;
+    if (m !== null) top = Math.min(top ?? 6, m.text(1).length);
   }
-  return null;
+  return top;
 }
 
 /**
- * md2ui: `mark_group`. Gives a group's built body the meaning a group has: a heading's
- * section starts at the group's first line, and a group holding content is a card.
+ * md2ui: `mark_group`. Gives a group's built body the meaning a group has. A group is
+ * owned by its highest-ranking heading: with one at that rank, the group is that
+ * heading's section card (lines above the heading join it, deeper headings nest in it);
+ * with several, none owns it: they are sibling sections, each its heading's card, that
+ * may run by kind, bounded by the brackets. A line between two belongs to the one
+ * before, as on a page, unless a `***` closed it. A group of other content is a card.
  *
  * Runs on the card's direct children while each nested group is still its sentinel
  * line, the one moment "a group of groups" can be read off them: `isGroup` says whether
- * a child's content is a group's sentinel. `sectionCard` false keeps a lone section a
- * section of the card around it rather than the card itself: an image card's label
- * written in blocks, whose picture paints behind the card, not the section.
+ * a child's content is a group's sentinel.
  */
-export function markGroup(
-  card: GroupNode,
-  isGroup: (line: string) => boolean,
-  ids: IdMint,
-  sectionCard: boolean,
-): void {
-  let kids = card.children;
-  const first = kids.findIndex((c) => c.heading_group);
-  if (first > 0) {
-    (kids[first] as GroupNode).children.unshift(...kids.splice(0, first));
+export function markGroup(card: GroupNode, isGroup: (line: string) => boolean, ids: IdMint): void {
+  // What stands above a section and in none (the group's first lines, or the lines
+  // after a `***` closed the section before) opens it.
+  const kept: GroupNode[] = [];
+  let loose: GroupNode[] = [];
+  for (const child of card.children) {
+    if (!child.heading_group) {
+      loose.push(child);
+      continue;
+    }
+    child.children.unshift(...loose);
+    loose = [];
+    kept.push(child);
   }
+  card.children = [...kept, ...loose];
+  let kids = card.children;
   let holder = card;
   const only = kids[0];
-  if (kids.length === 1 && only?.heading_group && sectionCard) {
+  if (kids.length === 1 && only?.heading_group) {
     // The group is that section: its lines are the card's members, unless it holds
     // sections of its own, which are members of nothing.
     holder = only;
