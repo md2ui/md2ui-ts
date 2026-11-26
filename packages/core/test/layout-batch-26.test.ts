@@ -46,7 +46,7 @@ const twice = (run: string): string => `${run}\n\nBetween the runs.\n\n${run}`;
 // --- date chips --------------------------------------------------------------------------
 
 const CHIPS = parseTheme("## Drawing elements\n### Dates\nPadding: 12\n");
-const CHIP_RUN = Array.from({ length: 8 }, (_, i) => `Jun-${i + 5}`).join(" - ");
+const CHIP_RUN = Array.from({ length: 8 }, (_, i) => `Jun-${i + 5}`).join(" | ");
 
 // md2ui datapoint_layout_tests: test_date_chip_columns_are_chip_wide
 test("a date chip's column is its text plus its card padding", () => {

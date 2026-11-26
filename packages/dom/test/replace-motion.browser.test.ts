@@ -24,7 +24,7 @@ const card = (name: string, count: number): string => {
   return (
     `### \n__${name}__ ... ___$9.50___\nFreshly made to order.\n\n` +
     `___[View details](agent:product?id=${id})___ ... ` +
-    `__[➖](agent:cart-remove?id=${id})__ - **${count}** - __[➕](agent:cart-add?id=${id})__`
+    `__[➖](agent:cart-remove?id=${id})__ | **${count}** | __[➕](agent:cart-add?id=${id})__`
   );
 };
 

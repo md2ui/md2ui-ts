@@ -58,7 +58,7 @@ test("a merged list's shell replaces the element card around its run", () => {
 });
 
 test("a run of list items that grids keeps one card per tile", () => {
-  const tiles = "- **Wi-Fi** - Free\n- **Pool** - Heated\n- **Gym** - Open 24h\n";
+  const tiles = "- **Wi-Fi** | Free\n- **Pool** | Heated\n- **Gym** | Open 24h\n";
   const { scene } = paintMarkdown(tiles, MERGED);
   expect(ofKind(scene.sections, "unordered_list")).toHaveLength(3);
   expect(ofKind(scene.sections, "list_row")).toEqual([]);
@@ -99,7 +99,7 @@ test("a run of list items alone has no card unless `List card: yes`", () => {
   const tight = "## Plans\n\n- Basic\n- Pro\n- Team\n";
   expect(cards(tight)).toBe(0);
   expect(cards(tight, "List card: yes\n")).toBe(1);
-  expect(cards("## Plans\n\n- A - B\n- C - D\n- E - F\n")).toBe(0);
+  expect(cards("## Plans\n\n- A | B\n- C | D\n- E | F\n")).toBe(0);
 });
 
 test("a lead-in glued to the list keeps the run's card", () => {
@@ -107,7 +107,7 @@ test("a lead-in glued to the list keeps the run's card", () => {
 });
 
 test("the items keep their arrangement; only the card goes", () => {
-  const doc = "## Plans\n\n- A - B\n- C - D\n- E - F\n- G - H\n";
+  const doc = "## Plans\n\n- A | B\n- C | D\n- E | F\n- G | H\n";
   const xs = (extra: string): number[] => [
     ...new Set(
       ofKind(sections(doc, LIST_CARD + extra), "unordered_list").map((b) => Math.round(b.x)),
@@ -165,7 +165,7 @@ test("a card's ratio never changes how many columns its run takes", () => {
       { length: 6 },
       (_, i) =>
         `### \n![\n\`New\` ... *[🤍](agent:fav?id=${i})*\n+++++\n](${HERO}${params})\n` +
-        `__Dish ${i}__ ... ___$14.50___\n_🕒 18 min_ - _🔥 Mild_\n---\n` +
+        `__Dish ${i}__ ... ___$14.50___\n_🕒 18 min_ | _🔥 Mild_\n---\n` +
         `**⭐ 4.9** ... [+ Add](agent:add?id=${i})`,
     ).join("\n\n");
     const { scene } = paintMarkdown(doc, "", 767);

@@ -38,8 +38,9 @@ export function isLoneEmoji(kit: RegexKit, s: string): boolean {
   return stripped !== "" && kit.re(EMOJI_CHAR_PATTERN).fullmatch(stripped) !== null;
 }
 
-// md2ui: _LINE_SEPARATORS. ASCII only, so an author can always escape one (ADR-205).
-const LINE_SEPARATORS = "|-";
+// md2ui: _LINE_SEPARATORS. ASCII `|` only, so an author can always escape one (ADR-205). A
+// spaced ` - ` was one until 2026-11-25 and is a dash now: it cut the sentences that use one.
+const LINE_SEPARATORS = "|";
 /**
  * md2ui: `_PASS2_SEPARATORS`. Every row separator: space required on both sides. The
  * dots `•` `·` `∙` `‧` are text, not separators (ADR-205).

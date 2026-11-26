@@ -50,15 +50,16 @@ test("a card without its picture gets no picture", () => {
 
 const split = (line: string) => splitSeparators(kit, line, []);
 
-// md2ui markdown_separator_split_tests: test_a_spaced_dash_divides_a_sentence
-test("a spaced dash divides a sentence; an escape or an em dash does not", () => {
+// md2ui markdown_separator_split_tests: test_a_pipe_divides_a_sentence_and_a_dash_does_not
+test("a pipe divides a sentence; a dash, escaped or not, does not", () => {
   for (const line of [
-    "Delivery takes 3 days - order before 5 PM.",
-    "The lamp is fantastic - bright and sleek.",
+    "Delivery takes 3 days | order before 5 PM.",
+    "The lamp is fantastic | bright and sleek.",
   ]) {
     expect(split(line), line).toHaveLength(2);
   }
-  expect(leafContents("Alpha | Beta - Gamma.")).toEqual(["Alpha", "Beta", "Gamma."]);
+  expect(leafContents("Alpha | Beta | Gamma.")).toEqual(["Alpha", "Beta", "Gamma."]);
+  expect(split("The lamp is fantastic - bright and sleek.")).toBeNull();
   expect(split(String.raw`The lamp is fantastic \- bright and sleek.`)).toBeNull();
   expect(split("The lamp is fantastic — bright and sleek.")).toBeNull();
 });
@@ -68,7 +69,7 @@ test("a spaced dash divides a sentence; an escape or an em dash does not", () =>
 // stays in the piece it was written in.
 test("a separator divides a colon line; the colon stays in its piece", () => {
   for (const [line, pieces] of [
-    ["Note: it crashed - really.", ["Note: it crashed", "really."]],
+    ["Note: it crashed | really.", ["Note: it crashed", "really."]],
     ["Key: A | B", ["Key: A", "B"]],
   ] as const) {
     expect(leafContents(line), line).toEqual(pieces);
@@ -82,13 +83,13 @@ test("a separator divides a colon line; the colon stays in its piece", () => {
 // md2ui markdown_separator_split_tests: test_rows_ending_in_a_stop_split
 test("attribution, element lead, ellipsis and unpunctuated rows split", () => {
   for (const line of [
-    '"Love the quality and fast shipping!" - Sarah M.',
-    "**Beagle** - Merry, friendly, and curious hound.",
-    "🚶 - A little further.",
-    "🚶 - __A little further.__",
-    "⚡ - Charging...",
-    "Wait 10 minutes - it is slow",
-    "**Labrador Retriever** - Friendly, outgoing companion",
+    '"Love the quality and fast shipping!" | Sarah M.',
+    "**Beagle** | Merry, friendly, and curious hound.",
+    "🚶 | A little further.",
+    "🚶 | __A little further.__",
+    "⚡ | Charging...",
+    "Wait 10 minutes | it is slow",
+    "**Labrador Retriever** | Friendly, outgoing companion",
   ]) {
     expect(split(line), line).toHaveLength(2);
   }
@@ -96,9 +97,9 @@ test("attribution, element lead, ellipsis and unpunctuated rows split", () => {
 
 // md2ui markdown_separator_split_tests: test_separator_scans_never_ask_the_criteria.
 // The two scans agree: the split and the recorded separator chars.
-test("the split and separator_chars both read the dash", () => {
-  expect(split("Alpha | Beta - Gamma.")).not.toBeNull();
-  expect(rowSeparatorChars("Alpha | Beta - Gamma.", [])).toEqual(["|", "-"]);
+test("the split and separator_chars both read the pipe", () => {
+  expect(split("Alpha | Beta | Gamma.")).not.toBeNull();
+  expect(rowSeparatorChars("Alpha | Beta | Gamma.", [])).toEqual(["|", "|"]);
 });
 
 // --- one column per side -----------------------------------------------------
@@ -182,7 +183,7 @@ test("a photo card's alt slot keeps counting", () => {
 // item that splits on ` - `; `first` / `second` say which side each row's spacer is on.
 function spacedItems(first: "lead" | "trail", second: "lead" | "trail"): string {
   const cell = "+++++ +++++";
-  const item = "- List item - [Link](/x)";
+  const item = "- List item | [Link](/x)";
   const row = (side: "lead" | "trail") =>
     (side === "lead" ? [cell, item] : [item, cell]).join("\n\n:::\n\n");
   return `#### T\n\n;;;\n\n${row(first)}\n\n;;;\n\n${row(second)}\n\n;;;\n`;

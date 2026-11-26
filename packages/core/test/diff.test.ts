@@ -139,7 +139,7 @@ const card = (name: string, count: number, struck = count === 0, price = "$9.50"
   const minus = `__[➖](agent:cart-remove?id=${id})__`;
   return (
     `### \n__${name}__ ... ___${price}___\n\n___[View details](agent:product?id=${id})___ ... ` +
-    `${struck ? `~~${minus}~~` : minus} - **${count}** - __[➕](agent:cart-add?id=${id})__`
+    `${struck ? `~~${minus}~~` : minus} | **${count}** | __[➕](agent:cart-add?id=${id})__`
   );
 };
 

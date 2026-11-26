@@ -60,7 +60,7 @@ test("a stacked list does not narrow a grid of its kind", () => {
 // the kind occur.
 test("an orphaned leaf and a run of leaves are no occurrence of their kind", () => {
   const kit = new RegexKit();
-  const doc = "4.8/5.0 - ⭐\n\n__4.8/5.0__\nGlued, this turns into a group.\n⭐\n";
+  const doc = "4.8/5.0 | ⭐\n\n__4.8/5.0__\nGlued, this turns into a group.\n⭐\n";
   const { root } = layoutInput(kit, groupMarkdown(doc, kit));
   const [orphaned, glued] = root.children;
   const orphan = orphaned?.children[0];
@@ -84,7 +84,7 @@ test("`- ` rows of one shape share the first row's params", () => {
   // a run like cards, so the first row's params draw every picture.
   const circle = "?md2ui.max_width=56&md2ui.aspect_ratio=1:1&md2ui.shape=circle";
   const rows = ["Eva", "Ben", "Marco"].map(
-    (t) => `- ![${t}](${PHOTO}${t === "Eva" ? circle : ""}) - **${t}** : _Received_ ... +$5.00`,
+    (t) => `- ![${t}](${PHOTO}${t === "Eva" ? circle : ""}) | **${t}** : _Received_ ... +$5.00`,
   );
   const { grouping, root } = layout(`## Today\n\n${rows.join("\n")}\n`, 900);
   const images = new Set<string>();
@@ -105,11 +105,11 @@ test("`- ` rows of one shape share the first row's params", () => {
 
 /**
  * md2ui `_spaced_items`: two `:::` rows, each a spacer cell beside a list item that splits
- * on ` - `; `first` / `second` say which side each row's spacer is on.
+ * on ` | `; `first` / `second` say which side each row's spacer is on.
  */
 function spacedItems(first: "lead" | "trail", second: "lead" | "trail"): string {
   const cell = "+++++ +++++";
-  const item = "- List item - [Link](/x)";
+  const item = "- List item | [Link](/x)";
   const row = (side: "lead" | "trail"): string =>
     (side === "lead" ? [cell, item] : [item, cell]).join("\n\n:::\n\n");
   return `#### T\n\n;;;\n\n${row(first)}\n\n;;;\n\n${row(second)}\n\n;;;\n`;

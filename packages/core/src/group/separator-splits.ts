@@ -1,7 +1,7 @@
 // Cuts a line makes at a separator the author typed (md2ui:
 // pipeline/grouper_separator_splits.py).
 //
-// Within one block, `|` and `-` divide a line into pieces, a spaced `:`
+// Within one block, a spaced `|` divides a line into pieces, a spaced `:`
 // stacks them, and the `...` spring pushes them apart. This module only knows where
 // a line divides; what a piece IS is decided afterwards and elsewhere.
 import { breakNodeType } from "./block-splits.ts";
@@ -83,8 +83,8 @@ export function splitAlignRegions(
 }
 
 /**
- * md2ui: `_split_separators`. `content` cut at its safe separators, a pipe or a hyphen
- * (or an inline spacer) with a space on each side, into SEGMENTs. Null below two.
+ * md2ui: `_split_separators`. `content` cut at its safe separators, a pipe (or an
+ * inline spacer) with a space on each side, into SEGMENTs. Null below two.
  */
 export function splitSeparators(
   kit: RegexKit,

@@ -38,7 +38,7 @@ const rowLinks = (root: GroupNode): (string | null)[] =>
 // md2ui: test_a_list_item_of_a_spring_label_is_a_row_link
 test("a list item of a spring label is a row link", () => {
   const root = groupDocument(
-    "- [👥 - Invite a friend ... **❯**](/invite)\n- [**Pro plan** : _Best for teams_ ... **❯**](/pro)\n",
+    "- [👥 | Invite a friend ... **❯**](/invite)\n- [**Pro plan** : _Best for teams_ ... **❯**](/pro)\n",
   );
   const items = ofType(root, "list_item");
   expect(items.map((i) => i.link_url)).toEqual(["/invite", "/pro"]);
@@ -52,7 +52,7 @@ test("a list item of a spring label is a row link", () => {
 
 // md2ui: test_a_spring_label_alone_on_its_line_is_a_row_link
 test("a spring label alone on its line is a row link", () => {
-  const root = groupDocument("[📷 - Instagram ... **❯**](/ig)\n");
+  const root = groupDocument("[📷 | Instagram ... **❯**](/ig)\n");
   expect(rowLinks(root)).toEqual(["/ig"]);
   expect(ofType(root, "link")).toEqual([]);
 });

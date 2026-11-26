@@ -16,7 +16,7 @@ import { paintMarkdown } from "./scene-kit.ts";
 const AVATAR = "?md2ui.placeholder=avatar:AL&md2ui.max_width=32&md2ui.aspect_ratio=1:1";
 const FULL_NAME = "Ana María Guadalupe Fernández de la Concepción Rodríguez";
 const RECIPIENT =
-  `- [ ![Ana](${AVATAR}) - __Ana López__ : ${FULL_NAME} : _BBVA • 1234 5678_ ` +
+  `- [ ![Ana](${AVATAR}) | __Ana López__ : ${FULL_NAME} : _BBVA • 1234 5678_ ` +
   "... “❯” ](agent:pick-recipient?id=12)";
 
 function boxes(markdown: string, width: number) {

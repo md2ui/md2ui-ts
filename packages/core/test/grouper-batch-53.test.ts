@@ -34,16 +34,16 @@ test("a dot never splits a line, alone or wrapped", () => {
 });
 
 // md2ui: test_a_dot_stays_in_the_piece_a_separator_makes
-test("a dot stays inside the piece a ` | ` or ` - ` makes", () => {
+test("a dot stays inside the piece a ` | ` makes", () => {
   expect(split("A • B | C")).toEqual([
     ["segment", "A • B"],
     ["segment", "C"],
   ]);
-  expect(split("A · B - C")).toEqual([
+  expect(split("A · B | C")).toEqual([
     ["segment", "A · B"],
     ["segment", "C"],
   ]);
-  expect(split("A • B | C - D")).toEqual([
+  expect(split("A • B | C | D")).toEqual([
     ["segment", "A • B"],
     ["segment", "C"],
     ["segment", "D"],
@@ -108,7 +108,7 @@ test("a separator divides first; each piece is its escaped twin", () => {
     "Price: $12 | Size: M",
     "v1.0: alpha | beta",
     "**Key:** v1 | v2 | v3",
-    "K: 1,293 - `x` : vs last month",
+    "K: 1,293 | `x` : vs last month",
   ]) {
     expect(shape(group(line)), line).toEqual(shape(group(line.replace(":", "\\:"))));
   }

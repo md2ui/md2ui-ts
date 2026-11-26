@@ -27,11 +27,11 @@ test("a linked picture keeps its line and its spring", () => {
 });
 
 test("a linked picture keeps its separator", () => {
-  const root = groupDocument(`${LINKED} - md2ui`);
+  const root = groupDocument(`${LINKED} | md2ui`);
   const image = picture(root);
   const holder = walk(root).find((n) => n.children.includes(image));
-  expect(holder?.separator_chars).toEqual(["-"]);
-  expect(walk(root).some((n) => n.content.includes("- md2ui"))).toBe(false);
+  expect(holder?.separator_chars).toEqual(["|"]);
+  expect(walk(root).some((n) => n.content.includes("| md2ui"))).toBe(false);
   expect(image.link_url).toBe("https://example.com/home");
 });
 

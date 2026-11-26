@@ -186,8 +186,8 @@ function nearest(found: readonly string[]): string {
 }
 
 // A count is a ratio slider between a minus and a plus sign: `Quantity: ➖ [2/9] ➕`. Only
-// these two minus signs: an ASCII ` - ` before the figure is a dash, which divides the
-// line before any slider is read. md2ui: `_MINUS`, `_PLUS`.
+// these two minus signs: an ASCII ` - ` before the figure is a dash, not a minus.
+// md2ui: `_MINUS`, `_PLUS`.
 const MINUS = ["\u2796", "\u2212"] as const; // ➖ −
 const PLUS = ["\u2795", "+"] as const; // ➕ +
 

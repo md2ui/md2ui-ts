@@ -20,7 +20,7 @@ function noMarkerLeft(markdown: string): GroupNode[] {
 }
 
 test("every piece of a cut line takes the level", () => {
-  for (const cut of ["|", "-", "...", "+++", ":"]) {
+  for (const cut of ["|", "...", "+++", ":"]) {
     for (const [line, level] of [
       [`= ## A ${cut} B`, 2],
       [`- # A ${cut} B`, 1],

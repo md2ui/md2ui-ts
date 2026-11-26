@@ -74,7 +74,7 @@ test("a code span keeps `\\*`; a link label draws it as a star", () => {
 // md2ui: test_the_balancer_leaves_an_escaped_star_alone (through the grouper: the marker
 // runs are private here) and test_an_escaped_star_is_measured_inside_its_word
 test("a cut piece keeps an escaped star as written; `a\\*b` is one span", () => {
-  expect(leaves("Note \\*important - details\n").map(([, c]) => c)).toEqual([
+  expect(leaves("Note \\*important | details\n").map(([, c]) => c)).toEqual([
     "Note \\*important",
     "details",
   ]);

@@ -1,6 +1,6 @@
 // `## Separators` is gone: a cut draws a rule or nothing (md2ui 986fbb2; md2ui's
 // `tests/separator_display_tests.py`). `Bar: show` and `Dash: show` no longer paint the
-// `|` or `-` back into a gap; a literal one is written escaped, and a line comes from
+// `|` back into a gap; a literal one is written escaped, and a line comes from
 // ` || ` or `## Vertical Rule` `Draw: yes`.
 import type { DisplayEntry } from "@md2ui/contracts";
 import { expect, test } from "vitest";
@@ -21,15 +21,14 @@ test("a `## Separators` block reads as nothing", () => {
 });
 
 test("a cut draws no glyph back, whatever `## Separators` said", () => {
-  for (const md of ["Alpha | Beta", "Alpha - Beta"]) {
-    const list = painted(md, OLD);
-    expect(texts(list), md).toEqual(["Alpha", "Beta"]);
-    expect(rules(list), md).toEqual([]);
-  }
+  const list = painted("Alpha | Beta", OLD);
+  expect(texts(list)).toEqual(["Alpha", "Beta"]);
+  expect(rules(list)).toEqual([]);
 });
 
 test("a drawn separator is always a rule", () => {
   const list = painted("Alpha | Beta - Gamma", `${OLD}## Vertical Rule\nDraw: yes\n`);
-  expect(texts(list)).toEqual(["Alpha", "Beta", "Gamma"]);
+  // A spaced ` - ` is text (md2ui 4d39864): only the ` | ` gap draws.
+  expect(texts(list)).toEqual(["Alpha", "Beta - Gamma"]);
   expect(rules(list)).toHaveLength(1);
 });

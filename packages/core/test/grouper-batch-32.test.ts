@@ -15,7 +15,7 @@ function nodes(root: GroupNode): GroupNode[] {
 // md2ui tests/datapoint_offsets_tests.py: test_the_regression_sample_reaches_every_edit_site
 // (the `27°C` / `31` line) and the invariant every data point names its own content.
 test("a run of tiered spans hands each piece its data points", () => {
-  const all = nodes(groupDocument("🌡️ - ___27°C___ _/31_\n"));
+  const all = nodes(groupDocument("🌡️ | ___27°C___ _/31_\n"));
   const holders = all.filter((n) => n.data_points.length > 0);
   expect(holders.map((n) => [n.content, n.data_points.map((dp) => dp.matched)])).toEqual([
     ["🌡️", ["🌡️"]],

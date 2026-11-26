@@ -80,7 +80,7 @@ test("a label over a split value line is a pair, and the tiles run together", ()
       "## \n\n" +
         "... _Revenue_ ...\n... ___$129K___ ...\n\n" +
         "... _Wealth Management_ ...\n... ___$412M___ ...\n\n" +
-        "... _Available balance_ ...\n... ___1,204___ - tems ...\n",
+        "... _Available balance_ ...\n... ___1,204___ | tems ...\n",
     ),
   );
   expect(tiles).toHaveLength(3);
@@ -114,7 +114,7 @@ test("a joined emoji, a flag, a skin tone and a keycap each peel as one badge", 
     "\u{1f44d}\u{1f3fd}",
     "1\ufe0f\u20e3",
   ]) {
-    for (const text of [seq, `${seq} - Label`]) {
+    for (const text of [seq, `${seq} | Label`]) {
       const emojis = nodes(groupDocument(text)).filter((n) => n.type === "emoji");
       expect(
         emojis.map((n) => n.content),

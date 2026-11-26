@@ -25,7 +25,7 @@ test("an escaped separator keeps its element inline", () => {
     expect(typed[0]?.[0], line).toBe("text");
     expect(typed[0]?.[1], line).not.toContain("\\");
   }
-  const chips = nodes(groupDocument("Draft words here - `Label`"))
+  const chips = nodes(groupDocument("Draft words here | `Label`"))
     .filter((n) => n.type === "inline_code")
     .map((n) => n.content);
   expect(chips).toEqual(["Label"]);

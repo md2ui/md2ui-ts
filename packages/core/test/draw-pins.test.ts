@@ -50,19 +50,19 @@ const SAMPLES = {
     "<!--Emoji variant (produced by the datapoint split), datapoint -->\n___☀️___ 75°\n\n" +
     "<!--Emoji-->\n🦞\n\n<!-- Text -->\n___Display___\n\n<!-- text -->\n# ☀️ Display text\n",
   metrics:
-    "Unique views: ___192.1k___\n32k increase - ↗️\n\nBounce rate: ___21\\%___\n" +
-    "7% increase - ↘️\n\nAverage time on page: ___03:12___\n3% increase - ↗️\n",
+    "Unique views: ___192.1k___\n32k increase | ↗️\n\nBounce rate: ___21\\%___\n" +
+    "7% increase | ↘️\n\nAverage time on page: ___03:12___\n3% increase | ↗️\n",
   "metrics-2-datapoint":
     "# Metrics\n\n_Users online_\n___24,104___\n+2,588\n\n_Revenue_\n___$129,201.40___\n" +
     "+$22,910\n\n\n# Plain text\n\nThis plain-text should not be painted in green.\n",
   "metrics-3-emoji-datapoint":
-    "\n# Metrics\n\n_Total income_\n___$15,000___\n📈 5.1% - from last month\n\n" +
-    "_Total expences_\n___$6,700___\n📉 15.5% - from last month\n\n_Saved balance_\n" +
-    "___$8,300___\n📈 20.7% - from last month\n\n\n# Plain text\n\n" +
+    "\n# Metrics\n\n_Total income_\n___$15,000___\n📈 5.1% | from last month\n\n" +
+    "_Total expences_\n___$6,700___\n📉 15.5% | from last month\n\n_Saved balance_\n" +
+    "___$8,300___\n📈 20.7% | from last month\n\n\n# Plain text\n\n" +
     "This plain-text should not be painted in green.\n",
   "metrics-4-pills":
-    "👤 Customers: ___1,293___ - `⬇ +36.8%` : _vs last month_\n\n" +
-    "💳 Balance: ___256k___ - `⬆ -36.8%` : _vs last month_\n",
+    "👤 Customers: ___1,293___ | `⬇ +36.8%` : _vs last month_\n\n" +
+    "💳 Balance: ___256k___ | `⬆ -36.8%` : _vs last month_\n",
 } as const;
 
 const pinsOf = (root: GroupingNode, themeText: string): Map<string, Pins> =>
@@ -185,7 +185,7 @@ describe("emoji scope by kind", () => {
   // md2ui _EVERY_KIND, _PIECES: every kind on one run, cut into pieces so each is the
   // emoji's sibling.
   const EVERY_KIND =
-    "🔥 - Hot deal - ⭐ - `Chip` - [Button](agent:buy) - [`Text link`](agent:more) - 42%\n";
+    "🔥 | Hot deal | ⭐ | `Chip` | [Button](agent:buy) | [`Text link`](agent:more) | 42%\n";
   const PIECES = [
     "Hot deal",
     "⭐",

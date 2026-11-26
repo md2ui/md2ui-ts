@@ -123,7 +123,7 @@ const onlyRow = (doc: string): GroupNode =>
 
 // md2ui spacer_tests: test_spacers_beside_a_cards_only_line_are_above_and_below_it
 test("spacers beside a card's only line are above and below it", () => {
-  const row = onlyRow("#### \n\n+++++\n\nAlpha - Bravo\n\n+++++\n");
+  const row = onlyRow("#### \n\n+++++\n\nAlpha | Bravo\n\n+++++\n");
   expect([row.spacer_above, row.spacer_below]).toEqual(["+++++", "+++++"]);
   expect(nodes(row).some((n) => n.type === "spacer")).toBe(false);
   const d = row.toDict(kit);
