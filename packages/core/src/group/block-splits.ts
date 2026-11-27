@@ -92,14 +92,11 @@ const VERTICAL_SPRING_RE = compile(String.raw`^[ \t]*\.\.\.[ \t]*$`);
 /** md2ui: `SPACER_RE`. Three to five `+`, alone on a line (ADR-203). */
 // py: re.compile(r"^[ \t]*\+{3,5}(?:[ \t]+\+{3,5})*[ \t]*$")
 export const SPACER_RE = compile(String.raw`^[ \t]*\+{3,5}(?:[ \t]+\+{3,5})*[ \t]*$`);
-// A list marker carrying a DIFFERENT break character: a list item holding a rule.
-// py: re.compile(
-// py:     r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+"
-// py:     r"(?:-(?:[ \t]*-){2,}|_(?:[ \t]*_){2,}|\*(?:[ \t]*\*){2,})[ \t]*$"
-// py: )
+// A list marker carrying a break (`* ---`, `- ___`, `1. ***`): a list item holding a
+// rule, drawn as the rule itself. A uniform run (`* ***`, `- ---`) is a rule already.
+// py: re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+([-_*])(?:[ \t]*\1){2,}[ \t]*$")
 const LIST_MARKER_BREAK_RE = compile(
-  String.raw`^[ \t]*(?:[-*+]|\d+[.)])[ \t]+` +
-    String.raw`(?:-(?:[ \t]*-){2,}|_(?:[ \t]*_){2,}|\*(?:[ \t]*\*){2,})[ \t]*$`,
+  String.raw`^[ \t]*(?:[-*+]|\d+[.)])[ \t]+([-_*])(?:[ \t]*\1){2,}[ \t]*$`,
 );
 // py: re.compile(r"^([ \t]*)(?:[-*+]|\d+[.)])(?:[ \t]|$)")
 const ITEM_MARKER_RE = compile(String.raw`^([ \t]*)(?:[-*+]|\d+[.)])(?:[ \t]|$)`);
