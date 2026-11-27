@@ -1,6 +1,6 @@
 <!-- md2ui's home page: this whole page is Markdown, styled by THEME.md beside it. -->
 
-___
+;;;
 [![md2ui on GitHub](samples/home/github.svg?md2ui.max_width=28&md2ui.aspect_ratio=1:1&md2ui.fit=contain) Go to github](https://github.com/md2ui/)
 |||0
 ...
@@ -8,7 +8,7 @@ ___
 ... Try the samples ⬆️
 
 ...
-___
+;;;
 
 # {#hero-1}
 

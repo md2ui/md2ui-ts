@@ -54,7 +54,7 @@ Your neighborhood's best, all in one calm little app.
 
 # {#split-1}
 
-___
+;;;
 ## It's not about ordering more. `It's about enjoying it more.` {#section-title-1}
 __The places you already love__
 A warm bowl from the café on the corner, or the dumplings you keep meaning to try: brought to your door while they're still at their best.
@@ -62,13 +62,13 @@ A warm bowl from the café on the corner, or the dumplings you keep meaning to t
 ||| 1 >
 ![A poke bowl on a soft pink table](https://images.unsplash.com/photo-1604259597308-5321e8e4789c?w=1200&q=80&fm=jpg&fit=crop&md2ui.min_width=320&md2ui.aspect_ratio=4:3)
 |||1.6
-___
+;;;
 
 ***
 
 # {#split-lavender-1}
 
-___
+;;;
 [
 ![A lilac sprig on a lilac background](https://images.unsplash.com/photo-1643738238643-5c3ffbe46649?w=1200&q=80&fm=jpg&fit=crop&md2ui.min_width=320&md2ui.aspect_ratio=4:3)
 ||| 1.6 >
@@ -76,7 +76,7 @@ ___
 Members pay no delivery fee on orders over $15, earn a little back on pickups, and get early access to new neighborhood spots. The first month is on us.
 [Try Mellow+](agent:try-membership)
 ]
-___
+;;;
 
 ***
 ***
@@ -94,14 +94,14 @@ Ripe fruit, good bread, the cheese you like: picked with care and packed so noth
 
 # {#split-2}
 
-___
+;;;
 ## Little things, right when you need them {#section-title-3}
 Snacks for a late night, a forgotten ingredient, a box of tissues: brought over in under an hour.
 [Browse the corner shop](agent:shop-corner)
 ||| 1 >
 ![A bowl of colorful cereal rings](https://images.unsplash.com/photo-1583337346971-4ed7c964fb7f?w=1200&q=80&fm=jpg&fit=crop&md2ui.min_width=320&md2ui.aspect_ratio=4:3)
 |||1.6
-___
+;;;
 
 ***
 
@@ -154,20 +154,20 @@ Food, treats and the occasional squeaky toy, for every kind of good dog and fuss
 
 # {#split-3}
 
-___
+;;;
 ## Ride your own neighborhood {#section-title-6}
 Deliver on a bike, a scooter or on foot, close to home. Choose your hours, keep every tip, and get paid weekly.
 [Start riding](agent:become-a-rider)
 ||| 1 >
 ![A courier on a bicycle passing a painted wall](https://images.unsplash.com/photo-1655321840133-e4754281a669?w=1200&q=80&fm=jpg&fit=crop&md2ui.min_width=320&md2ui.aspect_ratio=4:3)
 |||1.6
-___
+;;;
 
 ***
 
 # {#split-lavender-2}
 
-___
+;;;
 [
 ![A small shop front with flowers and bags on display](https://images.unsplash.com/photo-1772110177945-0f4940fc939d?w=1200&q=80&fm=jpg&fit=crop&md2ui.min_width=320&md2ui.aspect_ratio=4:3)
 ||| 1.6 >
@@ -175,7 +175,7 @@ ___
 Bakeries, florists and corner stores use Mellowbox to welcome new neighbors, take more orders and keep their regulars close.
 [Become a partner](agent:become-a-partner)
 ]
-___
+;;;
 
 ***
 ***

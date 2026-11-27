@@ -3,7 +3,7 @@
 
 # {#headline-1}
 
-___
+;;;
 [
 **⭐** __4.8__ _from 12,500+ happy customers_
 ___Juicy burgers at your door___
@@ -14,7 +14,7 @@ Smashed to order and delivered in about 20 minutes.
 ||| 1 >
 ![Juicy burgers at your door](https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&md2ui.aspect_ratio=4:3&md2ui.min_width=260&md2ui.corner_radius=24)
 |||1
-___
+;;;
 ***
 
 ### {#offer-1}
@@ -71,7 +71,7 @@ ___Burger, fries and a soda___
 - ![Sunset Crunch](https://images.unsplash.com/photo-1603064752734-4c48eff53d05?w=200&md2ui.max_width=64&md2ui.aspect_ratio=1:1&md2ui.corner_radius=16) | [`Sunset Crunch`](agent:product?id=sunset-crunch) : `🔥 Offer` : **$9.90** ~~$11.90~~ ... ~~__[➖](agent:cart-remove?id=sunset-crunch)__~~ | **0** | __[➕](agent:cart-add?id=sunset-crunch)__
 - ![Burger Box Combo](https://images.unsplash.com/photo-1763689389824-dd2cea2e5772?w=200&md2ui.max_width=64&md2ui.aspect_ratio=1:1&md2ui.corner_radius=16) | [`Burger Box Combo`](agent:product?id=burger-box) : `🔥 Offer` : **$16.90** ~~$19.90~~ ... ~~__[➖](agent:cart-remove?id=burger-box)__~~ | **0** | __[➕](agent:cart-add?id=burger-box)__
 
-___
+;;;
 
 ## Recommended for you ... [`View more`](agent:catalog) {#shop-section-2}
 
@@ -117,7 +117,7 @@ _860 kcal_ ... ~~__[➖](agent:cart-remove?id=smokehouse)__~~ | **0** | __[➕](
 
 ... [View more burgers](agent:catalog?category=burgers) ...
 
-___
+;;;
 
 +++
 
