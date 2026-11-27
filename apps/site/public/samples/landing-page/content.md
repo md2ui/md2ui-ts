@@ -28,8 +28,6 @@
 
 +++++
 
-***
-
 # {#plain-1}
 
 [
@@ -64,8 +62,6 @@ A warm bowl from the café on the corner, or the dumplings you keep meaning to t
 |||1.6
 ;;;
 
-***
-
 # {#split-lavender-1}
 
 ;;;
@@ -78,8 +74,7 @@ Members pay no delivery fee on orders over $15, earn a little back on pickups, a
 ]
 ;;;
 
-***
-***
+<<<
 
 ![
 +++++
@@ -102,8 +97,6 @@ Snacks for a late night, a forgotten ingredient, a box of tissues: brought over 
 ![A bowl of colorful cereal rings](https://images.unsplash.com/photo-1583337346971-4ed7c964fb7f?w=1200&q=80&fm=jpg&fit=crop&md2ui.min_width=320&md2ui.aspect_ratio=4:3)
 |||1.6
 ;;;
-
-***
 
 # {#gift-1}
 
@@ -131,7 +124,6 @@ _\*Must be of legal drinking age. Please enjoy responsibly._
 Food, treats and the occasional squeaky toy, for every kind of good dog and fussy cat.
 [Shop for pets](agent:shop-pets)
 ]
-***
 
 # {#stats-1}
 
@@ -150,8 +142,6 @@ Food, treats and the occasional squeaky toy, for every kind of good dog and fuss
 
 ## Room to grow, for riders and neighbors alike {#section-title-5}
 
-***
-
 # {#split-3}
 
 ;;;
@@ -162,8 +152,6 @@ Deliver on a bike, a scooter or on foot, close to home. Choose your hours, keep 
 ![A courier on a bicycle passing a painted wall](https://images.unsplash.com/photo-1655321840133-e4754281a669?w=1200&q=80&fm=jpg&fit=crop&md2ui.min_width=320&md2ui.aspect_ratio=4:3)
 |||1.6
 ;;;
-
-***
 
 # {#split-lavender-2}
 
@@ -177,9 +165,6 @@ Bakeries, florists and corner stores use Mellowbox to welcome new neighbors, tak
 ]
 ;;;
 
-***
-***
-
 # {#faq-1}
 
 ... ## Common questions ...
@@ -192,8 +177,6 @@ __Where do you deliver?__ ... **[➕](agent:faq?q=areas)**
 
 ### {#faq-row-3}
 __When is the Android app coming?__ ... **[➕](agent:faq?q=android)**
-
-***
 
 # {#footer-1}
 
@@ -248,7 +231,7 @@ __When is the Android app coming?__ ... **[➕](agent:faq?q=android)**
 **[Back to school](agent:browse?c=back-to-school)**
 ]
 
-***
+<<<
 
 +++++
 

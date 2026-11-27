@@ -237,7 +237,7 @@ The model controls the structure. The theme owns the look. The renderer solves t
 ___01.___
 
 __Content shaping__
-***
+<<<
 
 \> The `LLM` shapes the content from skills, patterns and a design vocabulary, written in extended Markdown.
 
@@ -248,7 +248,7 @@ __Content shaping__
 ___02.___
 
 __Design styling__
-***
+<<<
 
 \> The `designer` writes THEME.md for the renderer, and patterns and MEANINGS.md for agents.
 
@@ -260,7 +260,7 @@ ___03.___
 
 __Adaptive layout__
 
-***
+<<<
 
 \> md2ui's `pipeline` adapts the components and solves the layout for any screen size, following THEME.md.
 
@@ -350,5 +350,3 @@ __Checked before it ships__
 ---
 
 "[`Back to top.`](#hero-1)" ... md2ui_ "[@alexrvarela](https://github.com/alexrvarela)"
-
-***

@@ -15,7 +15,7 @@ Smashed to order and delivered in about 20 minutes.
 ![Juicy burgers at your door](https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&md2ui.aspect_ratio=4:3&md2ui.min_width=260&md2ui.corner_radius=24)
 |||1
 ;;;
-***
+<<<
 
 ### {#offer-1}
 [
@@ -50,8 +50,6 @@ ___Burger, fries and a soda___
 ![Burger, fries and a soda](https://images.unsplash.com/photo-1763689389824-dd2cea2e5772?w=600&md2ui.aspect_ratio=1:1&md2ui.max_width=88&md2ui.min_width=88&md2ui.corner_radius=44)
 |||0
 
-***
-
 ## Your orders ... [`See all`](agent:orders) {#shop-section-1}
 
 - [
@@ -61,8 +59,6 @@ ___Burger, fries and a soda___
 
 #### 
 🔁 | __Fancy your usual again?__ : _Classic Smash, Bacon BBQ, Crispy Fries and Strawberry Shake_ ... _[Order again](agent:reorder?id=BS-1040)_
-
-***
 
 
 ## Today's offers {#shop-section-3}
@@ -113,7 +109,7 @@ __Smokehouse__ ... ___$11.50___
 _860 kcal_ ... ~~__[➖](agent:cart-remove?id=smokehouse)__~~ | **0** | __[➕](agent:cart-add?id=smokehouse)__
 ](agent:product?id=smokehouse)
 
-***
+<<<
 
 ... [View more burgers](agent:catalog?category=burgers) ...
 
