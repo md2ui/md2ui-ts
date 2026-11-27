@@ -82,7 +82,16 @@ test("a rating line keeps a review body from twinning its header", () => {
 test("rating glyphs alone, half star at most; a lone star stays an emoji", () => {
   const line = (text: string): GroupNode =>
     section(`## R\n\n[\n${text}\nA quote that runs on.\n]\n`).children[1]?.children[0] as GroupNode;
-  for (const text of ["⭐⭐⭐⭐⭐", "★★★★½", "★★★☆☆", "**★★★**", "⭐️⭐️⭐️"]) {
+  // Split into emoji pieces, the stars are read in the order written (md2ui df3ecf3).
+  for (const text of [
+    "⭐⭐⭐⭐⭐",
+    "★★★★½",
+    "★★★☆☆",
+    "**★★★**",
+    "⭐️⭐️⭐️",
+    "⭐️⭐️⭐️☆☆",
+    "★ ★ ★ ☆ ☆",
+  ]) {
     expect(isRating(line(text)), text).toBe(true);
   }
   for (const text of ["⭐", "⭐ 4.8", "⭐⭐⭐⭐⭐ (120)", "Great ⭐⭐⭐", "🌟🌟🌟", "★½★"]) {

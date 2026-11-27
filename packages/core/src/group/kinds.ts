@@ -105,12 +105,14 @@ const IMAGE_KIND_PARAMS = [
 /** The memo of `lineKindHash` for one fingerprint pass, by node. */
 export type LineKindMemo = Map<GroupNode, bigint | null>;
 
-// md2ui: _leaves (grouper_kinds). Every leaf under a node.
+// md2ui: iter_leaves (grouper_node_reads), as grouper_kinds reads it. Every leaf under a
+// node, in document order: a rating split into emoji pieces is read as written (md2ui
+// df3ecf3), so `⭐️⭐️⭐️☆☆` is not read backwards.
 function leaves(n: GroupNode): GroupNode[] {
   const out: GroupNode[] = [];
-  const stack = [...n.children];
+  const stack = n.children.toReversed();
   for (let c = stack.pop(); c !== undefined; c = stack.pop()) {
-    if (c.children.length > 0) stack.push(...c.children);
+    if (c.children.length > 0) stack.push(...c.children.toReversed());
     else out.push(c);
   }
   return out;
