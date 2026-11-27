@@ -122,3 +122,37 @@ describe("a leftover `:::`", () => {
     expect(texts(root)).toEqual(["::: note", "Take care.", ":::"]);
   });
 });
+
+// md2ui 489ad13: a section starts at its heading. A section's cell 1 is everything from
+// its heading down to its first `|||`, blank lines or not; what is written above a
+// heading joins its section only inside the heading's group, `[` … `]`.
+describe("a section", () => {
+  it("runs cell one from its heading, blank lines or not", () => {
+    const tight = groupDocument("## Plans\n\nLinks\n|||\n### Plan\nTwo seats\n");
+    const loose = groupDocument("## Plans\n\nLinks\n\n|||\n\n### Plan\nTwo seats\n");
+    expect(tight.toDict(kit)).toEqual(loose.toDict(kit));
+    const row = theRow("## Plans\n\nLinks\n|||\n### Plan\nTwo seats\n");
+    expect(texts(row.children[0] as GroupNode)).toEqual(["Plans", "Links"]);
+    expect(row.children[1]?.heading_group).toBe(true);
+  });
+
+  it("leaves a `|||` above its heading in the section before", () => {
+    const row = theRow("![i](a.jpg)\n|||\n## Heading\nText\n");
+    expect(row.heading_group).toBe(false);
+    const [picture, section] = row.children as [GroupNode, GroupNode];
+    expect(picture.type).toBe("image");
+    expect(section.heading_group).toBe(true);
+  });
+
+  it("takes a picture above its heading as cell one inside its group", () => {
+    const row = theRow("[\n![i](a.jpg)\n|||\n## Heading\nText\n]\n");
+    expect(row.heading_group).toBe(true);
+    expect(row.children[0]?.type).toBe("image");
+  });
+
+  it("leaves a spring above its heading in the run before", () => {
+    const root = groupDocument("![Logo](x.png)\n...\n## Heading\nText\n");
+    const section = walk(root).find((n) => n.heading_group);
+    expect(section && texts(section)).not.toContain("![Logo](x.png)");
+  });
+});

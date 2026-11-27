@@ -102,15 +102,6 @@ const ITEM_MARKER_RE = compile(String.raw`^([ \t]*)(?:[-*+]|\d+[.)])(?:[ \t]|$)`
 // py: re.split(r"\n{2,}", content)
 const BLANK_LINES = compile(String.raw`\n{2,}`);
 
-/**
- * md2ui: `_PARTITION_TYPES`. The breaks that partition a box: a run above a heading that
- * holds one is that heading's row, and starts its section (`block-ast.ts` `rowStart`).
- */
-export const PARTITION_TYPES: readonly NodeType[] = Object.freeze([
-  "column_divider",
-  "vertical_spring",
-]);
-
 /** md2ui: `_BREAK_TYPES`. A leaf whose content is a spelling no splitter may read. */
 export const BREAK_TYPES: readonly NodeType[] = Object.freeze([
   "horizontal_rule",

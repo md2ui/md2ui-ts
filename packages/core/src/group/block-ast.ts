@@ -4,12 +4,7 @@
 // Headings nest sections, each starting at its heading line; thematic breaks become
 // leaves of their own kind. Multi-line text is left on the nodes for Phase 1's
 // blank-line and newline splits to break up.
-import {
-  breakNodeType,
-  PARTITION_TYPES,
-  scopeItemDividers,
-  stampColumnDivider,
-} from "./block-splits.ts";
+import { breakNodeType, scopeItemDividers, stampColumnDivider } from "./block-splits.ts";
 import { buildColumnRows, buildVerticalSprings } from "./column-rows.ts";
 import { GroupNode, type NodeType } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
@@ -99,38 +94,6 @@ function liftTrailingContentBreaks(node: GroupNode): void {
 }
 
 /**
- * md2ui: `_row_start`. Where the section of the heading at `line` starts: at the
- * heading, unless the lines directly above it, with no blank line, hold a `|||` or
- * `...` partition. A partition says "what is above me and what is below me share one
- * box", so those lines are the heading's row (its cell 1 or its region above), and the
- * section starts with them. Any other break, a blank line or a heading bounds them; a
- * run straight out of the previous heading is that heading's body.
- *
- * md2ui keeps this one rule of the old heading peel (owner, 2026-11-25) and files it
- * as a finding: it may change again.
- */
-function rowStart(
-  kit: RegexKit,
-  lines: readonly string[],
-  breaks: ReadonlySet<number>,
-  headings: ReadonlySet<number>,
-  line: number,
-): number {
-  let start = line;
-  let j = line - 1;
-  let partition = false;
-  while (j >= 0 && strip(lines[j] as string) && !headings.has(j)) {
-    const kind = breaks.has(j) ? breakNodeType(kit, lines[j] as string) : null;
-    if (kind !== null && !PARTITION_TYPES.includes(kind)) break;
-    partition ||= kind !== null;
-    start = j;
-    j -= 1;
-  }
-  if (!partition || (j >= 0 && headings.has(j))) return line;
-  return start;
-}
-
-/**
  * md2ui: `_build_block_ast`. A heading-level tree for `text`, a document, a card body
  * or a group body.
  *
@@ -189,8 +152,9 @@ export function buildBlockAst(
     return root;
   }
 
-  const headingLines = new Set(headings.map(([ln]) => ln));
-  const starts = headings.map(([ln]) => rowStart(kit, lines, hrLines, headingLines, ln));
+  // A section starts at its heading, so a `|||` written above one is in the section
+  // before: that section's cell 1 runs from its own heading down.
+  const starts = headings.map(([ln]) => ln);
   if (group && headings[0]?.[2] !== null) starts[0] = 0;
 
   // The preamble before the first heading.
@@ -217,7 +181,8 @@ export function buildBlockAst(
     section.heading_group = true;
     section.heading_level = level;
 
-    // A row's cells written above the heading (`rowStart`).
+    // What a bracket group holding the heading wrote above it: a picture over its
+    // title, or its row's cells (`group`, above).
     section.children.push(
       ...segmentLinesWithHrs(kit, lines, hrLines, starts[idx] as number, lineNum),
     );

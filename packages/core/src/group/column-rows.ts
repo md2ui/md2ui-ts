@@ -33,7 +33,10 @@ function holdsDivider(node: GroupNode): number | null {
 
 /**
  * md2ui: `_leading_cells`. Detaches and returns the cells written ABOVE a section's
- * heading, its row's cells (`block-ast.ts` `rowStart`), once the section is itself a cell of a row outside it.
+ * heading, once the section is itself a cell of a row outside it. Only a bracket group
+ * holding the heading starts its section above it, so `[ / Links / ||| / ### Plan …`
+ * arrives with `Links` and its divider inside Plan's section: right while the row lives
+ * inside the section, wrong once the section is a cell of a row outside it.
  */
 function leadingCells(kit: RegexKit, section: GroupNode, rowOpen: boolean): GroupNode[] {
   const kids = section.children;
