@@ -5,6 +5,7 @@
 // (only to learn where each one belongs).
 import { breakNodeType, SPACER_RE } from "./block-splits.ts";
 import { editContent, regexEdits } from "./content-edits.ts";
+import { groupMarks } from "./groups.ts";
 import { INLINE_MARKS, INLINE_RULE, INLINE_SPACERS } from "./inline-marks.ts";
 import { GroupNode, type NodeType } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
@@ -119,12 +120,15 @@ function cellSpacers(
 ): Set<number> {
   const divider = (line: string | null): boolean =>
     line !== null && breakNodeType(kit, line) === "column_divider";
-  // Where a row stops: the document's edge, another break, or a heading below (above,
-  // only an empty `## ` marker: a title is cell content).
+  // Where a row stops: the document's edge, another break, the `[` above or the `]`
+  // below a bracketed row (a group inside a cell is cell content), or a heading below
+  // (above, only an empty `## ` marker: a title is cell content).
   const ends = (line: string | null, step: number): boolean => {
     if (line === null) return true;
     const kind = breakNodeType(kit, line);
     if (kind !== null && ROW_CUTS.includes(kind)) return true;
+    const [closes, opens] = groupMarks(kit, line);
+    if (step < 0 ? opens : closes) return true;
     return kit.re(HEADING_LINE_RE).match(line) !== null && (step > 0 || !strip(line, "# \t"));
   };
   const near = (i: number, step: number, overDividers: boolean): string | null => {

@@ -39,7 +39,7 @@ const LINK_CLOSE = "](";
  * `[`, `][`, or neither. A `](url)` line closes, as a link card (its own scanner reads
  * it), and opens nothing.
  */
-function groupMarks(kit: RegexKit, line: string): [closes: boolean, opens: boolean] {
+export function groupMarks(kit: RegexKit, line: string): [closes: boolean, opens: boolean] {
   if (kit.re(NEXT_RE).fullmatch(line) !== null) return [true, true];
   if (kit.re(CLOSE_RE).fullmatch(line) !== null || line.startsWith(LINK_CLOSE)) {
     return [true, false];

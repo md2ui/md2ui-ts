@@ -194,3 +194,26 @@ describe("the scanner", () => {
     ]);
   });
 });
+
+// md2ui 22606cc: the `[` above a row and the `]` below it end it for the spacer edge
+// test, so a cell that is only `+++++` at a bracketed row's edge stays the row's space.
+describe("a spacer cell at a bracketed row's edge", () => {
+  const spaces = (node: GroupNode): unknown[] =>
+    walk(node).map((n) => [n.type, n.content, n.spacer_lead, n.spacer_trail, n.spacer_beside]);
+  const item = "\n\n|||\n\n- Item | [Link](/x)\n";
+
+  it("stays the row's space, as it does unbracketed", () => {
+    for (const [row, bracketed] of [
+      ["+++++ +++++\n|||\nAlpha\n", "[\n+++++ +++++\n|||\nAlpha\n]\n"],
+      ["Alpha\n|||\n+++++\n", "[\nAlpha\n|||\n+++++\n]\n"],
+      [`+++++ +++++${item}`, `[\n+++++ +++++${item}]\n`],
+    ] as const) {
+      expect(spaces(groupDocument(bracketed)), bracketed).toEqual(spaces(groupDocument(row)));
+    }
+  });
+
+  it("stays beside the item under a heading, where the brackets keep the title out", () => {
+    const card = kid(groupDocument(`#### T\n\n[\n+++++ +++++${item}]\n`), 0);
+    expect(spaces(card)[2]).toEqual(["list_item", "", "+++++ +++++", null, true]);
+  });
+});
