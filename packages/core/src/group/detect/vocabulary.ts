@@ -155,9 +155,11 @@ export const DATE_CHIP_JOIN = String.raw`[ \-]`;
 // py: r"[$€£¥]"
 export const CURRENCY_SYMBOLS = "[$€£¥]";
 
-// md2ui: detector_vocabulary._RANGE_OP
-// py: r"[-–to]+"
-export const RANGE_OP = "[-–to]+";
+// md2ui: detector_vocabulary._RANGE_OP. Between a range's two values: a hyphen, an en
+// dash or `to`. One of them, not a character class: `[-–to]+` read any run of those
+// letters, so `10ot20%` was a range.
+// py: r"(?:-|–|to)"
+export const RANGE_OP = "(?:-|–|to)";
 
 // md2ui: detector_vocabulary._SPEED_UNITS
 // py: r"mph|km/h|kmh|kph|m/s|ft/s"
