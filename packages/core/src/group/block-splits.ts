@@ -3,7 +3,7 @@
 //
 // The coarsest cut the grouper makes, and the first: blank lines end a block, a
 // newline inside one does not. A thematic break is here too: `---` / `___` / `***` and
-// md2ui's own `;;;` / `|||` / `...` / `+++` are whole lines that mint a node, and
+// md2ui's own `;;;` / `<<<` / `|||` / `...` / `+++` are whole lines that mint a node, and
 // `breakNodeType` is the one place that maps a break's spelling to its meaning.
 // Everything here works on whole lines.
 import { HARD_BREAK, resolveEscape } from "./escapes.ts";
@@ -59,16 +59,18 @@ const PICTURE_RE = compile(String.raw`(\[${IMAGE}\]\(${LINK_DESTINATION}\)|${IMA
 // py: re.compile(r"(`[^`]+`)")
 export const INLINE_CODE_RE = compile(String.raw`(\x60[^\x60]+\x60)`);
 
-// A painted rule: `---`, or `___`, CommonMark's other spelling of it (the stop until
-// md2ui fa338bd, now `;;;`).
-// py: re.compile(r"^[ \t]*(?:-(?:[ \t]*-){2,}|_(?:[ \t]*_){2,})[ \t]*$")
-const HORIZONTAL_RULE_RE = compile(String.raw`^[ \t]*(?:-(?:[ \t]*-){2,}|_(?:[ \t]*_){2,})[ \t]*$`);
+// A painted rule: `---`, or `___` and `***`, CommonMark's other spellings of it (until
+// md2ui fa338bd and 1e9e92c the stop, now `;;;`, and the section stop, now `<<<`).
+// py: re.compile(r"^[ \t]*([-_*])(?:[ \t]*\1){2,}[ \t]*$")
+const HORIZONTAL_RULE_RE = compile(String.raw`^[ \t]*([-_*])(?:[ \t]*\1){2,}[ \t]*$`);
 // THE STOP, an invisible break: it only cuts, ending the run it sits in and the `|||`
 // row it closes.
 // py: re.compile(r"^[ \t]*;(?:[ \t]*;){2,}[ \t]*$")
 const CONTENT_BREAK_RE = compile(String.raw`^[ \t]*;(?:[ \t]*;){2,}[ \t]*$`);
-// py: re.compile(r"^[ \t]*\*(?:[ \t]*\*){2,}[ \t]*$")
-const SECTION_STOP_RE = compile(String.raw`^[ \t]*\*(?:[ \t]*\*){2,}[ \t]*$`);
+// THE RETURN, a section stop: it leaves the heading section holding it, one level per
+// line. Column 0 and unspaced, as `|||` is.
+// py: re.compile(r"^<<<[ \t]*$")
+const SECTION_STOP_RE = compile(String.raw`^<<<[ \t]*$`);
 // The column divider, with its optional weight, wide weight or condition: exactly three
 // pipes in column 0 (an indented one belongs to a list item, `scopeItemDividers`), never
 // spaced or longer, since `| | |` and `||||` are GFM table rows of empty cells. `:::` was
@@ -122,8 +124,8 @@ export const KEEP_WHEN_EMPTY: readonly NodeType[] = Object.freeze([...BREAK_TYPE
 
 /**
  * md2ui: `_break_node_type`. The BREAK node `line` mints, or null for ordinary text:
- * `---` and `___` a painted rule, `;;;` the stop (an invisible break), `***` a section
- * stop, `|||` a column divider, `...` a vertical spring, `+++` a spacer.
+ * `---`, `___` and `***` a painted rule, `;;;` the stop (an invisible break), `<<<` a
+ * section stop, `|||` a column divider, `...` a vertical spring, `+++` a spacer.
  */
 export function breakNodeType(kit: RegexKit, line: string): NodeType | null {
   if (kit.re(HORIZONTAL_RULE_RE).match(line)) return "horizontal_rule";

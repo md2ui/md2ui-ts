@@ -57,7 +57,7 @@ function segmentLinesWithHrs(
 }
 
 /**
- * md2ui: `_apply_section_stops`. Closes every heading section at its `***` and lifts
+ * md2ui: `_apply_section_stops`. Closes every heading section at its `<<<` and lifts
  * the tail out as the section's next siblings. A node closes its children's sections,
  * never its own, so a stop directly under a section is consumed one level up.
  */
@@ -143,7 +143,7 @@ export function buildBlockAst(
   if (headings.length === 0) {
     if (hrLines.size > 0) {
       root.children = segmentLinesWithHrs(kit, lines, hrLines, 0, lines.length);
-      // No section for a `***` to close, and no heading for a `|||` to lift out of.
+      // No section for a `<<<` to close, and no heading for a `|||` to lift out of.
       applySectionStops(root);
       buildColumnRows(kit, root);
       buildVerticalSprings(root);

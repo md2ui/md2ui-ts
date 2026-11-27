@@ -114,7 +114,7 @@ describe("a group", () => {
     expect(a.heading_group && b.heading_group, "each section is its heading's card").toBe(true);
     expect(a.children.at(-1)?.type, "a line between two is the one before's").toBe("image");
     expect(section.children.at(-1)?.content).toBe("after");
-    const closed = kid(groupDocument(page.replace("a\n\n![b]", "a\n***\n![b]")), 0);
+    const closed = kid(groupDocument(page.replace("a\n\n![b]", "a\n<<<\n![b]")), 0);
     expect(kid(kid(kid(closed, 1), 1), 0).type, "after a `***` it opens the next").toBe("image");
   });
 

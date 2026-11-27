@@ -159,7 +159,7 @@ const catalog = (
   counts: readonly number[],
   names = counts.map((_, i) => `Burger ${i}`),
   above = "",
-) => `${above}## Burgers\n\n${counts.map((n, i) => card(names[i] ?? "", n)).join("\n\n")}\n\n***\n`;
+) => `${above}## Burgers\n\n${counts.map((n, i) => card(names[i] ?? "", n)).join("\n\n")}\n\n<<<\n`;
 
 const cards = (markdown: string): DisplayList =>
   paintMarkdown(markdown, CARD_THEME, 900).painted.list;

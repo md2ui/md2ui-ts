@@ -34,7 +34,7 @@ const OFFERS = `## Offers\n\n${"Two burgers for the price of one, today only, at
 
 /** A catalog of cards with these counts, under `above`. */
 const catalog = (counts: readonly number[], above = "", names = NAMES): string =>
-  `${above}## Burgers\n\n${counts.map((n, i) => card(names[i] ?? "", n)).join("\n\n")}\n\n***\n`;
+  `${above}## Burgers\n\n${counts.map((n, i) => card(names[i] ?? "", n)).join("\n\n")}\n\n<<<\n`;
 
 const PAGE = "#000000";
 const CARD = "#FFFFFF";

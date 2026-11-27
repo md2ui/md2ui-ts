@@ -141,7 +141,7 @@ export function headingLevel(kit: RegexKit, body: string): number | null {
  * heading's section card (lines above the heading join it, deeper headings nest in it);
  * with several, none owns it: they are sibling sections, each its heading's card, that
  * may run by kind, bounded by the brackets. A line between two belongs to the one
- * before, as on a page, unless a `***` closed it. A group of other content is a card.
+ * before, as on a page, unless a `<<<` closed it. A group of other content is a card.
  *
  * Runs on the card's direct children while each nested group is still its sentinel
  * line, the one moment "a group of groups" can be read off them: `isGroup` says whether
@@ -149,7 +149,7 @@ export function headingLevel(kit: RegexKit, body: string): number | null {
  */
 export function markGroup(card: GroupNode, isGroup: (line: string) => boolean, ids: IdMint): void {
   // What stands above a section and in none (the group's first lines, or the lines
-  // after a `***` closed the section before) opens it.
+  // after a `<<<` closed the section before) opens it.
   const kept: GroupNode[] = [];
   let loose: GroupNode[] = [];
   for (const child of card.children) {
