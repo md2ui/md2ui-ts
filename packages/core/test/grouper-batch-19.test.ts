@@ -134,7 +134,7 @@ test("spacers beside a card's only line are above and below it", () => {
 
 // md2ui spacer_tests: test_spacers_beside_a_cards_only_column_row_are_above_and_below_it
 test("spacers beside a card's only column row are above and below it", () => {
-  const row = onlyRow("#### \n\n+++++\n\n;;;\n\nAlpha\n\n|||\n\nBravo\n\n;;;\n\n+++++\n");
+  const row = onlyRow("#### \n\n+++++\n\n[\nAlpha\n\n|||\n\nBravo\n]\n\n+++++\n");
   expect(row.column_row_group).toBe(true);
   expect([row.spacer_above, row.spacer_below]).toEqual(["+++++", "+++++"]);
   expect(row.children.map((c) => c.content)).toEqual(["Alpha", "Bravo"]);

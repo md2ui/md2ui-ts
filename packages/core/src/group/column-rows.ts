@@ -10,9 +10,10 @@ import { GroupNode, HEADING_TYPE_RE, type NodeType } from "./node.ts";
 import type { RegexKit } from "./py/re.ts";
 import { strip } from "./py/str.ts";
 
-// md2ui: _OTHER_BREAKS. The break spellings that BOUND a row rather than divide it.
-// Not `---`: it paints a line and cuts nothing, so a rule inside a row is content of
-// the cell it is written in.
+// md2ui: _OTHER_BREAKS. The break spellings that BOUND a row rather than divide it: a
+// `;;;` under the last cell closes the row, and the run. Rows that repeat and must grid
+// are each written in brackets, `[` … `|||` … `]`. Not `---` or `___`: they paint a line
+// and cut nothing, so a rule inside a row is content of the cell it is written in.
 const OTHER_BREAKS: readonly NodeType[] = Object.freeze([
   "content_break",
   "section_stop",

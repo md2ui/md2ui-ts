@@ -78,8 +78,9 @@ function applySectionStops(node: GroupNode): void {
 }
 
 /**
- * md2ui: `_lift_trailing_content_breaks`. Moves a `___` that ends a heading section
- * out as its next sibling, so the break can separate that section from the next.
+ * md2ui: `_lift_trailing_content_breaks`. Moves a `;;;` that ends a heading section
+ * out as its next sibling, so the break can separate that section from the next. Only
+ * `;;;`: a drawn `---` or `___` stays where it is written.
  */
 function liftTrailingContentBreaks(node: GroupNode): void {
   for (const child of node.children) liftTrailingContentBreaks(child);

@@ -192,9 +192,15 @@ function spacedItems(first: "lead" | "trail", second: "lead" | "trail"): string 
 // md2ui spacer_tests: test_spacer_cells_run_as_the_leaf_cells_they_stand_for
 test("spacer cells run as the leaf cells they stand for", () => {
   const beside = (doc: string) => nodes(groupDocument(doc)).filter((n) => n.spacer_beside);
-  const apart = beside(spacedItems("lead", "trail"));
+  // Rows that may run are each bracketed: a `;;;` between them ends the run.
+  const bracketed = (first: "lead" | "trail", second: "lead" | "trail"): string => {
+    const doc = spacedItems(first, second).replace(/\n\n;;;\n$/, "");
+    const rows = doc.split("\n\n;;;\n\n").slice(1);
+    return `#### T\n\n${rows.map((r) => `[\n${r}\n]\n`).join("")}`;
+  };
+  const apart = beside(bracketed("lead", "trail"));
   expect(apart.map((n) => n.run_key)).toEqual([null, null]);
-  const together = beside(spacedItems("lead", "lead"));
+  const together = beside(bracketed("lead", "lead"));
   expect(together).toHaveLength(2);
   expect(together[0]?.run_key).not.toBeNull();
   expect(together[0]?.run_key).toBe(together[1]?.run_key);

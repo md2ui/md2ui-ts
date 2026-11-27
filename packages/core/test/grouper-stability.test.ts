@@ -63,7 +63,7 @@ const DOCUMENTS: Record<string, string> = {
     "|||",
     "**Churn:** 2.1%",
     "",
-    "___",
+    ";;;",
     "",
     "Updated hourly - [Refresh](/refresh)",
   ].join("\n"),

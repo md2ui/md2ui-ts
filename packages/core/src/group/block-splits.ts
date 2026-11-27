@@ -2,8 +2,8 @@
 // pipeline/grouper_block_splits.py).
 //
 // The coarsest cut the grouper makes, and the first: blank lines end a block, a
-// newline inside one does not. A thematic break is here too: `---` / `___` / `***` /
-// `|||` / `...` / `;;;` / `+++` are whole lines that mint a node, and
+// newline inside one does not. A thematic break is here too: `---` / `___` / `***` and
+// md2ui's own `;;;` / `|||` / `...` / `+++` are whole lines that mint a node, and
 // `breakNodeType` is the one place that maps a break's spelling to its meaning.
 // Everything here works on whole lines.
 import { HARD_BREAK, resolveEscape } from "./escapes.ts";
@@ -59,10 +59,14 @@ const PICTURE_RE = compile(String.raw`(\[${IMAGE}\]\(${LINK_DESTINATION}\)|${IMA
 // py: re.compile(r"(`[^`]+`)")
 export const INLINE_CODE_RE = compile(String.raw`(\x60[^\x60]+\x60)`);
 
-// py: re.compile(r"^[ \t]*-(?:[ \t]*-){2,}[ \t]*$")
-const HORIZONTAL_RULE_RE = compile(String.raw`^[ \t]*-(?:[ \t]*-){2,}[ \t]*$`);
-// py: re.compile(r"^[ \t]*_(?:[ \t]*_){2,}[ \t]*$")
-const CONTENT_BREAK_RE = compile(String.raw`^[ \t]*_(?:[ \t]*_){2,}[ \t]*$`);
+// A painted rule: `---`, or `___`, CommonMark's other spelling of it (the stop until
+// md2ui fa338bd, now `;;;`).
+// py: re.compile(r"^[ \t]*(?:-(?:[ \t]*-){2,}|_(?:[ \t]*_){2,})[ \t]*$")
+const HORIZONTAL_RULE_RE = compile(String.raw`^[ \t]*(?:-(?:[ \t]*-){2,}|_(?:[ \t]*_){2,})[ \t]*$`);
+// THE STOP, an invisible break: it only cuts, ending the run it sits in and the `|||`
+// row it closes.
+// py: re.compile(r"^[ \t]*;(?:[ \t]*;){2,}[ \t]*$")
+const CONTENT_BREAK_RE = compile(String.raw`^[ \t]*;(?:[ \t]*;){2,}[ \t]*$`);
 // py: re.compile(r"^[ \t]*\*(?:[ \t]*\*){2,}[ \t]*$")
 const SECTION_STOP_RE = compile(String.raw`^[ \t]*\*(?:[ \t]*\*){2,}[ \t]*$`);
 // The column divider, with its optional weight, wide weight or condition: exactly three
@@ -83,8 +87,6 @@ const COLUMN_DIVIDER_RE = compile(
 const DIVIDER_SHAPED_RE = compile(String.raw`^\|\|\|[ \t\d.<>]*$`);
 // py: re.compile(r"^[ \t]*\.\.\.[ \t]*$")
 const VERTICAL_SPRING_RE = compile(String.raw`^[ \t]*\.\.\.[ \t]*$`);
-// py: re.compile(r"^[ \t]*;(?:[ \t]*;){2,}[ \t]*$")
-const ROW_CLOSER_RE = compile(String.raw`^[ \t]*;(?:[ \t]*;){2,}[ \t]*$`);
 /** md2ui: `SPACER_RE`. Three to five `+`, alone on a line (ADR-203). */
 // py: re.compile(r"^[ \t]*\+{3,5}(?:[ \t]+\+{3,5})*[ \t]*$")
 export const SPACER_RE = compile(String.raw`^[ \t]*\+{3,5}(?:[ \t]+\+{3,5})*[ \t]*$`);
@@ -109,7 +111,6 @@ export const BREAK_TYPES: readonly NodeType[] = Object.freeze([
   "section_stop",
   "column_divider",
   "vertical_spring",
-  "row_closer",
   "spacer",
 ]);
 
@@ -119,14 +120,17 @@ export const BREAK_TYPES: readonly NodeType[] = Object.freeze([
  */
 export const KEEP_WHEN_EMPTY: readonly NodeType[] = Object.freeze([...BREAK_TYPES, "table_cell"]);
 
-/** md2ui: `_break_node_type`. The BREAK node `line` mints, or null for ordinary text. */
+/**
+ * md2ui: `_break_node_type`. The BREAK node `line` mints, or null for ordinary text:
+ * `---` and `___` a painted rule, `;;;` the stop (an invisible break), `***` a section
+ * stop, `|||` a column divider, `...` a vertical spring, `+++` a spacer.
+ */
 export function breakNodeType(kit: RegexKit, line: string): NodeType | null {
   if (kit.re(HORIZONTAL_RULE_RE).match(line)) return "horizontal_rule";
   if (kit.re(CONTENT_BREAK_RE).match(line)) return "content_break";
   if (kit.re(SECTION_STOP_RE).match(line)) return "section_stop";
   if (kit.re(DIVIDER_SHAPED_RE).match(line)) return "column_divider";
   if (kit.re(VERTICAL_SPRING_RE).match(line)) return "vertical_spring";
-  if (kit.re(ROW_CLOSER_RE).match(line)) return "row_closer";
   if (kit.re(SPACER_RE).match(line)) return "spacer";
   if (kit.re(LIST_MARKER_BREAK_RE).match(line)) return "horizontal_rule";
   return null;

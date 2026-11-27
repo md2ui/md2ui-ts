@@ -175,8 +175,8 @@ function emitSplitSegments(
 
 /**
  * md2ui: `_split_colon_columns`. `content` cut at its spaced colons into STACKED
- * pieces; a piece that is a break spelling becomes that break (except `***` and
- * `;;;`, Phase 1 instructions long consumed). Null below two pieces.
+ * pieces; a piece that is a break spelling becomes that break (`___` a rule, `;;;` the
+ * stop), except `***`, a Phase 1 instruction long consumed. Null below two pieces.
  */
 export function splitColonColumns(
   kit: RegexKit,
