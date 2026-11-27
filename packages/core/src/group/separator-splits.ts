@@ -200,7 +200,7 @@ export function splitColonColumns(
     prev = pos + 1;
     const raw = dropOrphanColumnColon(strip(content.slice(start, pos)));
     const kind = raw ? breakNodeType(kit, raw) : null;
-    if (kind !== null && kind !== "section_stop" && kind !== "row_closer") {
+    if (kind !== null && kind !== "section_stop") {
       parts.push([kind, raw]);
       continue;
     }

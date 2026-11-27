@@ -99,7 +99,6 @@ const ROW_CUTS: readonly NodeType[] = Object.freeze([
   "horizontal_rule",
   "content_break",
   "section_stop",
-  "row_closer",
 ]);
 // py: re.compile(r"<!--.*?-->", re.DOTALL)
 const COMMENT_RE = compile("<!--.*?-->", { s: true });

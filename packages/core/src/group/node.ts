@@ -45,7 +45,6 @@ export type NodeType =
   | "section_stop"
   | "column_divider"
   | "vertical_spring"
-  | "row_closer"
   | "spacer"
   | "datapoint"
   | "image_card"

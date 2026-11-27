@@ -14,11 +14,7 @@ import { strip } from "./py/str.ts";
 // `;;;` under the last cell closes the row, and the run. Rows that repeat and must grid
 // are each written in brackets, `[` … `|||` … `]`. Not `---` or `___`: they paint a line
 // and cut nothing, so a rule inside a row is content of the cell it is written in.
-const OTHER_BREAKS: readonly NodeType[] = Object.freeze([
-  "content_break",
-  "section_stop",
-  "row_closer",
-]);
+const OTHER_BREAKS: readonly NodeType[] = Object.freeze(["content_break", "section_stop"]);
 
 const isDivider = (node: GroupNode): boolean => node.type === "column_divider";
 const isSpring = (node: GroupNode): boolean => node.type === "vertical_spring";
@@ -295,8 +291,6 @@ export function buildColumnRows(kit: RegexKit, node: GroupNode): void {
     }
     node.children = out;
   }
-  // Every `;;;` has bounded its row by now; one outside any row cut nothing.
-  node.children = node.children.filter((c) => c.type !== "row_closer");
 
   for (const child of node.children) buildColumnRows(kit, child);
 }

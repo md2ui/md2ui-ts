@@ -71,7 +71,7 @@ export interface GroupingNode {
    */
   column_cuts?: ("narrow" | "wide" | null)[];
   /**
-   * Children are the cells of a ':::' column row.
+   * Children are the cells of a '|||' column row.
    */
   column_row_group?: boolean;
   /**
@@ -79,7 +79,7 @@ export interface GroupingNode {
    */
   column_split_group?: boolean;
   /**
-   * Weight of the cell above a ':::N' divider (Phase 1 only).
+   * Weight of the cell above a '|||N' divider (Phase 1 only).
    */
   column_weight?: number;
   /**
@@ -334,7 +334,7 @@ export interface GroupingNode {
    */
   spacer_below?: string;
   /**
-   * The edge spacers were a `:::` cell of their own: they sit beside the box this node paints, never inside it.
+   * The edge spacers were a `|||` cell of their own: they sit beside the box this node paints, never inside it.
    */
   spacer_beside?: boolean;
   /**
@@ -417,7 +417,6 @@ export interface GroupingNode {
         | "section_stop"
         | "column_divider"
         | "vertical_spring"
-        | "row_closer"
         | "spacer"
         | "datapoint"
         | "image_card"
