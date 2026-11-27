@@ -90,7 +90,7 @@ export interface Run {
    * block arranges by the width it is offered). It lives for this call only.
    */
   readonly blockWidths: Map<GroupNode, Map<number, number>>;
-  /** md2ui `_column_stacks`: per `:::` row, the wrapper of each group of cells standing as one. */
+  /** md2ui `_column_stacks`: per `|||` row, the wrapper of each group of cells standing as one. */
   readonly columnStacks: Map<GroupNode, Map<string, GroupNode>>;
   /** md2ui `_stack_ids`: those wrappers, which `renderChild` stacks. */
   readonly stackIds: Set<GroupNode>;

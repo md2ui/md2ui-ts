@@ -54,13 +54,13 @@ const DOCUMENTS: Record<string, string> = {
     "",
     "Prices are per month.",
   ].join("\n"),
-  "a ::: row": [
+  "a ||| row": [
     "## Dashboard",
     "",
     "**Revenue:** $48,200",
-    ":::",
+    "|||",
     "**Users:** 1,204",
-    ":::",
+    "|||",
     "**Churn:** 2.1%",
     "",
     "___",

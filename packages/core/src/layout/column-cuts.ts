@@ -1,6 +1,6 @@
-// Which cells of a `:::` row stand side by side at the width it is offered: md2ui's
-// `generator_column_cuts.py`. A divider may cut in narrow space only (`::: 1 <`), in wide
-// space only (`::: 1 >`), or write a second weight for wide space (`::: 1 1.5`); where a
+// Which cells of a `|||` row stand side by side at the width it is offered: md2ui's
+// `generator_column_cuts.py`. A divider may cut in narrow space only (`||| 1 <`), in wide
+// space only (`||| 1 >`), or write a second weight for wide space (`||| 1 1.5`); where a
 // cut does not apply, the cells either side of it stand as one cell, stacked.
 import { stampGroupKinds } from "../group/annotate.ts";
 import { GroupNode } from "../group/node.ts";

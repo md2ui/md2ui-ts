@@ -142,7 +142,7 @@ export function edgeSpacers(
     kids.map(() => 1),
     kids,
   );
-  // A line with a cell beside it is spaced as the `:::` row of the two is: a line.
+  // A line with a cell beside it is spaced as the `|||` row of the two is: a line.
   row.line_split = ownLine;
   const align = inner.render_properties?.["content_align"];
   if (align !== undefined && align !== null) row.render_properties = { content_align: align };

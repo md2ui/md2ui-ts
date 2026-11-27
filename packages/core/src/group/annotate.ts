@@ -384,7 +384,7 @@ interface LeafKinds {
 
 /**
  * md2ui: `stamp_group_kinds`. Stamps `node` and the groups under it, in one post-order
- * walk. Also how the layout generator stamps the one group it builds itself, a `:::`
+ * walk. Also how the layout generator stamps the one group it builds itself, a `|||`
  * column stack.
  */
 export function stampGroupKinds(node: GroupNode): LeafKinds {

@@ -424,7 +424,7 @@ export function treeSimilar(
   return treeEditWithin(kit, a, b, KIND_TOLERANCE_EDITS, memo) <= KIND_TOLERANCE_EDITS;
 }
 
-// md2ui: _origin_token. A flowing ::: row is a line: one arrangement, one kind.
+// md2ui: _origin_token. A flowing `|||` row is a line: one arrangement, one kind.
 function originToken(n: GroupNode): string {
   const tokens = n.heading_group ? [`h${n.heading_level ?? "None"}`] : [];
   for (const [flag, name] of ORIGIN_FLAGS) {

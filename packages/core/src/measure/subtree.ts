@@ -163,7 +163,7 @@ export function subtreeSizer(
       }
       if (node.type === "-") return widths.leafNaturalWidth(leafNode(node), available, rpOf(node));
       if (node.type === "row") {
-        // Grids, bento rows, spring rows and authored `:::` rows stretch to their space.
+        // Grids, bento rows, spring rows and authored `|||` rows stretch to their space.
         if (node.grid || node.bento || node.spring || node.column_row) return available;
         const { children, desired } = rowDesiredWidths(sizer, node, available, levels, owner);
         const gaps = pySum(

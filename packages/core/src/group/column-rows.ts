@@ -1,8 +1,8 @@
-// The two authored partitions of a box: `:::` across, `...` down (md2ui:
+// The two authored partitions of a box: `|||` across, `...` down (md2ui:
 // pipeline/grouper_column_rows.py).
 //
 // Both are whole-line tokens that cut a run of siblings and say how the pieces share
-// the space: `:::` divides the width into CELLS with weights, `...` divides the
+// the space: `|||` divides the width into CELLS with weights, `...` divides the
 // height into REGIONS pushed to the top and bottom. Both are Phase 1 instructions,
 // consumed here; neither type survives into the finished tree.
 import { ITEM_DIVIDER } from "./block-splits.ts";
@@ -25,7 +25,7 @@ const isRule = (node: GroupNode): boolean => node.type === "horizontal_rule";
 const isHeading = (kit: RegexKit, node: GroupNode): boolean =>
   kit.re(HEADING_TYPE_RE).match(node.type) !== null;
 
-// md2ui: _holds_divider. Index of the first `:::` among node's own children, or null.
+// md2ui: _holds_divider. Index of the first `|||` among node's own children, or null.
 function holdsDivider(node: GroupNode): number | null {
   const i = node.children.findIndex(isDivider);
   return i < 0 ? null : i;
@@ -50,7 +50,7 @@ function leadingCells(kit: RegexKit, section: GroupNode, rowOpen: boolean): Grou
   return kids.splice(0, lastAbove + 1);
 }
 
-/** md2ui: `_lift_dividers`. Raises every `:::` in this node's run up to the run's own depth. */
+/** md2ui: `_lift_dividers`. Raises every `|||` in this node's run up to the run's own depth. */
 function liftDividers(kit: RegexKit, node: GroupNode): void {
   const pending = [...node.children];
   const out: GroupNode[] = [];
@@ -75,7 +75,7 @@ function liftDividers(kit: RegexKit, node: GroupNode): void {
         continue;
       }
       const at = holdsDivider(child);
-      // A section whose ONE divider is its last line is a cell that `:::` closes.
+      // A section whose ONE divider is its last line is a cell that `|||` closes.
       const closesSection = at !== null && at === child.children.length - 1;
       if (at !== null && (rowOpen || closesSection)) {
         const tail = child.children.splice(at);
@@ -238,7 +238,7 @@ function holdsBlocks(node: GroupNode): boolean {
 }
 
 /**
- * md2ui: `build_column_rows`. Consumes every `:::` under `node`, minting the rows
+ * md2ui: `build_column_rows`. Consumes every `|||` under `node`, minting the rows
  * they describe. Top-down: the lift runs at this level before the children are visited.
  */
 export function buildColumnRows(kit: RegexKit, node: GroupNode): void {
@@ -298,9 +298,9 @@ export function buildColumnRows(kit: RegexKit, node: GroupNode): void {
 }
 
 /**
- * md2ui: `build_item_rows`. Turns a list item's scoped `:::` and `...` back into
+ * md2ui: `build_item_rows`. Turns a list item's scoped `|||` and `...` back into
  * breaks and builds the row and regions they describe, inside the item. `stamp` reads
- * a `:::N` spelling back onto its node.
+ * a `|||N` spelling back onto its node.
  */
 export function buildItemRows(
   kit: RegexKit,
@@ -346,7 +346,7 @@ export function buildItemRows(
 }
 
 /**
- * md2ui: `row_flows`. A `:::` row with no weight and no cut written is a LINE spelled
+ * md2ui: `row_flows`. A `|||` row with no weight and no cut written is a LINE spelled
  * across blocks: its cells flow and wrap like the pieces of a ` - ` line.
  */
 export function rowFlows(row: GroupNode): boolean {

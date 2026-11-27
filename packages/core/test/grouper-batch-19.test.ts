@@ -1,6 +1,6 @@
 // Grouper rules at edges the corpus reaches once or not at all: a card missing its picture
 // keeps its run, a rating line is its own line kind, and space written around a card's only row
-// or as a `:::` cell beside a list item is placed as md2ui places it. Expected values are
+// or as a `|||` cell beside a list item is placed as md2ui places it. Expected values are
 // md2ui's own tests; these run without fixtures.
 import { expect, test } from "vitest";
 import { groupDocument } from "../src/group/grouper.ts";
@@ -134,7 +134,7 @@ test("spacers beside a card's only line are above and below it", () => {
 
 // md2ui spacer_tests: test_spacers_beside_a_cards_only_column_row_are_above_and_below_it
 test("spacers beside a card's only column row are above and below it", () => {
-  const row = onlyRow("#### \n\n+++++\n\n;;;\n\nAlpha\n\n:::\n\nBravo\n\n;;;\n\n+++++\n");
+  const row = onlyRow("#### \n\n+++++\n\n;;;\n\nAlpha\n\n|||\n\nBravo\n\n;;;\n\n+++++\n");
   expect(row.column_row_group).toBe(true);
   expect([row.spacer_above, row.spacer_below]).toEqual(["+++++", "+++++"]);
   expect(row.children.map((c) => c.content)).toEqual(["Alpha", "Bravo"]);
@@ -146,7 +146,7 @@ const items = (doc: string): GroupNode[] =>
 // md2ui spacer_tests: test_a_spacer_cell_beside_a_list_item_is_outside_its_box
 test("a spacer cell beside a list item is beside it", () => {
   const cells = "+++++ +++++";
-  const doc = `#### T\n\n;;;\n\n${cells}\n\n:::\n\n- Item\n\n;;;\n\n- Item\n\n:::\n\n${cells}\n\n;;;\n`;
+  const doc = `#### T\n\n;;;\n\n${cells}\n\n|||\n\n- Item\n\n;;;\n\n- Item\n\n|||\n\n${cells}\n\n;;;\n`;
   const found = items(doc);
   expect(found.map((n) => [n.spacer_lead, n.spacer_trail])).toEqual([
     [cells, null],

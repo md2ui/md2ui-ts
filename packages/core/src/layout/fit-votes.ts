@@ -6,7 +6,7 @@
 //
 // Sibling lines wrap together too: a run of same-kind lines stacked one per row opens a
 // poll of its own that carries only the wrap vote. A line inside a grid member votes in
-// both runs and obeys both pins; pairs, `:::` rows and spacers stay with the grid run.
+// both runs and obeys both pins; pairs, `|||` rows and spacers stay with the grid run.
 //
 // md2ui finds a node's member by `node_id` prefix (`mid + "."`). Here a node belongs to a
 // member when the member is the node itself or its ancestor, and its path is the
@@ -51,7 +51,7 @@ export class FitPoll {
   readonly votes = new Map<string, Map<number, boolean>>();
   /** The members whose plain pair stands stacked at a path. */
   readonly seeds = new Map<string, Set<number>>();
-  /** The pinned paths: `true` when a real fit failure pinned it, which binds a `:::` row. */
+  /** The pinned paths: `true` when a real fit failure pinned it, which binds a `|||` row. */
   readonly pinned = new Map<string, boolean>();
   /** `{(path, piece kinds): {member: the piece indices a new line starts at}}`. */
   readonly wraps = new Map<string, Map<number, ReadonlySet<number>>>();
@@ -190,7 +190,7 @@ export function vote(polls: readonly FitPoll[], node: GroupNode, stacked: boolea
 }
 
 /**
- * md2ui `row_stacks`: whether a `:::` row flowed into `rows` must put one cell per line
+ * md2ui `row_stacks`: whether a `|||` row flowed into `rows` must put one cell per line
  * because its run stacked; it votes `stack` when it wrapped its cells.
  */
 export function rowStacks(

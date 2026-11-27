@@ -205,7 +205,7 @@ test("a spaced tree keeps no run from its first analysis (md2ui b7cb9d2b)", () =
   // A `+++` document is analyzed again once its spacers are in; its runs and orphans
   // must be the ones a single analysis of the rebuilt tree finds.
   const kit = new RegexKit();
-  const text = "___\nLeft cell\n:::\n+++++\nRight cell, pushed down\n:::\nThird cell\n___\n";
+  const text = "___\nLeft cell\n|||\n+++++\nRight cell, pushed down\n|||\nThird cell\n___\n";
   const live = groupDocument(text, kit);
   const rebuilt = layoutInput(kit, live.toDict(kit)).root;
   expect(analyzerMarks(live)).toEqual(analyzerMarks(rebuilt));

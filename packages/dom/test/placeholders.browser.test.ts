@@ -589,7 +589,7 @@ test("an empty-source image paints a quiet box in its exact shape, and nothing e
 // md2ui image_no_picture_tests: test_an_item_with_no_picture_keeps_its_run, painted.
 test("a run with one empty-source image paints every box where a loaded run does", async () => {
   const item = (picture: string, name: string) =>
-    `- ${picture}\n  :::1\n  **${name}**\n  A line about ${name}.\n  :::2\n\n`;
+    `- ${picture}\n  |||1\n  **${name}**\n  A line about ${name}.\n  |||2\n\n`;
   const run = (middle: string) =>
     `## Bays\n\n${item("![A](x/ok-a.png?md2ui.aspect_ratio=4:3)", "A")}${item(middle, "B")}${item("![C](x/ok-c.png)", "C")}`;
   const loaded = await listOf(run("![B](x/ok-b.png)"));

@@ -99,7 +99,7 @@ export class GroupNode {
   spacer_binds: C1<"spacer_binds"> | "edge" | null = null;
   spacer_lead: string | null = null;
   spacer_trail: string | null = null;
-  /** md2ui `spacer_beside`: the edge space was a `:::` cell of its own, beside the box this node paints. */
+  /** md2ui `spacer_beside`: the edge space was a `|||` cell of its own, beside the box this node paints. */
   spacer_beside = false;
   /** md2ui `spacer_above`: space written above a row the plain grouping merged with its card. */
   spacer_above: string | null = null;
@@ -177,7 +177,7 @@ export class GroupNode {
     this.type = type;
   }
 
-  /** md2ui `take_column_row`: become the `:::` row whose cells this node takes over. */
+  /** md2ui `take_column_row`: become the `|||` row whose cells this node takes over. */
   take_column_row(row: GroupNode): void {
     this.column_row_group = row.column_row_group;
     this.column_weights = row.column_weights;

@@ -1,6 +1,6 @@
 // Pieces that sit side by side, flowed back into rows: md2ui's `_flow_rows`,
 // `_balance_batches`, `_mark_fill` and `_flow_line_group`. A line's pieces, a run of
-// one line's elements and the cells of an unweighted `:::` row are packed greedily, as
+// one line's elements and the cells of an unweighted `|||` row are packed greedily, as
 // many per row as fit at the width each takes on one line, wrapping only when the line
 // is too long for the width.
 import { type GroupNode, HEADING_TYPE_RE } from "../group/node.ts";
@@ -148,8 +148,8 @@ export function flowRows(
 
 /**
  * md2ui `_flow_line_group`: the pieces of one line (`node`'s children), or `cells`, the
- * cells of a `:::` row with no number and the `gaps` between them, flowed into rows. In
- * a grid run a line votes where it wrapped and a `:::` row whether it stacked (ADR-301).
+ * cells of a `|||` row with no number and the `gaps` between them, flowed into rows. In
+ * a grid run a line votes where it wrapped and a `|||` row whether it stacked (ADR-301).
  */
 export function flowLineGroup(
   run: Run,
@@ -186,7 +186,7 @@ export function flowLineGroup(
       rows = flow({ breaks: pin, lines });
     }
   }
-  // A `:::` row that wraps its cells has stacked them: a vote in its run.
+  // A `|||` row that wraps its cells has stacked them: a vote in its run.
   if (!line && rowStacks(polls, node, rows)) {
     widthOf = cellPerLine(widthOf, available);
     floor = null; // a cell per line: no text wraps to keep one beside it

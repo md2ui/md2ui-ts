@@ -104,14 +104,14 @@ test("`- ` rows of one shape share the first row's params", () => {
 // --- a spacer cell beside a split list item --------------------------------------
 
 /**
- * md2ui `_spaced_items`: two `:::` rows, each a spacer cell beside a list item that splits
+ * md2ui `_spaced_items`: two `|||` rows, each a spacer cell beside a list item that splits
  * on ` | `; `first` / `second` say which side each row's spacer is on.
  */
 function spacedItems(first: "lead" | "trail", second: "lead" | "trail"): string {
   const cell = "+++++ +++++";
   const item = "- List item | [Link](/x)";
   const row = (side: "lead" | "trail"): string =>
-    (side === "lead" ? [cell, item] : [item, cell]).join("\n\n:::\n\n");
+    (side === "lead" ? [cell, item] : [item, cell]).join("\n\n|||\n\n");
   return `#### T\n\n;;;\n\n${row(first)}\n\n;;;\n\n${row(second)}\n\n;;;\n`;
 }
 

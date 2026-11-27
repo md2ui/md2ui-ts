@@ -1,4 +1,4 @@
-// md2ui rules these tests pin, beside the `:::` row sizing (`batch-76-rows.test.ts`) and the
+// md2ui rules these tests pin, beside the `|||` row sizing (`batch-76-rows.test.ts`) and the
 // key-value pictures (`grouper-batch-53`): a one-line link label with a spaced ` ... ` spring
 // is a row card, a global Display / Lead / Muted block draws its own face, a run of heading
 // sections is polled at its own level, and image cards vote in the run poll and count their

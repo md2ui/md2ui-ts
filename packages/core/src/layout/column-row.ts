@@ -1,4 +1,4 @@
-// An authored `:::` row: md2ui's `_row_weights`, `_column_row_widths`,
+// An authored `|||` row: md2ui's `_row_weights`, `_column_row_widths`,
 // `_column_row_lines`, `_image_floor_of`, `_build_column_row` and `_column_stack`. A row
 // with no number written flows like a line's pieces; once a number is written each line
 // of it is a `column_row` whose ratios are the weights of the cells on it, and a cell
@@ -16,7 +16,7 @@ import type { Run } from "./run.ts";
 import { lineAsk, trimRowEdges } from "./spacers.ts";
 
 /**
- * md2ui `_row_weights`: one weight per cell of a `:::` row, always `count` of them (an
+ * md2ui `_row_weights`: one weight per cell of a `|||` row, always `count` of them (an
  * unweighted cell takes 1), or `null` when no number was written anywhere in the row.
  */
 function rowWeights(count: number, written: readonly (number | null)[]): number[] | null {
@@ -63,7 +63,7 @@ function columnRowWidths(
 }
 
 /**
- * md2ui `_image_floor_of`: the least width the renderer raises a `:::` cell to so its
+ * md2ui `_image_floor_of`: the least width the renderer raises a `|||` cell to so its
  * images keep their `min_width`; 0 for a cell holding no floored image.
  */
 function imageFloorOf(run: Run, node: GroupNode): number {
@@ -83,7 +83,7 @@ function imageFloorOf(run: Run, node: GroupNode): number {
 }
 
 /**
- * md2ui `_column_row_lines`: which items of a weighted `:::` row share each line:
+ * md2ui `_column_row_lines`: which items of a weighted `|||` row share each line:
  * greedy first-fit on each cell's ask plus the gaps, a cell joining a line only if, at
  * the shares the weights will draw them at, every cell on it still gets its ask.
  * `breaks` start a new line wherever they fall.
@@ -97,7 +97,7 @@ function columnRowLines(
   breaks: ReadonlySet<GroupNode> = new Set(),
 ): GroupNode[][] {
   const fits = (cells: readonly GroupNode[], asks: readonly number[], used: number): boolean => {
-    // An unweighted cell (a gap cell, a `:::0`) keeps its ask, and so does one the
+    // An unweighted cell (a gap cell, a `|||0`) keeps its ask, and so does one the
     // renderer raises to its image floor; the rest is shared by weight.
     const weights = cells.map((c) => weightOf.get(c) ?? 0);
     const room = available - (used - pySum(asks));
@@ -186,7 +186,7 @@ function columnStack(run: Run, row: GroupNode, group: readonly number[]): GroupN
 }
 
 /**
- * md2ui `_build_column_row`: an authored `:::` row, one cell per division that applies
+ * md2ui `_build_column_row`: an authored `|||` row, one cell per division that applies
  * at this width. No number written: the cells flow as a line's pieces. Any number
  * written: lines of `column_row`s proportioned by their cells' weights.
  */

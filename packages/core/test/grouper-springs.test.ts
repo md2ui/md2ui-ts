@@ -16,7 +16,7 @@ function valigns(markdown: string, contents: readonly string[]): (string | null)
 }
 
 test("every line of a centred region in a row is centred", () => {
-  expect(valigns("Left\n:::\n...\nAlpha\nBravo\n...\n", ["Alpha", "Bravo"])).toEqual([
+  expect(valigns("Left\n|||\n...\nAlpha\nBravo\n...\n", ["Alpha", "Bravo"])).toEqual([
     "center",
     "center",
   ]);
@@ -27,7 +27,7 @@ test("every line after a leading spring sits at the bottom", () => {
 });
 
 test("a stacked line's pieces keep the region's place", () => {
-  expect(valigns("Left\n:::\n...\n**Alpha** : Bravo\n...\n", ["**Alpha**", "Bravo"])).toEqual([
+  expect(valigns("Left\n|||\n...\n**Alpha** : Bravo\n...\n", ["**Alpha**", "Bravo"])).toEqual([
     "center",
     "center",
   ]);

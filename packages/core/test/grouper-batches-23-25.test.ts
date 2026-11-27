@@ -1,5 +1,5 @@
 // In the grouper, a picture that was not authored is never invented, a spaced dash
-// divides a sentence like any separator, blank lines inside a `:::` side never add
+// divides a sentence like any separator, blank lines inside a `|||` side never add
 // columns, a picture counts no words, and a spacer cell's side counts in its node's own
 // kind. Expected values are md2ui's own tests; these run without fixtures.
 import { expect, test } from "vitest";
@@ -112,7 +112,7 @@ const theRow = (root: GroupNode): GroupNode => {
 
 // md2ui column_divider_tests: test_blank_lines_inside_a_side_never_add_columns
 test("blank lines inside a side never add columns", () => {
-  const row = theRow(groupDocument("A\n\n:::\n\nB\n\nC\n\nD\n"));
+  const row = theRow(groupDocument("A\n\n|||\n\nB\n\nC\n\nD\n"));
   expect(row.children).toHaveLength(2);
   expect(row.children[0]?.content).toBe("A");
   expect(row.children[1]?.children.map((c) => c.content)).toEqual(["B", "C", "D"]);
@@ -122,8 +122,8 @@ test("blank lines inside a side never add columns", () => {
 test("blank-separated groups stay in the first side", () => {
   const row = theRow(
     groupDocument(
-      "[\n_Contributor_\n**Haqqi**\n]\n\n[\n_Reading time_\n2 minutes\n]\n::: 1 >\n" +
-        "First paragraph.\n\nSecond paragraph.\n:::3\n",
+      "[\n_Contributor_\n**Haqqi**\n]\n\n[\n_Reading time_\n2 minutes\n]\n||| 1 >\n" +
+        "First paragraph.\n\nSecond paragraph.\n|||3\n",
     ),
   );
   expect(row.column_weights).toEqual([1, 3]);
@@ -179,13 +179,13 @@ test("a photo card's alt slot keeps counting", () => {
 
 // --- a spacer cell's side is part of its node's kind -------------------------
 
-// md2ui spacer_tests: _spaced_items. Two `:::` rows, each a spacer cell beside a list
+// md2ui spacer_tests: _spaced_items. Two `|||` rows, each a spacer cell beside a list
 // item that splits on ` - `; `first` / `second` say which side each row's spacer is on.
 function spacedItems(first: "lead" | "trail", second: "lead" | "trail"): string {
   const cell = "+++++ +++++";
   const item = "- List item | [Link](/x)";
   const row = (side: "lead" | "trail") =>
-    (side === "lead" ? [cell, item] : [item, cell]).join("\n\n:::\n\n");
+    (side === "lead" ? [cell, item] : [item, cell]).join("\n\n|||\n\n");
   return `#### T\n\n;;;\n\n${row(first)}\n\n;;;\n\n${row(second)}\n\n;;;\n`;
 }
 

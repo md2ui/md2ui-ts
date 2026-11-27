@@ -49,7 +49,7 @@ function rotationIndex(run: Run, node: GroupNode, key: string | null): number {
 /**
  * md2ui `_decide_group`: build group `node` at `width`. A group of one group passes
  * through to it (keeping its section, photo, link and K-V role); anything else goes
- * to an authored `:::` row, the theme's icon aside or the rules, and the result is
+ * to an authored `|||` row, the theme's icon aside or the rules, and the result is
  * decorated with the node's render hints, rotation slot, section, card, spring, line
  * flags, edge spacers and gutter marker.
  */
@@ -274,7 +274,7 @@ function buildCol(run: Run, node: GroupNode, width: number, ownerLevel: number):
 }
 
 /**
- * md2ui `_render_child`: one child at `width`: the cells of a `:::` row standing as one,
+ * md2ui `_render_child`: one child at `width`: the cells of a `|||` row standing as one,
  * stacked; an inline spacer's leaf; a drawn row separator's cell; a group's decision; or
  * a leaf.
  */

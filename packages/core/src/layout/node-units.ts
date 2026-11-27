@@ -110,7 +110,7 @@ function isKeyUnit(node: GroupNode): boolean {
   return node.key_side;
 }
 
-/** md2ui `_flows_as_line`: a flowing `:::` row that is a line toward its neighbours. */
+/** md2ui `_flows_as_line`: a flowing `|||` row that is a line toward its neighbours. */
 function flowsAsLine(unit: GroupNode): boolean {
   return (
     unit.column_row_group && rowFlows(unit) && !unit.children.every((c) => c.children.length > 0)
@@ -425,7 +425,7 @@ export function batchWidth(
 }
 
 /**
- * md2ui `_row_pair_gap`: the gap between two items of a weighted `:::` row: as in a line
+ * md2ui `_row_pair_gap`: the gap between two items of a weighted `|||` row: as in a line
  * beside a gap cell (a spacer, a drawn separator), as columns between two cells.
  */
 export function rowPairGap(

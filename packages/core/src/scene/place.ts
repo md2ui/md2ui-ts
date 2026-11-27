@@ -228,7 +228,7 @@ function placeRow(
     rowH = height;
   }
   for (const cell of cells) {
-    // The row's own alignment (a same-line or `:::` row) wins; a cell's `content_valign`
+    // The row's own alignment (a same-line or `|||` row) wins; a cell's `content_valign`
     // applies only where the row said nothing.
     const child = cell.node;
     const cy = y + (cell.dy || valignOffset(child.render_properties, cell.height, rowH));

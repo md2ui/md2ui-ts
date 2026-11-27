@@ -1,5 +1,5 @@
 // Grouper rules at edges the corpus reaches once or not at all: an escaped `\#`, the
-// pair kind and a `:::` cell holding only a spacer.
+// pair kind and a `|||` cell holding only a spacer.
 // Expected values are md2ui's own tests; these run without fixtures.
 import { expect, test } from "vitest";
 import { groupDocument } from "../src/group/grouper.ts";
@@ -57,19 +57,19 @@ test("two pairs still twin", () => {
   expect(a?.run_key).toBe(b?.run_key);
 });
 
-// md2ui spacer_tests: a `:::` cell holding only a spacer.
+// md2ui spacer_tests: a `|||` cell holding only a spacer.
 test("a spacer that is a whole cell at a row's edge stays for the row build", () => {
   const kit = new RegexKit();
-  const doc = "## \n\nText\n\n:::\n\n++++\n\n## \n\nNext\n";
+  const doc = "## \n\nText\n\n|||\n\n++++\n\n## \n\nNext\n";
   expect(stripSpacerLines(kit, doc)).toBeNull();
   // A comment is not a neighbour: the grouping never sees it.
   const commented = doc.replace("## \n\nNext", "<!-- the next one\n-->\n## \n\nNext");
   expect(stripSpacerLines(kit, commented)).toBeNull();
-  expect(stripSpacerLines(kit, "Text\n\n++++\n\n:::\n\nB\n")).toBe("Text\n\n\n:::\n\nB\n");
+  expect(stripSpacerLines(kit, "Text\n\n++++\n\n|||\n\nB\n")).toBe("Text\n\n\n|||\n\nB\n");
 });
 
 test("a trailing spacer cell is space after its cell, not a closed section", () => {
-  const root = groupDocument("## \n\nText\n\n:::\n\n++++\n\n## \n\nNext section\n");
+  const root = groupDocument("## \n\nText\n\n|||\n\n++++\n\n## \n\nNext section\n");
   expect(nodes(root).some((n) => n.column_row_group)).toBe(false);
   const text = nodes(root).find((n) => n.content === "Text");
   expect([text?.spacer_lead, text?.spacer_trail]).toEqual([null, "++++"]);
@@ -77,7 +77,7 @@ test("a trailing spacer cell is space after its cell, not a closed section", () 
 });
 
 test("a leading spacer cell is space before its cell", () => {
-  const root = groupDocument("## \n\n++++\n\n:::\n\nText\n");
+  const root = groupDocument("## \n\n++++\n\n|||\n\nText\n");
   const text = nodes(root).find((n) => n.content === "Text");
   expect([text?.spacer_lead, text?.spacer_trail]).toEqual(["++++", null]);
   expect(nodes(root).some((n) => n.type === "spacer")).toBe(false);
@@ -85,7 +85,7 @@ test("a leading spacer cell is space before its cell", () => {
 
 test("spacer cells on both sides hold the cell between them", () => {
   const pairs = "Key: ... value\nKey: ... value\nKey: ... value\n";
-  const root = groupDocument(`## \n\n++++\n\n:::\n\n${pairs}\n:::\n\n++++\n`);
+  const root = groupDocument(`## \n\n++++\n\n|||\n\n${pairs}\n|||\n\n++++\n`);
   const held = nodes(root).filter((n) => n.spacer_lead || n.spacer_trail);
   expect(held.map((n) => [n.spacer_lead, n.spacer_trail, n.children.length])).toEqual([
     ["++++", "++++", 3],
@@ -94,19 +94,19 @@ test("spacer cells on both sides hold the cell between them", () => {
 });
 
 test("spacer cells at a row's ends are the row's own edges", () => {
-  const row = theRow(groupDocument("++++\n\n:::\n\nAlpha\n\n:::\n\nBravo\n\n:::\n\n+++\n"));
+  const row = theRow(groupDocument("++++\n\n|||\n\nAlpha\n\n|||\n\nBravo\n\n|||\n\n+++\n"));
   expect(row.children.map((c) => c.content)).toEqual(["Alpha", "Bravo"]);
   expect([row.spacer_lead, row.spacer_trail]).toEqual(["++++", "+++"]);
 });
 
 test("a rule does not end a row", () => {
-  const row = theRow(groupDocument("A\n:::\nB\n\n---\n\nC\n"));
+  const row = theRow(groupDocument("A\n|||\nB\n\n---\n\nC\n"));
   expect(row.children).toHaveLength(2);
   expect(row.children[1]?.children.map((c) => c.type)).toEqual(["text", "horizontal_rule", "text"]);
 });
 
 test("rules alone after the last divider paint under the row", () => {
-  const root = groupDocument("A\n:::\nB\n:::\n\n---\n___\n");
+  const root = groupDocument("A\n|||\nB\n|||\n\n---\n___\n");
   const row = theRow(root);
   expect(row.children).toHaveLength(2);
   expect(root.children[root.children.indexOf(row) + 1]?.type).toBe("horizontal_rule");

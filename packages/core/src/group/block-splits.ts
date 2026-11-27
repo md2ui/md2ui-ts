@@ -3,7 +3,7 @@
 //
 // The coarsest cut the grouper makes, and the first: blank lines end a block, a
 // newline inside one does not. A thematic break is here too: `---` / `___` / `***` /
-// `:::` / `...` / `;;;` / `+++` are whole lines that mint a node, and
+// `|||` / `...` / `;;;` / `+++` are whole lines that mint a node, and
 // `breakNodeType` is the one place that maps a break's spelling to its meaning.
 // Everything here works on whole lines.
 import { HARD_BREAK, resolveEscape } from "./escapes.ts";
@@ -12,7 +12,7 @@ import { compile, type Pattern, type RegexKit } from "./py/re.ts";
 import { first, isspace, lstrip, rstrip, split, strip, toInt } from "./py/str.ts";
 import { LINK_DESTINATION } from "./split/link-syntax.ts";
 
-/** md2ui: `ITEM_DIVIDER` (grouper_types). Stands in for a `:::` or `...` scoped to a list item. */
+/** md2ui: `ITEM_DIVIDER` (grouper_types). Stands in for a `|||` or `...` scoped to a list item. */
 export const ITEM_DIVIDER = "\ue130";
 
 /**
@@ -65,18 +65,22 @@ const HORIZONTAL_RULE_RE = compile(String.raw`^[ \t]*-(?:[ \t]*-){2,}[ \t]*$`);
 const CONTENT_BREAK_RE = compile(String.raw`^[ \t]*_(?:[ \t]*_){2,}[ \t]*$`);
 // py: re.compile(r"^[ \t]*\*(?:[ \t]*\*){2,}[ \t]*$")
 const SECTION_STOP_RE = compile(String.raw`^[ \t]*\*(?:[ \t]*\*){2,}[ \t]*$`);
-// The column divider, with its optional weight, wide weight or condition.
+// The column divider, with its optional weight, wide weight or condition: exactly three
+// pipes in column 0 (an indented one belongs to a list item, `scopeItemDividers`), never
+// spaced or longer, since `| | |` and `||||` are GFM table rows of empty cells. `:::` was
+// its spelling until md2ui fa7e09b: now text.
 // py: re.compile(
-// py:     r"^[ \t]*:(?:[ \t]*:){2,}[ \t]*(\d+(?:\.\d+)?)?"
+// py:     r"^\|\|\|[ \t]*(\d+(?:\.\d+)?)?"
 // py:     r"(?:[ \t]+(\d+(?:\.\d+)?)|[ \t]*([<>]))?[ \t]*$"
 // py: )
 const COLUMN_DIVIDER_RE = compile(
-  String.raw`^[ \t]*:(?:[ \t]*:){2,}[ \t]*(\d+(?:\.\d+)?)?` +
+  String.raw`^\|\|\|[ \t]*(\d+(?:\.\d+)?)?` +
     String.raw`(?:[ \t]+(\d+(?:\.\d+)?)|[ \t]*([<>]))?[ \t]*$`,
 );
-// A divider-shaped line whose options are mistyped still reads as a bare `:::`.
-// py: re.compile(r"^[ \t]*:(?:[ \t]*:){2,}[ \t\d.<>]*$")
-const DIVIDER_SHAPED_RE = compile(String.raw`^[ \t]*:(?:[ \t]*:){2,}[ \t\d.<>]*$`);
+// A divider-shaped line whose options are mistyped still reads as a bare `|||`; a line
+// with anything else on it (`||| note`, `|||2px`) stays text.
+// py: re.compile(r"^\|\|\|[ \t\d.<>]*$")
+const DIVIDER_SHAPED_RE = compile(String.raw`^\|\|\|[ \t\d.<>]*$`);
 // py: re.compile(r"^[ \t]*\.\.\.[ \t]*$")
 const VERTICAL_SPRING_RE = compile(String.raw`^[ \t]*\.\.\.[ \t]*$`);
 // py: re.compile(r"^[ \t]*;(?:[ \t]*;){2,}[ \t]*$")
@@ -162,7 +166,7 @@ export function stampColumnDivider(kit: RegexKit, node: GroupNode, line: string)
 }
 
 /**
- * md2ui: `scope_item_dividers`. Hands every `:::` and `...` indented under a list
+ * md2ui: `scope_item_dividers`. Hands every `|||` and `...` indented under a list
  * item to that item, rewritten as an `ITEM_DIVIDER` line.
  */
 export function scopeItemDividers(kit: RegexKit, lines: readonly string[]): string[] {
@@ -178,7 +182,7 @@ export function scopeItemDividers(kit: RegexKit, lines: readonly string[]): stri
       itemIndent = null;
     } else if (
       itemIndent !== null &&
-      (kit.re(DIVIDER_SHAPED_RE).match(line) !== null ||
+      (kit.re(DIVIDER_SHAPED_RE).match(lstrip(line)) !== null ||
         kit.re(VERTICAL_SPRING_RE).match(line) !== null)
     ) {
       line = line.slice(0, indent) + ITEM_DIVIDER + strip(line);

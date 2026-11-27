@@ -82,12 +82,12 @@ export function rowDesiredWidths(
   const children = paddedChildren(node);
   const ratios = node.ratios.length > 0 ? node.ratios : children.map(() => 1);
   const zeroCells = node.column_row ? ratios.flatMap((r, i) => (r ? [] : [i])) : [];
-  // A rule fills whatever width its cell is given, so it never sizes a `:::0` cell: the
+  // A rule fills whatever width its cell is given, so it never sizes a `|||0` cell: the
   // rest of the cell does. The cell still draws it.
   const sized = children.map((c, i) => (zeroCells.includes(i) ? withoutRules(sizer, c) : c));
   let ratioWidths: number[];
   if (zeroCells.length > 0) {
-    // A `:::0` cell takes no share of the surplus, which is not taking no width: every
+    // A `|||0` cell takes no share of the surplus, which is not taking no width: every
     // cell is measured at an equal share first, the zero cells keep that honest width,
     // and the weighted ones split what is left.
     const equal = { ...node, children: sized, ratios: children.map(() => 1), column_row: false };
@@ -172,9 +172,9 @@ function cellFloor(
 }
 
 /**
- * md2ui `_give_elements_room`: each weighted cell of a `:::` row gets at least its widest
+ * md2ui `_give_elements_room`: each weighted cell of a `|||` row gets at least its widest
  * pill or word, in `widths`. A button's label never wraps, so the room comes out of the
- * `:::0` cells that hold only pictures: a picture flexes down to the floor the
+ * `|||0` cells that hold only pictures: a picture flexes down to the floor the
  * generator's fit test held it at, and the row wraps only below that.
  */
 function giveElementsRoom(
@@ -247,7 +247,7 @@ function besideSpacerFloor(
 
 /**
  * md2ui `_weighted_need`: the width a weighted row needs for every weighted cell to get
- * its ask at its share, the spacers and `:::0` cells held at theirs.
+ * its ask at its share, the spacers and `|||0` cells held at theirs.
  */
 function weightedNeed(
   ratios: readonly number[],
@@ -279,7 +279,7 @@ function boxValignOffsets(
 
 /**
  * md2ui `_row_valign_offsets`: the downward shift that aligns a same-line row's cells
- * (one source line, an authored `:::` row, or a marker row). `baseline` puts every
+ * (one source line, an authored `|||` row, or a marker row). `baseline` puts every
  * leaf's and row's first baseline on the row's deepest one and centres a stacking col on
  * the band they make; `top` hangs every cell from the top; `center` / `bottom` share
  * each cell's slack. Stretched cells (images, wrapped cells, bar markers, `...` cells)
@@ -474,7 +474,7 @@ function bentoRow(
  * md2ui `_layout_row`. A grid or bento row has its own model. Otherwise every cell
  * collapses to what it asks for; a row that does not fit gives up its spacers first
  * (ADR-203), then falls back to the generator's ratios with fixed cells pinned and image
- * floors kept, and an authored `:::` row always splits by weight. The row is as tall as
+ * floors kept, and an authored `|||` row always splits by weight. The row is as tall as
  * its tallest cell once alignment has shifted each one down.
  */
 function rowCells(
@@ -713,7 +713,7 @@ function packedOffsets(
  * md2ui `_layout_row`'s overflow branch: the ratio widths scaled to leave room for the
  * gaps (an authored row resolves its weights after the gaps instead), fixed aside cells
  * pinned to what they measured, and, in an authored row, image floors raised and each
- * weighted cell given its widest element out of its `:::0` pictures.
+ * weighted cell given its widest element out of its `|||0` pictures.
  */
 function overflowWidths(
   sizer: Sizer,

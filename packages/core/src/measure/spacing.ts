@@ -268,7 +268,7 @@ export function siblingGap(
   // above still win).
   if (isRuleLeaf(before, index) || isRuleLeaf(child, index)) return group();
   // Pictures beside pictures are one gallery, however they were written (a line of them,
-  // a stack of lines, a `:::` row of picture cells), so two mosaics on a page meet at the
+  // a stack of lines, a `|||` row of picture cells), so two mosaics on a page meet at the
   // same gap their pictures do.
   if (isPureImageBlock(before, index, theme) && isPureImageBlock(child, index, theme)) {
     return plain(resolveImageSpacing(axis, theme));

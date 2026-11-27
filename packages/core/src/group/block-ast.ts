@@ -50,7 +50,7 @@ function segmentLinesWithHrs(
     if (kind !== null) {
       flush();
       const brk = new GroupNode(strip(line), kind);
-      // `:::2`: the share the cell ABOVE this divider takes, read while the line exists.
+      // `|||2`: the share the cell ABOVE this divider takes, read while the line exists.
       if (kind === "column_divider") stampColumnDivider(kit, brk, line);
       out.push(brk);
     } else {
@@ -100,7 +100,7 @@ function liftTrailingContentBreaks(node: GroupNode): void {
 
 /**
  * md2ui: `_row_start`. Where the section of the heading at `line` starts: at the
- * heading, unless the lines directly above it, with no blank line, hold a `:::` or
+ * heading, unless the lines directly above it, with no blank line, hold a `|||` or
  * `...` partition. A partition says "what is above me and what is below me share one
  * box", so those lines are the heading's row (its cell 1 or its region above), and the
  * section starts with them. Any other break, a blank line or a heading bounds them; a
@@ -136,7 +136,7 @@ function rowStart(
  *
  * `group` says `text` is a bracket group's body: a group holding a heading is that
  * heading's card, so the heading's section starts at the group's first line, and what
- * is written above the heading draws above its title (in its row, when a `:::` divides
+ * is written above the heading draws above its title (in its row, when a `|||` divides
  * it).
  *
  * `groupLevel` reads a line that is a bracket group holding a heading (its sentinel) as
@@ -179,7 +179,7 @@ export function buildBlockAst(
   if (headings.length === 0) {
     if (hrLines.size > 0) {
       root.children = segmentLinesWithHrs(kit, lines, hrLines, 0, lines.length);
-      // No section for a `***` to close, and no heading for a `:::` to lift out of.
+      // No section for a `***` to close, and no heading for a `|||` to lift out of.
       applySectionStops(root);
       buildColumnRows(kit, root);
       buildVerticalSprings(root);
@@ -244,9 +244,9 @@ export function buildBlockAst(
   });
 
   applySectionStops(root);
-  // After the stops, so a `:::` lifts through sections that are already final.
+  // After the stops, so a `|||` lifts through sections that are already final.
   buildColumnRows(kit, root);
-  // After the rows, so a spring inside a `:::` cell partitions that cell.
+  // After the rows, so a spring inside a `|||` cell partitions that cell.
   buildVerticalSprings(root);
   // Last, so it sees whatever shape the row build left behind.
   liftTrailingContentBreaks(root);

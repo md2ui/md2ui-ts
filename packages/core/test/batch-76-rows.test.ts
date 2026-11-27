@@ -1,5 +1,5 @@
-// How md2ui sizes a `:::` row: a `:::0` cell is sized without its `---` rules, a weighted cell
-// gets its widest pill or word out of its `:::0` pictures, and a 0 x 0 picture draws nothing.
+// How md2ui sizes a `|||` row: a `|||0` cell is sized without its `---` rules, a weighted cell
+// gets its widest pill or word out of its `|||0` pictures, and a 0 x 0 picture draws nothing.
 // Mirrors md2ui's layout_column_row_tests; these run without fixtures.
 import { expect, test } from "vitest";
 import type { LayoutBox } from "../src/scene/boxes.ts";
@@ -26,10 +26,10 @@ Padding right: 18
 const isPicture = (b: LayoutBox, cap: number) => b.render_properties?.["max_width"] === cap;
 
 // md2ui: test_a_rule_does_not_size_a_fit_cell
-test("a rule in a `:::0` cell leaves its neighbour the row", () => {
+test("a rule in a `|||0` cell leaves its neighbour the row", () => {
   const doc =
     `![A](${PHOTO}?md2ui.max_width=104&md2ui.aspect_ratio=1:1)\n` +
-    ":::1\n**3591**\n_Reviews_\n---\n**4.82★**\n_Rating_\n:::0\n";
+    "|||1\n**3591**\n_Reviews_\n---\n**4.82★**\n_Rating_\n|||0\n";
   const { boxes } = paintMarkdown(doc, "", 800).scene;
   const picture = boxes.find((b) => isPicture(b, 104));
   expect(picture?.width).toBeGreaterThan(0);
@@ -51,14 +51,14 @@ test("a picture given no room draws nothing", () => {
 });
 
 // md2ui: test_a_picture_gives_way_before_a_button
-test("a `:::0` picture gives way before a button is squeezed", () => {
+test("a `|||0` picture gives way before a button is squeezed", () => {
   // A button's label never wraps, so its box must hold its pill. Pictures flex first,
   // down to their floor; the row wraps below it.
   const doc =
-    `![A](${PHOTO}?md2ui.max_width=180&md2ui.aspect_ratio=172:186)\n:::0\n` +
+    `![A](${PHOTO}?md2ui.max_width=180&md2ui.aspect_ratio=172:186)\n|||0\n` +
     "___Good Morning, Mia!___\n_Let's enjoy some music today!_\n" +
-    "[▶️ Play Something Wonderful](/play)\n:::1\n" +
-    `![B](${PHOTO}?md2ui.max_width=96&md2ui.aspect_ratio=96:144)\n:::0\n`;
+    "[▶️ Play Something Wonderful](/play)\n|||1\n" +
+    `![B](${PHOTO}?md2ui.max_width=96&md2ui.aspect_ratio=96:144)\n|||0\n`;
   const short: [number, number][] = [];
   let buttons = 0;
   for (let width = 340; width < 640; width += 20) {

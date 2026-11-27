@@ -30,7 +30,7 @@ const size = (b: LayoutBox) => [b.width, b.height];
 // md2ui `_run`: three `;;;`-less list items, each a picture beside a two-line text cell.
 function run(middle: string): string {
   const item = (picture: string, name: string) =>
-    `- ${picture}\n  :::1\n  **${name}**\n  A line about ${name}.\n  :::2\n\n`;
+    `- ${picture}\n  |||1\n  **${name}**\n  A line about ${name}.\n  |||2\n\n`;
   return (
     "## Bays\n\n" +
     item(`![A](https://example.com/a.jpg${RATIO})`, "A") +

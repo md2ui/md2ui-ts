@@ -1,6 +1,6 @@
 // The pieces of one line and how wide each is on it: md2ui's `_with_separators`,
 // `_piece_stacks`, `_line_item_width`, `_row_spacer_px`, `_beside_spacer` and
-// `_vote_spacers`. A line's flow (`flow.ts`), an authored `:::` row (`column-row.ts`) and
+// `_vote_spacers`. A line's flow (`flow.ts`), an authored `|||` row (`column-row.ts`) and
 // a node with spacers at its edges (`leaves.ts`) measure their pieces with these.
 
 import { INLINE_RULE, INLINE_SPACERS } from "../group/inline-marks.ts";
@@ -42,7 +42,7 @@ function separatorCell(run: Run, ch: string): GroupNode | null {
  * md2ui `_with_separators`: a line's pieces (`node`'s children, or `items`) with the
  * drawn row separators and inline spacers put back in its gaps, and the spacers at the
  * line's own edges at its ends (a spacer cell beside the line is not the line's). `gaps` are the gaps between `items` when they are a whole
- * `:::` row read at one width. The pieces unchanged when there is nothing to put back.
+ * `|||` row read at one width. The pieces unchanged when there is nothing to put back.
  */
 export function withSeparators(
   run: Run,
@@ -168,7 +168,7 @@ function besideSpacer(run: Run, piece: GroupNode, width: number, whole: boolean)
 /**
  * md2ui `_vote_spacers`: enter each of `node`'s `rows` holding spacers in its run, with
  * whether it is short of room for them (a run's spacers give way together). `weights`
- * are a weighted `:::` row's.
+ * are a weighted `|||` row's.
  */
 export function voteSpacers(
   run: Run,

@@ -137,7 +137,7 @@ test("a label breaks only where a text would", () => {
 // 96 px beside the chip at this width with this port's stand-in measurer.
 test("a floor below the default lowers it; no floor keeps the default", () => {
   const tops = (params: string): number[] => {
-    const doc = `![Photo](https://example.com/p.jpg?${params})\n:::\n\`${"x".repeat(30)}\`\n`;
+    const doc = `![Photo](https://example.com/p.jpg?${params})\n|||\n\`${"x".repeat(30)}\`\n`;
     return paintMarkdown(doc, "", 320).scene.boxes.map((b) => b.y);
   };
   const lowered = tops("md2ui.min_width=80");

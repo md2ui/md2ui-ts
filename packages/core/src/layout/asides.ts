@@ -1,7 +1,7 @@
 // The icon aside a theme level asks for with `Emoji aside` (yes/no): md2ui's
 // `_theme_icon_aside`, `_icon_aside_candidate`, `_decide_group_icon_aside`,
 // `_aside_cell_width`, `_aside_min_width`, `_aside_fits` and `_build_icon_aside`. An
-// image goes beside text through a `:::` row, never an aside. A run's poll on the aside
+// image goes beside text through a `|||` row, never an aside. A run's poll on the aside
 // is `run-poll.ts`.
 import type { GroupNode } from "../group/node.ts";
 import { resolveSectionStyle } from "../theme/query.ts";

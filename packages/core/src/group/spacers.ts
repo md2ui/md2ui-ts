@@ -54,13 +54,13 @@ export function markInlineSpacers(kit: RegexKit, text: string): string {
  * md2ui: `strip_spacer_lines`. The text without its spacer lines, or null when it has
  * none to take. A spacer line is one the block split would read as one: up to three
  * spaces of indent at the top level, any indent inside a list item, never inside a
- * fence. A spacer that is the whole of a `:::` cell at a row's edge stays (`cellSpacers`).
+ * fence. A spacer that is the whole of a `|||` cell at a row's edge stays (`cellSpacers`).
  */
 export function stripSpacerLines(kit: RegexKit, text: string): string | null {
   if (!text.includes("+++")) return null;
   const lines = text.split("\n");
   const spacers = new Set<number>();
-  const top = new Set<number>(); // not inside a list item, whose `:::` is its own
+  const top = new Set<number>(); // not inside a list item, whose `|||` is its own
   let fence: string | null = null;
   let inItem = false;
   lines.forEach((line, i) => {
@@ -93,7 +93,7 @@ export function stripSpacerLines(kit: RegexKit, text: string): string | null {
   return lines.filter((_, i) => !drop.has(i)).join("\n");
 }
 
-// md2ui: _ROW_CUTS. What closes a `:::` cell on either side besides another divider.
+// md2ui: _ROW_CUTS. What closes a `|||` cell on either side besides another divider.
 const ROW_CUTS: readonly NodeType[] = Object.freeze([
   "column_divider",
   "horizontal_rule",
@@ -107,7 +107,7 @@ const COMMENT_RE = compile("<!--.*?-->", { s: true });
 const HEADING_LINE_RE = compile(String.raw`^#{1,6}(?:\s|$)`);
 
 /**
- * md2ui: `_cell_spacers`. The spacer lines that are the whole of a `:::` cell at an
+ * md2ui: `_cell_spacers`. The spacer lines that are the whole of a `|||` cell at an
  * EDGE of its row: nothing but spacer cells between it and where the row starts or
  * ends. Taking one out would leave the row decided on an empty cell, which changes
  * what the row is, so it stays and the row build reads it as space at the row's edge
@@ -315,7 +315,7 @@ interface SpacerPlace {
 
 // md2ui: _spacers. Each spacer: its container's leaf span and depth among containers
 // of that span, how many leaves precede it, its spelling, what it binds to, and
-// whether it was a `:::` cell of its own or written inside a line or a row.
+// whether it was a `|||` cell of its own or written inside a line or a row.
 function spacersOf(spaced: GroupNode): SpacerPlace[] {
   const ranges = leafRanges(spaced);
   const out: SpacerPlace[] = [];
@@ -364,7 +364,7 @@ function container(
   return exact.length > 0 ? (exact[Math.min(depth, exact.length - 1)] as GroupNode) : node;
 }
 
-// md2ui: _into_cell. A spacer at child `index` of a `:::` row goes into the cell it
+// md2ui: _into_cell. A spacer at child `index` of a `|||` row goes into the cell it
 // binds to, a one-node cell being given a plain wrapper to hold it.
 function intoCell(
   row: GroupNode,

@@ -317,7 +317,7 @@ function applySplitterRecursive(
 
 /**
  * md2ui: `_restructure_list_bodies`. Post-order: each list-item / blockquote body
- * blank-split then newline-split like a mini-document, then its scoped `:::` rows.
+ * blank-split then newline-split like a mini-document, then its scoped `|||` rows.
  */
 export function restructureListBodies(kit: RegexKit, ids: IdMint, node: GroupNode): void {
   for (const child of [...node.children]) restructureListBodies(kit, ids, child);
