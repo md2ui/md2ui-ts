@@ -12,7 +12,7 @@
     "@md2ui/dom": "workspace:*",
     "@parcel/config-default": "2.16.4",
     "@parcel/core": "2.16.4",
-    "playwright": "1.63.0",
+    "playwright": "1.65.1",
     "webpack": "5.112.2"
   }
 }
