@@ -62,7 +62,7 @@ export const INLINE_CODE_RE = compile(String.raw`(\x60[^\x60]+\x60)`);
 // A painted rule: `---`, or `___` and `***`, CommonMark's other spellings of it (until
 // md2ui fa338bd and 1e9e92c the stop, now `;;;`, and the section stop, now `<<<`).
 // py: re.compile(r"^[ \t]*([-_*])(?:[ \t]*\1){2,}[ \t]*$")
-const HORIZONTAL_RULE_RE = compile(String.raw`^[ \t]*([-_*])(?:[ \t]*\1){2,}[ \t]*$`);
+export const HORIZONTAL_RULE_RE = compile(String.raw`^[ \t]*([-_*])(?:[ \t]*\1){2,}[ \t]*$`);
 // THE STOP, an invisible break: it only cuts, ending the run it sits in and the `|||`
 // row it closes.
 // py: re.compile(r"^[ \t]*;(?:[ \t]*;){2,}[ \t]*$")
@@ -99,7 +99,7 @@ const LIST_MARKER_BREAK_RE = compile(
   String.raw`^[ \t]*(?:[-*+]|\d+[.)])[ \t]+([-_*])(?:[ \t]*\1){2,}[ \t]*$`,
 );
 // py: re.compile(r"^([ \t]*)(?:[-*+]|\d+[.)])(?:[ \t]|$)")
-const ITEM_MARKER_RE = compile(String.raw`^([ \t]*)(?:[-*+]|\d+[.)])(?:[ \t]|$)`);
+export const ITEM_MARKER_RE = compile(String.raw`^([ \t]*)(?:[-*+]|\d+[.)])(?:[ \t]|$)`);
 // py: re.split(r"\n{2,}", content)
 const BLANK_LINES = compile(String.raw`\n{2,}`);
 

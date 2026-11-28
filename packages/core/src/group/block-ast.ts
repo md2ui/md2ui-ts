@@ -4,7 +4,13 @@
 // Headings nest sections, each starting at its heading line; thematic breaks become
 // leaves of their own kind. Multi-line text is left on the nodes for Phase 1's
 // blank-line and newline splits to break up.
-import { breakNodeType, scopeItemDividers, stampColumnDivider } from "./block-splits.ts";
+import {
+  breakNodeType,
+  HORIZONTAL_RULE_RE,
+  ITEM_MARKER_RE,
+  scopeItemDividers,
+  stampColumnDivider,
+} from "./block-splits.ts";
 import { buildColumnRows, buildVerticalSprings } from "./column-rows.ts";
 import { GroupNode, type NodeType } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
@@ -13,6 +19,94 @@ import { lstrip, rstrip, strip } from "./py/str.ts";
 /** md2ui: `MarkdownGrouper.HEADING_PATTERN`. */
 // py: re.compile(r"^(#{1,6})\s")
 export const HEADING_PATTERN = compile(String.raw`^(#{1,6})\s`);
+// A list item's opening: its marker, and a task box if it has one.
+// py: re.compile(r"^([ \t]*(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)")
+const ITEM_OPENING_RE = compile(String.raw`^([ \t]*(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)`);
+
+const indentOf = (line: string): number => line.length - lstrip(line, " \t").length;
+
+// md2ui: _is_item. A list item's line, not a rule spelled with its marker.
+const isItem = (kit: RegexKit, line: string): boolean =>
+  kit.re(HORIZONTAL_RULE_RE).match(line) === null && kit.re(ITEM_MARKER_RE).match(line) !== null;
+
+/**
+ * md2ui: `place_item_rules`. `lines` with the rules written among a list's items
+ * placed, and the rules that stay inside an item (left out of the document's breaks).
+ *
+ * - An indented rule whose next line goes on with the same item divides that item: the
+ *   item's body draws it.
+ * - A rule at column 0 sits between two items, and the indented lines after it open the
+ *   next item's card, in the order written.
+ *
+ * Anything else is a break, as before: a rule after the list, or an indented rule
+ * followed by a blank line or a new item.
+ */
+function placeItemRules(kit: RegexKit, written: readonly string[]): [string[], Set<number>] {
+  const lines = [...written];
+  const isRule = (line: string): boolean => kit.re(HORIZONTAL_RULE_RE).match(line) !== null;
+  let itemIndent: number | null = null;
+  // `lines` may grow or shrink while it is read: `openNextItem` rewrites what follows.
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] as string;
+    if (isItem(kit, line)) {
+      itemIndent = indentOf(line);
+    } else if (strip(line) && itemIndent !== null && indentOf(line) <= itemIndent) {
+      if (isRule(line) && indentOf(line) === 0) openNextItem(kit, lines, i, itemIndent);
+      itemIndent = null;
+    }
+  }
+  const kept = new Set<number>();
+  itemIndent = null;
+  lines.forEach((line, i) => {
+    if (isItem(kit, line)) {
+      itemIndent = indentOf(line);
+    } else if (strip(line) && itemIndent !== null) {
+      const next = lines[i + 1] ?? "";
+      if (
+        isRule(line) &&
+        indentOf(line) > itemIndent &&
+        strip(next) &&
+        !isItem(kit, next) &&
+        breakNodeType(kit, next) === null &&
+        indentOf(next) > itemIndent
+      ) {
+        kept.add(i);
+      } else if (indentOf(line) <= itemIndent) {
+        itemIndent = null;
+      }
+    }
+  });
+  return [lines, kept];
+}
+
+/**
+ * md2ui: `_open_next_item`. Moves the indented lines right after the column-0 rule at
+ * `rule` into the item that follows them, ahead of its own text.
+ */
+function openNextItem(kit: RegexKit, lines: string[], rule: number, itemIndent: number): void {
+  let j = rule + 1;
+  while (
+    j < lines.length &&
+    strip(lines[j] as string) &&
+    indentOf(lines[j] as string) > itemIndent
+  ) {
+    if (isItem(kit, lines[j] as string) || breakNodeType(kit, lines[j] as string) !== null) return;
+    j += 1;
+  }
+  const moved = lines.slice(rule + 1, j);
+  const item = lines[j];
+  if (moved.length === 0 || item === undefined || !isItem(kit, item)) return;
+  if (indentOf(item) !== itemIndent) return;
+  // A bare marker (`-` alone on its line) has no opening to write the moved lines after:
+  // md2ui asserts it never meets one and raises; here the lines stay where written.
+  const opening = kit.re(ITEM_OPENING_RE).match(item)?.text(1);
+  if (opening === undefined) return;
+  const pad = " ".repeat(opening.length);
+  const body = moved.map((line, k) => (k === 0 ? opening : pad) + strip(line));
+  body.push(pad + strip(item.slice(opening.length)));
+  lines.splice(rule + 1, j - rule, ...body);
+}
+
 // py: re.compile(r"(?:^|\s)\{#([^{}\s]+)\}\s*$")
 export const HEADING_ID_PATTERN = compile(String.raw`(?:^|\s)\{#([^{}\s]+)\}\s*$`);
 // py: re.compile(r"^([a-z0-9]+(?:-[a-z0-9]+)*)-([1-9][0-9]*)$")
@@ -117,7 +211,7 @@ export function buildBlockAst(
   const root = new GroupNode("", "root");
   if (!strip(text)) return root;
 
-  const lines = scopeItemDividers(kit, text.split("\n"));
+  const [lines, itemRules] = placeItemRules(kit, scopeItemDividers(kit, text.split("\n")));
 
   // Headings and break lines. Every break cuts the document the same way; what it
   // leaves behind is decided by re-testing the line. A newline does not group: no line
@@ -127,7 +221,7 @@ export function buildBlockAst(
   const headings: [line: number, level: number, text: string | null][] = [];
   const hrLines = new Set<number>();
   lines.forEach((line, i) => {
-    if (breakNodeType(kit, line) !== null) {
+    if (breakNodeType(kit, line) !== null && !itemRules.has(i)) {
       hrLines.add(i);
       return;
     }
