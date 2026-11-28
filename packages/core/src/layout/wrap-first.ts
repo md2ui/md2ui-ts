@@ -5,12 +5,16 @@
 // down to its floor, the narrowest it still reads at: its length category's width,
 // never under its widest word, never over its own line. Where it fits there, the piece
 // stays and the text gives up the width. Only text gives way: a link, a chip, an emoji,
-// an image, a drawn value, a control and a separator keep their whole width.
+// an image, a drawn value, a control and a separator keep their whole width. Neither does
+// a table: its cells keep the width they need on one line, so a table that does not fit
+// beside its neighbours takes a line of its own (and where even that is too narrow, the
+// theme's `Stacking cards` turns it into cards).
 import type { ResolvedTheme } from "@md2ui/contracts";
 import type { GroupNode, NodeType } from "../group/node.ts";
 import { pyMax, pyMin, pySum } from "../group/py/math.ts";
 import { strip } from "../group/py/str.ts";
 import { batchWidth, unitPaddingX } from "./node-units.ts";
+import { tableCellPaddingX, tableColGap } from "./units.ts";
 
 /** The pieces that keep their whole width: none of them wraps. */
 const WHOLE: readonly NodeType[] = Object.freeze<NodeType[]>([
@@ -26,6 +30,26 @@ const WHOLE: readonly NodeType[] = Object.freeze<NodeType[]>([
 
 /** How narrow a piece of one line may be drawn. */
 export type Floor = (item: GroupNode) => number;
+
+/**
+ * md2ui `table_line_width`: a table as one piece on a line: each column as wide as its
+ * widest cell on ONE line (`lineWidth`), plus the cells' padding and the gaps between
+ * columns. Its cells never wrap to make room, so this is both its width and its floor.
+ */
+export function tableLineWidth(table: GroupNode, lineWidth: Floor, theme: ResolvedTheme): number {
+  const rows = table.children.filter((r) => r.type === "table_header" || r.type === "table_row");
+  if (rows.length === 0) return 0;
+  const cols = new Array<number>(rows.map((r) => r.children.length).reduce(pyMax)).fill(0);
+  for (const r of rows) {
+    r.children.forEach((cell, j) => {
+      cols[j] = pyMax(
+        cols[j] as number,
+        lineWidth(cell) + tableCellPaddingX(cell.table_role, theme),
+      );
+    });
+  }
+  return pySum(cols) + (cols.length - 1) * tableColGap(theme);
+}
 
 /**
  * md2ui `floors`: the narrowest each piece of one line may be drawn before the line
@@ -48,7 +72,12 @@ export function floors(
     if (hit !== undefined) return hit;
     const full = lineWidth(item);
     let w: number;
-    if (WHOLE.includes(item.type) || item.separator_kind !== null || item.datapoint_display) {
+    if (
+      WHOLE.includes(item.type) ||
+      item.separator_kind !== null ||
+      item.datapoint_display ||
+      item.table_group
+    ) {
       w = full;
     } else if (item.children.length > 0) {
       const pad = unitPaddingX(item, theme);

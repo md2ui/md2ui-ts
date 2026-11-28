@@ -21,6 +21,7 @@ import type { Run } from "./run.ts";
 import { holds, shortOfRoom, spacerCell, spacerProps } from "./spacers.ts";
 import { IMAGE_MIN_WIDTH, LEAF_WIDTH } from "./units.ts";
 import { heightSized, urlRenderDict, WIDE_BREAKPOINT } from "./url-hints.ts";
+import { tableLineWidth } from "./wrap-first.ts";
 
 /** md2ui `_row_spacer_px`: a spacer across a line, sized at the surface being built. */
 export function rowSpacerPx(run: Run, spelling: string): number {
@@ -115,6 +116,10 @@ export function pieceStacks(run: Run, item: GroupNode): boolean {
 export function lineItemWidth(run: Run, item: GroupNode, width = 0): number {
   const { theme } = run;
   if (item.type === "spacer") return rowSpacerPx(run, item.content);
+  // One piece, its cells never wrap (ADR-305).
+  if (item.table_group && item.children.length > 0) {
+    return tableLineWidth(item, (c) => lineItemWidth(run, c, width), theme);
+  }
   // A drawn separator is a rule: as wide as its stroke.
   if (item.separator_kind !== null) return theme.vertical_rule.stroke_width;
   if (item.type === "image") {
