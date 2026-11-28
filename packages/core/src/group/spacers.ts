@@ -21,6 +21,10 @@ const INLINE_TOKEN_RE = compile(String.raw`(?<![^ \t])\+{3,5}(?![^ \t])`);
 // py: re.compile(r"(?<=[ \t])\|\|(?=[ \t])")
 const RULE_TOKEN_RE = compile(String.raw`(?<=[ \t])\|\|(?=[ \t])`);
 
+// md2ui: _EDGE_CUTS. The cuts a line can hold beside an edge spacer: ` | ` and the
+// ` || ` rule.
+const EDGE_CUTS = `|${INLINE_RULE}`;
+
 // md2ui: _BY_SPELLING. The private mark of each inline spelling.
 function bySpelling(spelling: string): string {
   for (const [mark, written] of Object.entries(INLINE_SPACERS)) {
@@ -190,6 +194,14 @@ export function takeEdgeSpacers(content: string): [string | null, string | null,
     trail = spelling(s.at(-1))
   ) {
     trails.unshift(trail);
+    s = rstrip(s.slice(0, -1));
+  }
+  // A cut left at the edge a spacer came off (`+++ | Alpha`) has a piece on one side
+  // only, so it separates nothing: it goes with the spacer.
+  const blank = (ch: string | undefined): boolean => ch === " " || ch === "\t";
+  const cut = (ch: string | undefined): boolean => ch !== undefined && EDGE_CUTS.includes(ch);
+  if (leads.length > 0 && s.length > 1 && cut(s[0]) && blank(s[1])) s = lstrip(s.slice(1));
+  if (trails.length > 0 && s.length > 1 && cut(s.at(-1)) && blank(s.at(-2))) {
     s = rstrip(s.slice(0, -1));
   }
   const lead = leads.join(" ") || null;
