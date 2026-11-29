@@ -58,13 +58,12 @@ export interface DocumentTarget {
 }
 
 // Leaves a link card's name never reads: they draw no words.
-// md2ui: render_actions._NOT_WORDS
+// md2ui: render_card_label._NOT_WORDS
 const NOT_WORDS: readonly string[] = Object.freeze([
   "image",
   "horizontal_rule",
   "content_break",
   "spacer",
-  "bullet_point",
   "drawing_element",
   "code_block",
 ]);
@@ -79,7 +78,6 @@ export const NOT_PROSE: readonly string[] = Object.freeze([
   "horizontal_rule",
   "content_break",
   "spacer",
-  "bullet_point",
   "drawing_element",
 ]);
 

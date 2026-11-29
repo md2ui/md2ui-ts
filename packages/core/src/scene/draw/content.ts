@@ -239,13 +239,6 @@ function drawTextLeaf(d: Draw, box: LayoutBox, nd: SizedNode, p: Pen): void {
   const weight = hint(rp, "content_weight");
   const pins = d.pins.get(nd.node_id);
   const type = nd.type;
-  if (type === "bullet_point") {
-    // A bullet keeps its own emoji face and text colour; only the pins reach it.
-    const opts = { emoji: pinsOnly(theme), marker: null, pins: undefined };
-    const sized = { faces: fonts, size: theme.text.font_size, emoji: fonts.emoji };
-    styledText(d, p, box, "•", sized, theme.text.color, align, opts);
-    return;
-  }
   if (nd.atx_level !== 0 || type.startsWith("heading")) {
     const level = nd.atx_level || headingLevel(type);
     const sized = effectiveTextFonts(type, nd.atx_level, fonts, theme, nd);

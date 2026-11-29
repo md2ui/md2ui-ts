@@ -36,7 +36,6 @@ export type NodeType =
   | "task_done"
   | "drawing_element"
   | "blockquote"
-  | "bullet_point"
   | "table_header"
   | "table_row"
   | "table_cell"

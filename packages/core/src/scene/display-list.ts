@@ -159,7 +159,6 @@ const NOT_TEXT: readonly string[] = Object.freeze([
   "horizontal_rule",
   "content_break",
   "spacer",
-  "bullet_point",
   "link",
   "drawing_element",
 ]);

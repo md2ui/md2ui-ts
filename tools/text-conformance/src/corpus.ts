@@ -16,7 +16,6 @@ const TEXT_TYPES = Object.freeze([
   "key",
   "value",
   "list_item",
-  "bullet_point",
   "heading1",
   "heading2",
   "heading3",
