@@ -977,21 +977,14 @@ export function parseDurationCompound(matched: string, kit: RegexKit): DataPoint
 
 // py: r"(\d+)[-\s]*(\w+)"
 const DURATION = compile(String.raw`(\d+)[-\s]*(\w+)`, i);
-const DURATION_UNITS = ["year", "month", "week", "day", "hour", "minute", "second"] as const;
 
-// md2ui: detector_parsers._parse_duration ("3-year period", "2 weeks")
+// md2ui: detector_parsers._parse_duration ("3-year period", "2 weeks"). The registered
+// pattern puts the unit word right after the digits and one separator, so the word
+// read here is always the unit, never `period` or `long`.
 export function parseDuration(matched: string, kit: RegexKit): DataPointValue {
   const match = kit.re(DURATION).match(matched);
   if (match) {
-    let unit = rstrip(match.text(2).toLowerCase(), "s");
-    if (unit === "period" || unit === "long") {
-      for (const u of DURATION_UNITS) {
-        if (matched.toLowerCase().includes(u)) {
-          unit = u;
-          break;
-        }
-      }
-    }
+    const unit = rstrip(match.text(2).toLowerCase(), "s");
     return { value: pyInt(match.text(1)), unit };
   }
   throw new ValueError("Invalid duration");
