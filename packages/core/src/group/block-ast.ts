@@ -13,15 +13,17 @@ import {
 } from "./block-splits.ts";
 import { buildColumnRows, buildVerticalSprings } from "./column-rows.ts";
 import { GroupNode, type NodeType } from "./node.ts";
-import { compile, type RegexKit } from "./py/re.ts";
-import { lstrip, rstrip, strip } from "./py/str.ts";
+import { compile, type Match, type RegexKit } from "./py/re.ts";
+import { isspace, lstrip, rstrip, strip } from "./py/str.ts";
 
 /** md2ui: `MarkdownGrouper.HEADING_PATTERN`. */
 // py: re.compile(r"^(#{1,6})\s")
 export const HEADING_PATTERN = compile(String.raw`^(#{1,6})\s`);
-// A list item's opening: its marker, and a task box if it has one.
-// py: re.compile(r"^([ \t]*(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)")
-const ITEM_OPENING_RE = compile(String.raw`^([ \t]*(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)`);
+// What follows a list item's marker in its opening: the rest of the pad, and a task box
+// if it has one. The marker itself is `ITEM_MARKER_RE`, the one definition `isItem`
+// reads too, so a bare marker (`-` alone) opens an item.
+// py: re.compile(r"[ \t]*(?:\[[ xX]\][ \t]+)?")
+const ITEM_OPENING_TAIL_RE = compile(String.raw`[ \t]*(?:\[[ xX]\][ \t]+)?`);
 
 const indentOf = (line: string): number => line.length - lstrip(line, " \t").length;
 
@@ -97,13 +99,17 @@ function openNextItem(kit: RegexKit, lines: string[], rule: number, itemIndent: 
   const item = lines[j];
   if (moved.length === 0 || item === undefined || !isItem(kit, item)) return;
   if (indentOf(item) !== itemIndent) return;
-  // A bare marker (`-` alone on its line) has no opening to write the moved lines after:
-  // md2ui asserts it never meets one and raises; here the lines stay where written.
-  const opening = kit.re(ITEM_OPENING_RE).match(item)?.text(1);
-  if (opening === undefined) return;
+  // `isItem` matched this same marker regex, and the tail matches anything, an empty
+  // string included.
+  const marker = kit.re(ITEM_MARKER_RE).match(item) as Match;
+  const tail = kit.re(ITEM_OPENING_TAIL_RE).match(item, marker.end()) as Match;
+  let opening = item.slice(0, tail.end());
+  const own = strip(item.slice(tail.end()));
+  // A bare marker: the moved lines are its text.
+  if (!isspace(opening.at(-1) as string)) opening += " ";
   const pad = " ".repeat(opening.length);
   const body = moved.map((line, k) => (k === 0 ? opening : pad) + strip(line));
-  body.push(pad + strip(item.slice(opening.length)));
+  if (own) body.push(pad + own);
   lines.splice(rule + 1, j - rule, ...body);
 }
 

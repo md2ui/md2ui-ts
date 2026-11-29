@@ -2,7 +2,8 @@
 // `tests/list_item_rules_tests.py`). Where it is written says what it means: indented,
 // with the item going on right after it, a divider inside that item; at column 0 with
 // indented lines after it, a line between two items whose lines open the next item's
-// card; between two items, after the list, or before a blank line, a break as before.
+// card, or, when that item is a bare marker (`-` alone, md2ui 28b1802), its text; between
+// two items, after the list, or before a blank line, a break as before.
 import { expect, it } from "vitest";
 import { groupDocument } from "../src/group/grouper.ts";
 import type { GroupNode } from "../src/group/node.ts";
@@ -80,8 +81,33 @@ it("a rule between items, after a list or before a blank line is a break", () =>
   }
 });
 
-it("a column-0 rule before a bare marker leaves the lines where written", () => {
-  // md2ui raises here (its `_open_next_item` asserts every item has an opening).
-  const md = "- Orchard End\n***\n  4.91 Rating\n-\n";
-  expect(() => groupDocument(md)).not.toThrow();
+const MARKERS = ["-", "*", "+", "1.", "1)"];
+
+it("a bare marker after a rule holds the indented lines as its text", () => {
+  for (const rule of RULES) {
+    for (const marker of MARKERS) {
+      const first = /\d/.test(marker) ? "1. " : `${marker} `;
+      const md = `${first}Orchard\n${rule}\n  4.91 Rating\n  873 Reviews\n${marker}\n`;
+      expect(items(md), md).toEqual([["Orchard"], ["4.91 Rating", "873 Reviews"]]);
+      expect(rulesOutsideItems(md), md).toBe(1);
+    }
+  }
+});
+
+it("the item opening is read for every item line, bare or padded, and only those", () => {
+  const suffixes = ["", " ", "  ", "\t", " Pear", "\tPear", "  [ ] Pear"];
+  for (const marker of MARKERS) {
+    for (const suffix of suffixes) {
+      const md = `- Orchard\n***\n  4.91\n${marker}${suffix}\n`;
+      // The moved line opens the item, its own text after it; no blank text is cut.
+      const own = suffix.includes("Pear") ? ["4.91", "Pear"] : ["4.91"];
+      // Trimmed: an ordered item's `[ ]` leaves a space before its text, in md2ui too.
+      const found = items(md).map((item) => item.map((text) => text.trim()));
+      expect(found, md).toEqual([["Orchard"], own]);
+    }
+    for (const line of [`${marker}x`, `${marker}5`]) {
+      // Not an item: the lines stay where written, and only the first item is a list item.
+      expect(items(`- Orchard\n***\n  4.91\n${line}\n`), line).toEqual([["Orchard"]]);
+    }
+  }
 });
