@@ -30,7 +30,6 @@ function escapeEnd(source: string, i: number): number {
     return source.indexOf(next === "k" ? ">" : "}", i) + 1;
   }
   if (next === "u") return i + 6;
-  if (next === "x") return i + 4;
   return i + ((source.codePointAt(i + 1) ?? 0) > 0xffff ? 3 : 2);
 }
 
@@ -77,15 +76,8 @@ function firstsOf(source: string, at: number): [Firsts | null, number] {
       } else if (c === "\\") {
         end = escapeEnd(source, i);
         const next = source[i + 1] as string;
-        term = /[1-9k]/.test(next)
-          ? null
-          : next === "b" || next === "B"
-            ? { pieces: [], nullable: true }
-            : { pieces: [source.slice(i, end)], nullable: false };
-      } else if (c === "$") {
-        end = i + 1;
-        term = { pieces: [], nullable: true };
-      } else if (c === "^" || c === "." || c === "*" || c === "+" || c === "?" || c === "{") {
+        term = /[1-9k]/.test(next) ? null : { pieces: [source.slice(i, end)], nullable: false };
+      } else if ("^$.*+?{".includes(c)) {
         // An anchor, any character, or a quantifier with nothing before it.
         end = i + 1;
         term = null;

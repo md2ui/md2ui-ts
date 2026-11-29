@@ -89,14 +89,12 @@ function translate(pattern: string, flags: Flags = {}): string {
       i += width;
     } else if (c === "{") {
       const quantifier = /^\{(\d*)(?:(,)(\d*))?\}/.exec(pattern.slice(i));
-      if (quantifier !== null && (quantifier[1] !== "" || quantifier[2] !== undefined)) {
-        const [whole, low, comma, high] = quantifier;
-        out += comma === undefined ? `{${low}}` : `{${low === "" ? "0" : low},${high}}`;
-        i += whole.length;
-      } else {
-        out += "\\{";
-        i += 1;
+      if (quantifier === null || (quantifier[1] === "" && quantifier[2] === undefined)) {
+        throw new Error(`python re: unsupported literal { in ${pattern}`);
       }
+      const [whole, low, comma, high] = quantifier;
+      out += comma === undefined ? `{${low}}` : `{${low === "" ? "0" : low},${high}}`;
+      i += whole.length;
     } else if (c === "}" || c === "]") {
       out += `\\${c}`;
       i += 1;
@@ -117,8 +115,7 @@ function group(pattern: string, i: number): [string, number] {
   const backReference = /^\(\?P=(\w+)\)/.exec(rest);
   if (backReference !== null) return [`\\k<${backReference[1]}>`, backReference[0].length];
   if (rest.startsWith("(?#")) {
-    const close = pattern.indexOf(")", i);
-    return ["", close - i + 1];
+    throw new Error(`python re: unsupported comment (?#...) in ${pattern}`);
   }
   if (/^\(\?[aiLmsux]/.test(rest) || rest.startsWith("(?>") || rest.startsWith("(?(")) {
     throw new Error(`python re: unsupported group ${rest.slice(0, 4)} in ${pattern}`);
@@ -145,10 +142,7 @@ function escapeAt(pattern: string, i: number, inClass: boolean): [string, number
       return [inClass ? `\0S` : `[^${PY_SPACE_CLASS}]`, 2];
     case "b":
       // Outside a class `\b` is a word boundary, which `translate` writes itself.
-      if (inClass) return ["\\x08", 2];
-      throw new Error(`python re: \\b outside a class reached escapeAt in ${pattern}`);
-    case "B":
-      return [`(?:(?<=[${WORD}])(?=[${WORD}])|(?<![${WORD}])(?![${WORD}]))`, 2];
+      throw new Error(`python re: unsupported \\b inside a class in ${pattern}`);
     case "A":
       return ["^", 2];
     case "Z":
@@ -160,7 +154,8 @@ function escapeAt(pattern: string, i: number, inClass: boolean): [string, number
     case "u":
       return [pattern.slice(i, i + 6), 6];
     case "x":
-      return [pattern.slice(i, i + 4), 4];
+      // As `\u00NN`, the one spelling of a code unit `first-lookahead` reads.
+      return [`\\u00${pattern.slice(i + 2, i + 4)}`, 4];
     case "n":
     case "t":
     case "r":
@@ -181,7 +176,7 @@ function escapeAt(pattern: string, i: number, inClass: boolean): [string, number
 }
 
 /**
- * A `[...]` class at `i`: a leading `]` is literal in Python, and escapes translate.
+ * A `[...]` class at `i`: escapes translate. A leading `]`, literal in Python, is not supported.
  * `\S` and `\W` cannot be written inside a `u` class, so a class holding one becomes
  * an alternation: `[a\S]` is `(?:[a]|[^space])`, `[^a\S]` is `(?!(?:[a]|[^space]))[^]`.
  */
@@ -194,10 +189,7 @@ function charClass(pattern: string, i: number): [string, number] {
     negated = true;
     j += 1;
   }
-  if (pattern[j] === "]") {
-    body += "\\]";
-    j += 1;
-  }
+  if (pattern[j] === "]") throw new Error(`python re: unsupported ] opening a class in ${pattern}`);
   while (j < pattern.length && pattern[j] !== "]") {
     const c = pattern[j] as string;
     if (c === "\\") {
@@ -278,8 +270,8 @@ function wordEdges(
         word = WORD_CLASS.test(pattern.slice(i + 1, i + width - 1));
         i += width;
       } else if (c === "(") {
-        // A group's head; a back reference or a comment is the whole group.
-        const head = /^\((?:\?P<\w+>|\?:|\?<?[=!]|\?-[a-zA-Z]+:|\?P=\w+\)|\?#[^)]*\))?/.exec(
+        // A group's head; a back reference is the whole group.
+        const head = /^\((?:\?P<\w+>|\?:|\?<?[=!]|\?-[a-zA-Z]+:|\?P=\w+\))?/.exec(
           pattern.slice(i),
         ) as RegExpExecArray;
         i += head[0].length;
@@ -291,8 +283,7 @@ function wordEdges(
         }
       } else {
         word = /[A-Za-z0-9_]/.test(c);
-        // A `{` with nothing to repeat is read as a quantifier below, as `translate` does.
-        if (c !== "{") i += 1;
+        i += 1;
       }
       if (word) edges = { first: true, last: true };
       const quantifier = QUANTIFIER.exec(pattern.slice(i, i + 16));
@@ -308,8 +299,6 @@ function wordEdges(
         // A quantified `\b` is written whole.
         if (boundary >= 0) boundaries.set(boundary, BOUNDARY.neither);
         boundary = -1;
-      } else if (c === "{") {
-        i += 1;
       }
       terms.push({ boundary, ...edges });
     }
@@ -555,34 +544,34 @@ export class CompiledPattern {
     yield* found;
   }
 
-  /** `pattern.findall(s)`: the whole match, the one group, or a tuple of groups. */
+  /** `pattern.findall(s)`: the whole match, or a tuple of groups; not of a pattern with one group. */
   findall(s: string): (string | string[])[] {
     const out: (string | string[])[] = [];
     for (const m of this.finditer(s)) {
       const groups = m.groups().map((g) => g ?? "");
-      if (groups.length === 0) out.push(m.text());
-      else if (groups.length === 1) out.push(groups[0] as string);
-      else out.push(groups);
+      if (groups.length === 1) {
+        throw new Error(`python re: unsupported findall with one group (${this.source})`);
+      }
+      out.push(groups.length === 0 ? m.text() : groups);
     }
     return out;
   }
 
   /**
-   * `pattern.sub(repl, s, count)`. A string `repl` is a Python template (`\1`,
-   * `\g<name>`, `\n`); a function receives each match.
+   * `pattern.sub(repl, s)`. A string `repl` is a Python template (`\1`); a function
+   * receives each match.
    */
-  sub(repl: string | ((m: Match) => string), s: string, count = 0): string {
-    return this.subn(repl, s, count)[0];
+  sub(repl: string | ((m: Match) => string), s: string): string {
+    return this.subn(repl, s)[0];
   }
 
-  /** `pattern.subn(repl, s, count)`. */
-  subn(repl: string | ((m: Match) => string), s: string, count = 0): [string, number] {
+  /** `pattern.subn(repl, s)`. */
+  subn(repl: string | ((m: Match) => string), s: string): [string, number] {
     const expand = typeof repl === "string" ? template(repl) : repl;
     let out = "";
     let last = 0;
     let done = 0;
     for (const m of this.finditer(s)) {
-      if (count > 0 && done >= count) break;
       out += s.slice(last, m.start()) + expand(m);
       last = m.end();
       done += 1;
@@ -616,44 +605,26 @@ export function reEscape(s: string): string {
   return s.replace(/[()[\]{}?*+\-|^$\\.&~# \t\n\r\v\f]/g, (c) => `\\${c}`);
 }
 
-/** A Python replacement template as a function of the match. */
+/**
+ * A Python replacement template as a function of the match: plain text, or numbered
+ * group references alone (`\1\2`). Text beside a reference, `\g<name>` and escapes
+ * such as `\n` are not supported.
+ */
 function template(repl: string): (m: Match) => string {
   if (!repl.includes("\\")) return () => repl;
-  const parts: (string | number)[] = [];
-  let literal = "";
-  for (let i = 0; i < repl.length; i += 1) {
-    const c = repl[i] as string;
-    if (c !== "\\") {
-      literal += c;
-      continue;
+  const groups: number[] = [];
+  for (let i = 0; i < repl.length; ) {
+    const reference = /^\\([1-9]\d?)/.exec(repl.slice(i));
+    if (reference === null) {
+      const piece = repl.startsWith("\\g<", i)
+        ? "\\g<name>"
+        : repl[i] === "\\"
+          ? `escape ${repl.slice(i, i + 2)}`
+          : "text beside a group reference";
+      throw new Error(`python re: unsupported ${piece} in the template ${repl}`);
     }
-    const rest = repl.slice(i + 1);
-    const named = /^g<(\w+)>/.exec(rest);
-    const numbered = /^(\d{1,2})/.exec(rest);
-    const simple: Record<string, string> = { n: "\n", t: "\t", r: "\r", "\\": "\\" };
-    if (named !== null) {
-      parts.push(literal);
-      literal = "";
-      const name = named[1] as string;
-      parts.push(/^\d+$/.test(name) ? Number(name) : `\0${name}`);
-      i += named[0].length;
-    } else if (numbered !== null) {
-      parts.push(literal, Number(numbered[1]));
-      literal = "";
-      i += (numbered[1] as string).length;
-    } else if (rest[0] !== undefined && rest[0] in simple) {
-      literal += simple[rest[0]];
-      i += 1;
-    } else {
-      literal += c;
-    }
+    groups.push(Number(reference[1]));
+    i += reference[0].length;
   }
-  parts.push(literal);
-  return (m) =>
-    parts
-      .map((part) => {
-        if (typeof part === "number") return m.group(part) ?? "";
-        return part.startsWith("\0") ? (m.group(part.slice(1)) ?? "") : part;
-      })
-      .join("");
+  return (m) => groups.map((g) => m.group(g) ?? "").join("");
 }
