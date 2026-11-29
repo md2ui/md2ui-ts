@@ -9,6 +9,7 @@ test(
   async () => {
     const mod: Record<string, unknown> = await import("../src/index.ts");
     expect(Object.keys(mod).sort()).toEqual([
+      "MosaicMemory",
       "RegexKit",
       "WIDE_BREAKPOINT",
       "actionTargets",

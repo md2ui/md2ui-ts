@@ -58,7 +58,7 @@ function remoteSession(host: Remote<PipelineHost>, id: number): PipelineSession 
     setFaces: (faces) => host.setFaces(id, faces),
     prepare: (markdown, width) => host.prepare(id, markdown, width),
     highlighted: () => host.highlighted(id),
-    render: (width) => host.render(id, width),
+    render: (width, dragging) => host.render(id, width, dragging),
     withStates: (states) => host.withStates(id, states),
     dispose: () => void host.close(id),
   };

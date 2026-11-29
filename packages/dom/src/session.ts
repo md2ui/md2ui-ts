@@ -102,8 +102,12 @@ export interface PipelineSession {
   prepare(markdown: string, width: number): Promise<PreparedScene | null>;
   /** Resolves when the grammars the last prepared document lacked have loaded. */
   highlighted(): Promise<void>;
-  /** The document at `width`; null while its effective width stands, or with none. */
-  render(width: number): Promise<ShownScene | null>;
+  /**
+   * The document at `width`; null while its effective width stands, or with none.
+   * `dragging`: the view's width is still changing, so a bento mosaic may keep its last
+   * shape (`PreparedDocument.render`); once it rests, the view asks again without it.
+   */
+  render(width: number, dragging: boolean): Promise<ShownScene | null>;
   /** The last scene as `states` show it (ADR-003); null with no scene. */
   withStates(states: ReadonlyMap<number, HostState>): Promise<DisplayList | null>;
   /** Releases the session's highlighters; it is not used again. */
@@ -275,8 +279,8 @@ export function createSession({
       await grammars;
     },
 
-    async render(width) {
-      const painted = doc?.render(width) ?? null;
+    async render(width, dragging) {
+      const painted = doc?.render(width, dragging) ?? null;
       if (painted === null || painted === scene || docText === null) return null;
       scene = painted;
       return shown(painted, docText);

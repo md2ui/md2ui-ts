@@ -12,6 +12,7 @@ import type { RegexKit } from "../group/py/re.ts";
 import type { FitPoll } from "./fit-votes.ts";
 import type { LayoutInput } from "./input.ts";
 import type { KvRole, LayoutMeasurer } from "./measurer.ts";
+import type { MosaicKeeping } from "./mosaics.ts";
 import type { LayoutNode } from "./node.ts";
 import type { MinWidthScope } from "./node-units.ts";
 import type { UrlProps } from "./url-hints.ts";
@@ -64,6 +65,8 @@ export interface Run {
   readonly bentoLevel: number | null;
   /** md2ui `_pack_unique`: the theme's `Stack sections`. */
   readonly packUnique: boolean;
+  /** md2ui `_kept_mosaics` and `_keep_mosaic`: the caller's mosaic memory, `null` for none. */
+  readonly mosaics: MosaicKeeping | null;
   /** md2ui `_top_heading_level`: the document's shallowest heading section level. */
   readonly topHeadingLevel: number | null;
   /** md2ui `_marker_suppressed`: an ancestor being built already owns a gutter marker. */

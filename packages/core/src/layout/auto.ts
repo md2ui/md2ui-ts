@@ -48,8 +48,15 @@ export interface AutoLayout {
    * md2ui `layout_auto.choose`: what `build` makes at `width` (an effective width) for
    * the arrangement `Layout: Auto` shows there. On a band's first layout it builds both
    * and keeps the winner; after that, one build. Any other `Layout:` builds once.
+   *
+   * `deciding` is true for the two builds that decide a band: the choice is kept for
+   * the document's life, so they must be full searches, never a mosaic a drag kept
+   * (md2ui `gen.forget_mosaics()`).
    */
-  choose<S extends { readonly scene: PlacedArea }>(width: number, build: (tiles: boolean) => S): S;
+  choose<S extends { readonly scene: PlacedArea }>(
+    width: number,
+    build: (tiles: boolean, deciding: boolean) => S,
+  ): S;
 }
 
 function walk(root: GroupNode): GroupNode[] {
@@ -85,7 +92,7 @@ export function autoLayout(
   theme: ResolvedTheme,
   measurer: LayoutMeasurer,
 ): AutoLayout {
-  if (theme.root.layout !== "auto") return { choose: (_width, build) => build(false) };
+  if (theme.root.layout !== "auto") return { choose: (_width, build) => build(false, false) };
   const nodes = walk(input.root);
   // A document with nothing to tile stacks in every band: its bento layout IS the
   // stacked one (md2ui builds it once and finds no run).
@@ -100,9 +107,9 @@ export function autoLayout(
     choose(width, build) {
       const here = widthBand(width);
       const decided = tiles.get(here);
-      if (decided !== undefined) return build(decided);
-      const tiled = build(true);
-      const stacked = build(false);
+      if (decided !== undefined) return build(decided, false);
+      const tiled = build(true, true);
+      const stacked = build(false, true);
       const wins =
         emptyArea(tiled.scene, input, index, measurer) <=
         MARGIN * emptyArea(stacked.scene, input, index, measurer);

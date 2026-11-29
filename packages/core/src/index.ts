@@ -14,6 +14,7 @@ export { bakeLayout } from "./layout/bakes.ts";
 export { generate } from "./layout/generate.ts";
 export { type LayoutInput, layoutInput } from "./layout/input.ts";
 export type { KvRole, LayoutMeasurer, LeafInputs } from "./layout/measurer.ts";
+export { MosaicMemory } from "./layout/mosaics.ts";
 export type { LayoutNode } from "./layout/node.ts";
 export { WIDE_BREAKPOINT } from "./layout/url-hints.ts";
 export { effectiveWidth } from "./layout/width.ts";

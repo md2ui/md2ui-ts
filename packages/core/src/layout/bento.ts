@@ -6,6 +6,7 @@
 import type { GroupNode } from "../group/node.ts";
 import { pyRound, pySum } from "../group/py/math.ts";
 import { buildGrouped } from "./grouped.ts";
+import { type MosaicShape, mosaicCells, mosaicShape } from "./mosaics.ts";
 import { type LayoutNode, layoutNode } from "./node.ts";
 import { cellGap, minWidth } from "./node-units.ts";
 import type { Run } from "./run.ts";
@@ -95,6 +96,19 @@ function buildBento(
   if (unit <= 0) return null;
 
   const spanW = (s: number): number => s * unit + (s - 1) * gX;
+
+  // While a drag is under way, the mosaic the last search chose for this run at the
+  // same d, rebuilt at today's widths (md2ui F6); none, or one squeezed, searches.
+  const { mosaics } = run;
+  if (mosaics?.keep) {
+    const kept = mosaics.memory.recall(cells, d);
+    const rebuilt = kept && rebuildMosaic(run, kept, cells, spanW, d, ownerLevel);
+    if (rebuilt) {
+      mosaics.memory.markKept();
+      return rebuilt;
+    }
+  }
+
   const sw = [0];
   for (let k = 1; k <= d; k++) sw.push(spanW(k));
 
@@ -106,6 +120,8 @@ function buildBento(
 
   // Each cell built and measured once per span: md2ui's `cell_cache`.
   const cellCache = new Map<string, readonly [LayoutNode, number]>();
+  // Each built cell's index and span, which name it in the mosaic's shape.
+  const cellOf = new Map<LayoutNode, readonly [number, number]>();
   const cellAt = (i: number, s: number): readonly [LayoutNode, number] => {
     const key = `${i},${s}`;
     let hit = cellCache.get(key);
@@ -114,6 +130,7 @@ function buildBento(
       const h = run.measurer.layoutHeight(sub, spanW(s));
       hit = [sub, Math.max(h, 1)];
       cellCache.set(key, hit);
+      cellOf.set(sub, [i, s]);
     }
     return hit;
   };
@@ -282,7 +299,51 @@ function buildBento(
   }
   if (best === null) return null;
   const parts = best[0];
+  // Every search leaves its answer for a drag to keep: the shape alone.
+  mosaics?.memory.record(cells, d, {
+    kind: "col",
+    parts: parts.map((p) => mosaicShape(p, cellOf)),
+  });
   return parts.length === 1 ? (parts[0] as LayoutNode) : bentoCol(parts);
+}
+
+/**
+ * md2ui `_rebuild_mosaic`: a kept mosaic `shape` built at today's span widths with no
+ * search, each cell once at its kept span. `null` when a kept span is now narrower than
+ * its cell's minimum (the search's own `s_min`; a full-width span always holds), so the
+ * caller searches again rather than squeeze a cell below it.
+ */
+function rebuildMosaic(
+  run: Run,
+  shape: MosaicShape,
+  cells: readonly GroupNode[],
+  spanW: (s: number) => number,
+  d: number,
+  ownerLevel: number,
+): LayoutNode | null {
+  const squeezed = mosaicCells(shape).some(
+    ({ index, span }) =>
+      span < d && spanW(span) < minWidth(cells[index] as GroupNode, run.minWidths),
+  );
+  if (squeezed) return null;
+  const build = (sh: MosaicShape): LayoutNode => {
+    switch (sh.kind) {
+      case "cell":
+        return run.renderChild(run, cells[sh.index] as GroupNode, spanW(sh.span), ownerLevel);
+      case "row":
+        return layoutNode(
+          "row",
+          sh.bands.map(([span]) => span),
+          sh.bands.map(([, band]) => build(band)),
+          { bento: true },
+        );
+      case "col": {
+        const parts = sh.parts.map(build);
+        return parts.length === 1 ? (parts[0] as LayoutNode) : bentoCol(parts);
+      }
+    }
+  };
+  return build(shape);
 }
 
 /**

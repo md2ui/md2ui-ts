@@ -17,6 +17,11 @@
 // writes for wide pages, so a root `Padding narrow` never moves its own breakpoint. Each
 // band is sized apart, with its own floor, cap and `Layout: Auto` choices; the narrow one
 // is built at the first narrow page. A theme with no twin has one band.
+//
+// Drag: while the window is dragged (`render(width, true)`), a bento run whose division
+// count holds keeps the mosaic its band's last search chose and builds only its cells
+// (md2ui `build_scene(dragging=True)`). A scene built so is never final: the next
+// `render` that is not dragging builds its width again, with the full search.
 import type { GroupingNode, ResolvedTheme, TargetTable, TextMeasurer } from "@md2ui/contracts";
 import {
   autoLayout,
@@ -30,6 +35,7 @@ import {
   type LayoutInput,
   type LoadedHighlighter,
   layoutInput,
+  MosaicMemory,
   narrowTheme,
   type PaintedScene,
   paintScene,
@@ -85,17 +91,21 @@ export interface Faces {
 export interface PreparedDocument {
   /**
    * The scene for a view `width` CSS px wide, root padding included. The same object
-   * comes back while the effective width does not move.
+   * comes back while the effective width does not move, unless it kept a mosaic for a
+   * drag and this render is not `dragging`: the drag has settled, so it searches.
    */
-  render(width: number): PaintedScene;
+  render(width: number, dragging?: boolean): PaintedScene;
 }
 
 /** A document sized under one theme: the theme of a width band. */
 interface Band {
   /** The effective layout width for a view `width` CSS px wide, inside this theme's root padding. */
   at(width: number): number;
-  /** The scene laid out at effective width `at`. */
-  scene(at: number): PaintedScene;
+  /**
+   * The scene laid out at effective width `at`; while `dragging`, from the mosaics this
+   * band's last searches chose where they hold. `kept` says whether one was.
+   */
+  scene(at: number, dragging: boolean): { readonly scene: PaintedScene; readonly kept: boolean };
 }
 
 /** `grouping` sized under `theme`; once per document, theme and measurer. */
@@ -117,15 +127,18 @@ function sizeBand(
   const { left, right } = theme.root.padding;
   // `Layout: Auto`'s choice, once per width band for this document's life.
   const auto = autoLayout(input, theme, measurer);
+  // The bento mosaics a drag keeps, for this document under this theme.
+  const memory = new MosaicMemory();
   return {
     at: (width) => Math.min(cap, Math.max(floor, width - left - right)),
-    scene(at) {
-      const placed = auto.choose(at, (tiles) => {
-        const layout = generate(input, at, theme, measurer, tiles);
+    scene(at, dragging) {
+      const { scene, kept } = auto.choose(at, (tiles, deciding) => {
+        const keep = dragging && !deciding;
+        const layout = generate(input, at, theme, measurer, tiles, { memory, keep });
         bakeLayout(layout, theme);
-        return { scene: placeScene(sizer, layout, grouping, at) };
-      }).scene;
-      return paintScene(sizer, placed, grouping, highlight);
+        return { scene: placeScene(sizer, layout, grouping, at), kept: memory.kept };
+      });
+      return { scene: paintScene(sizer, scene, grouping, highlight), kept };
     },
   };
 }
@@ -147,15 +160,19 @@ export function prepareDocument(grouped: GroupedDocument, faces: Faces): Prepare
     }
     return narrow;
   };
-  let last: { readonly band: Band; readonly at: number; readonly scene: PaintedScene } | null =
-    null;
+  let last: {
+    readonly band: Band;
+    readonly at: number;
+    readonly scene: PaintedScene;
+    readonly kept: boolean;
+  } | null = null;
   return {
-    render(width) {
+    render(width, dragging = false) {
       const band = bandFor(width);
       const at = band.at(width);
-      if (last?.band === band && last.at === at) return last.scene;
-      const scene = band.scene(at);
-      last = { band, at, scene };
+      if (last?.band === band && last.at === at && (dragging || !last.kept)) return last.scene;
+      const { scene, kept } = band.scene(at, dragging);
+      last = { band, at, scene, kept };
       return scene;
     },
   };

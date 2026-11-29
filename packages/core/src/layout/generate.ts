@@ -2,7 +2,9 @@
 // per-call state it resets (here: the run context, `run.ts`). md2ui's `bento_override`
 // and `pack_unique_override` (the window's toggles) are not ported; `bento_auto`, the `Layout: Auto` choice, is the `tiles` argument; and
 // `_block_w_cache` lives for one call rather than across them: a layout depends only on
-// its input, its theme, its width and that choice.
+// its input, its theme, its width and that choice. The one exception is a window drag,
+// whose bento runs may keep the mosaics a caller-owned `MosaicMemory` holds (md2ui
+// `_kept_mosaics`); a call that does not keep is the search's, whatever the memory holds.
 import type { ResolvedTheme } from "@md2ui/contracts";
 import type { GroupNode } from "../group/node.ts";
 import { RegexKit } from "../group/py/re.ts";
@@ -10,6 +12,7 @@ import { decideGroup, renderChild } from "./decide.ts";
 import { buildKindMaps } from "./grid-fit.ts";
 import { type LayoutInput, leafInputs } from "./input.ts";
 import type { KvRole, LayoutMeasurer } from "./measurer.ts";
+import type { MosaicKeeping } from "./mosaics.ts";
 import { type LayoutNode, layoutNode } from "./node.ts";
 import { autoBentoLevel, kvRoleMap } from "./node-units.ts";
 import type { Run } from "./run.ts";
@@ -38,6 +41,11 @@ export function tiledLevel(root: GroupNode, theme: ResolvedTheme): number | null
  * md2ui `LayoutGenerator.generate`: the layout of `input` at `width` (generate at
  * `effectiveWidth`). A `layout` root whose ratios are `[width, 0]`. Under `Layout: Auto`,
  * `tiles` is the choice for the width's band (`AutoLayout`); any other `Layout:` ignores it.
+ *
+ * `mosaics` is md2ui's `keep_mosaic` and the memory behind it: every bento search
+ * leaves its mosaic in `mosaics.memory`, and with `mosaics.keep` (a window drag) a run
+ * whose division count holds rebuilds its last one instead of searching
+ * (`MosaicMemory.kept` then says so). Without it, every run searches and nothing is left.
  */
 export function generate(
   input: LayoutInput,
@@ -45,6 +53,7 @@ export function generate(
   theme: ResolvedTheme,
   measurer: LayoutMeasurer,
   tiles = false,
+  mosaics: MosaicKeeping | null = null,
 ): LayoutNode {
   const { root } = input;
   const kit = new RegexKit();
@@ -58,6 +67,9 @@ export function generate(
   };
   const kvRoles = kvRoleMap(root, theme);
   const minWidths = { theme, leafMin, cache: new Map<GroupNode, number>(), kvRoles };
+  const level = bentoLevel(root, theme, tiles);
+  const packUnique = theme.root.pack_unique;
+  mosaics?.memory.open(level, packUnique);
   const run: Run = {
     input,
     theme,
@@ -76,8 +88,9 @@ export function generate(
       ...Object.values(theme.fixed_sections),
       theme.elements,
     ].some((st) => st?.emoji_aside),
-    bentoLevel: bentoLevel(root, theme, tiles),
-    packUnique: theme.root.pack_unique,
+    bentoLevel: level,
+    packUnique,
+    mosaics,
     topHeadingLevel: root.top_heading_level,
     markerSuppressed: false,
     spacerScope: [0, null, false],

@@ -79,3 +79,40 @@ test("a loaded highlighter colours the code block", async () => {
     highlight.dispose();
   }
 });
+
+// md2ui `build_scene(dragging=True)` (plan F6).
+test("a drag keeps the bento mosaic; the settle searches; a searched scene stays", () => {
+  const bodies = [
+    "short",
+    "a somewhat longer body that wraps over a few lines in a narrow cell",
+    "mid length body text here",
+    "x",
+    "another body of text, which is long enough to take three or four lines when narrow, and more",
+  ];
+  const markdown = Array.from(
+    { length: 8 },
+    (_, i) => `## Cell ${i}\n\n${bodies[(i * 3) % 5]} ${"word ".repeat(i * 5)}`,
+  ).join("\n\n");
+  const bento = parseTheme("## Styling & Spacing\n### Root\nLayout: Bento\n");
+  const bentoFaces = { ...faces, theme: bento };
+  const { left, right } = bento.root.padding;
+  // Effective widths 1250 and 1240 are both five divisions, and the search tiles them
+  // differently.
+  const [w1, w2] = [1250 + left + right, 1240 + left + right];
+  const fresh = (width: number) =>
+    prepareDocument(groupDocument(markdown, new RegexKit()), bentoFaces).render(width);
+  const json = (scene: { readonly list: DisplayList }): unknown =>
+    JSON.parse(JSON.stringify(scene.list));
+  expect(json(fresh(w2))).not.toEqual(json(fresh(w1)));
+
+  const doc = prepareDocument(groupDocument(markdown, new RegexKit()), bentoFaces);
+  doc.render(w1);
+  const dragged = doc.render(w2, true);
+  expect(dragged.list.width).toBe(1240);
+  expect(json(dragged)).not.toEqual(json(fresh(w2)));
+  expect(doc.render(w2, true)).toBe(dragged);
+  const settled = doc.render(w2);
+  expect(settled).not.toBe(dragged);
+  expect(json(settled)).toEqual(json(fresh(w2)));
+  expect(doc.render(w2)).toBe(settled);
+});

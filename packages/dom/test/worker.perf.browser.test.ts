@@ -234,11 +234,15 @@ for (const mode of MODES) {
       `${mode}: resizing ${name} continuously`,
       async () => {
         const doc = await corpusDocument(fixtures, name);
-        // A drag from 1280 to 767 px, a CSS px a frame, as the view's ResizeObserver sees it.
+        // A drag from 1280 to 767 px, a CSS px a frame, as the view's ResizeObserver sees it:
+        // each width a drag step (a bento mosaic keeps its shape while it can), then the
+        // last width laid out in full once the drag rests.
         const widths = Array.from({ length: 1280 - 767 + 1 }, (_, i) => 1280 - i);
         const figures = await bestOf(mode, doc, RUNS.sequence, async (session) => {
           await session.prepare(doc.markdown, VIEW.width);
-          return widths.map((width) => async () => (await session.render(width))?.list ?? null);
+          const step = (width: number, dragging: boolean) => async () =>
+            (await session.render(width, dragging))?.list ?? null;
+          return [...widths.map((width) => step(width, true)), step(767, false)];
         });
         const gap = report(mode, `resize 1280 to 767, ${name}`, figures);
         if (mode === "worker") expect(gap).toBeLessThan(FRAME_MS);

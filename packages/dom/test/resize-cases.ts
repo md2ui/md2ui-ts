@@ -3,12 +3,40 @@
 // screen) is painted again once the width has rested for 100 ms, or at once when the user
 // scrolls meanwhile. On the main thread the layout is back in the frame the
 // width changed in (resize.browser.test.ts); from a Worker, at its answer, a frame or two
-// later (resize-worker.browser.test.ts).
+// later (resize-worker.browser.test.ts). While the width keeps changing (a drag), a bento
+// mosaic keeps its shape; once it rests, the last width is laid out in full.
 import { afterEach, expect, test, vi } from "vitest";
 import { defineMd2uiView, type Md2uiViewElement, type Md2uiViewOptions } from "../src/index.ts";
 import { MARKDOWN, THEME } from "./document.ts";
 
 const HEIGHT = 300;
+
+const WORDS = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu".split(" ");
+/**
+ * Eight sections, tiled in five divisions from 1,204 to 1,400 px: the search chooses one
+ * mosaic from 1,300 down, and another at 1,350 (in every engine).
+ */
+const BENTO = [5, 90, 5, 20, 40, 15, 60, 2]
+  .map((n, i) => {
+    const words = Array.from({ length: n }, (_, k) => WORDS[(k * 7 + i) % WORDS.length]);
+    return `## Card ${i + 1}\n\n${words.join(" ")}.`;
+  })
+  .join("\n\n");
+const BENTO_THEME = `## Text Styles
+Text
+- Font Name: sans-serif
+- Font size: 15
+Heading2
+- Font Name: sans-serif
+- Font size: 20
+
+## Styling & Spacing
+### Root
+Padding: 16
+Spacing: 12
+Layout: Bento
+Max width: 4000
+`;
 
 export const frame = (): Promise<number> => new Promise(requestAnimationFrame);
 
@@ -81,6 +109,48 @@ export function resizeCases(
       timeout: 2_000,
     });
     expect(held(view).width).toBe(view.clientWidth);
+  });
+
+  test("a drag keeps a bento mosaic's shape; once the width rests it is laid out in full", async () => {
+    defineMd2uiView(options);
+    const view = document.createElement("md2ui-view");
+    view.themeText = BENTO_THEME;
+    view.markdown = BENTO;
+    document.body.append(view);
+    mounted.push(view);
+    // The layout width, whatever the scrollbar's gutter takes.
+    const widen = (width: number): void => {
+      view.style.cssText = `display: block; height: ${HEIGHT}px; width: ${width}px`;
+      view.style.width = `${2 * width - view.clientWidth}px`;
+    };
+    /** Each card's column, by its heading's rank among the headings' lefts: the mosaic's shape. */
+    const mosaic = (): string => {
+      const heads = [...(view.shadowRoot?.querySelectorAll<HTMLElement>(".layer > h2") ?? [])];
+      const lefts = heads.map((h) => Number.parseFloat(h.style.left));
+      const columns = [...new Set(lefts)].sort((a, b) => a - b);
+      return lefts.map((x) => columns.indexOf(x)).join(" ");
+    };
+    widen(1300);
+    await vi.waitFor(() => expect(laidOutAtWidth(view) && mosaic().split(" ").length).toBe(8), {
+      timeout: 10_000,
+    });
+    const wide = mosaic();
+    // A drag: a width a frame, never resting. Its first step is laid out in full; the next
+    // ones are on widths whose own mosaic differs. The observer sees a width in the frame
+    // after the one it is set in.
+    widen(1298);
+    await frame();
+    await frame();
+    let kept = false;
+    for (let i = 0; i < 60 && !kept; i++) {
+      widen(1350 + 2 * (i % 2));
+      await frame();
+      kept = view.clientWidth > 1340 && laidOutAtWidth(view) && mosaic() === wide;
+    }
+    expect(kept).toBe(true);
+    await vi.waitFor(() => expect(laidOutAtWidth(view) && mosaic() !== wide).toBe(true), {
+      timeout: 2_000,
+    });
   });
 
   test("a scroll while the width changes paints the room at once", async () => {

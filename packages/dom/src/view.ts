@@ -41,6 +41,10 @@
 // place (sticky) while the view scrolls. A view the page scrolls is no scroll container,
 // so the browser holds that canvas in place for the page's scroll as well.
 //
+// Resizing: while the width keeps changing (a drag), a bento mosaic keeps the shape its
+// last search chose (md2ui's window does the same), and the drag's last width is laid
+// out in full once it rests, so a settled page is always the full layout.
+//
 // A followed `#anchor` scrolls its heading to the top with the browser's smooth scroll,
 // instant under reduced motion, and moves focus to the heading, as an in-page link does.
 //
@@ -628,7 +632,7 @@ export function createView(
     renderBusy = true;
     renderAgain = false;
     const job = ++renderJob;
-    const scene = await (await opened).render(layoutWidth());
+    const scene = await (await opened).render(layoutWidth(), dragging);
     renderBusy = false;
     if (destroyed) return;
     if (job === renderJob) {
@@ -1023,6 +1027,13 @@ export function createView(
    * a drag's frames up to twice as long on long documents).
    */
   let resizing = false;
+  /**
+   * The width changed again before the last change rested: a drag. Its layouts may keep a
+   * bento mosaic's last shape (`render`'s `dragging`); the first change of a resize, and
+   * the layout once it rests, are full layouts, so a kept shape never outlives the drag and
+   * a single change never shows one.
+   */
+  let dragging = false;
   let resizeQuiet = 0;
   /**
    * The `#anchor` a smooth scroll is on its way to, and its heading's top (scroll
@@ -1241,16 +1252,24 @@ export function createView(
 
   /** The width changed: the room around the visible part waits until it rests. */
   const resized = (): void => {
+    dragging = resizing;
     resizing = true;
     clearTimeout(resizeQuiet);
     resizeQuiet = window.setTimeout(resizeOver, RESIZE_QUIET_MS);
   };
 
-  /** The resize is over, or the user scrolled during it: the next frame paints the room. */
+  /**
+   * The resize is over, or the user scrolled during it: the next frame paints the room,
+   * and a drag's last width is laid out in full.
+   */
   const resizeOver = (): void => {
     clearTimeout(resizeQuiet);
     if (!resizing) return;
     resizing = false;
+    if (dragging) {
+      dragging = false;
+      void layout();
+    }
     requestImages();
     updateLayer();
     scheduleScroll();

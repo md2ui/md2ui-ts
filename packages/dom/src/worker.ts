@@ -122,7 +122,7 @@ export function exposePipeline(): void {
       return prepared;
     },
     highlighted: (id) => session(id).highlighted(),
-    render: (id, width) => session(id).render(width),
+    render: (id, width, dragging) => session(id).render(width, dragging),
     withStates: (id, states) => session(id).withStates(states),
     close(id) {
       sessions.get(id)?.dispose();
