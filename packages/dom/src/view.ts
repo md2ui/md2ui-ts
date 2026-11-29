@@ -113,8 +113,12 @@ import type { OpenSession } from "./sessions.ts";
 import { loadTheme, themeFamilies } from "./theme.ts";
 import { themeFonts } from "./theme-fonts.ts";
 
-/** A view's properties, set one at a time with values the element has checked, its release and its teardown. */
-export interface ViewController extends Md2uiViewProperties {
+/**
+ * A view's properties, set one at a time with values the element has checked, its
+ * release and its teardown. Only set: the element answers its own getters.
+ */
+export interface ViewController {
+  set<K extends keyof Md2uiViewProperties>(name: K, value: Md2uiViewProperties[K]): void;
   release(ordinals: readonly number[]): void;
   destroy(): void;
 }
@@ -1641,74 +1645,46 @@ export function createView(
 
   // --- the properties (C6), already checked by the element -------------------------
 
-  return {
-    get markdown() {
-      return props.markdown;
-    },
-    set markdown(value) {
-      props.markdown = value;
+  /** What a property's new value sets going, once `props` holds it. */
+  const changed: Readonly<Record<keyof Md2uiViewProperties, () => void>> = {
+    markdown() {
       // While streaming, a delta that closes no block changes nothing shown.
       if (props.streaming && shownMarkdown() === asked) return;
       replacing = true;
       schedulePrepare();
     },
-    get messageId() {
-      return props.messageId;
-    },
-    set messageId(value) {
-      props.messageId = value;
+    messageId() {
       // With no document on its way, the one shown is relabelled.
-      if (!docPending) docMessageId = value;
+      if (!docPending) docMessageId = props.messageId;
     },
-    get themeSrc() {
-      return props.themeSrc;
-    },
-    set themeSrc(value) {
-      props.themeSrc = value;
+    themeSrc() {
       void refreshTheme();
     },
-    get themeText() {
-      return props.themeText;
-    },
-    set themeText(value) {
-      props.themeText = value;
+    themeText() {
       void refreshTheme();
     },
-    get assetBase() {
-      return props.assetBase;
-    },
-    set assetBase(value) {
-      props.assetBase = value;
+    assetBase() {
       void refreshTheme();
     },
-    get fonts() {
-      return props.fonts;
-    },
-    set fonts(value) {
-      props.fonts = value;
+    fonts() {
       void loadFaces();
     },
-    get disabled() {
-      return props.disabled;
-    },
-    set disabled(value) {
-      props.disabled = value;
+    disabled() {
       updateLayer();
     },
-    get streaming() {
-      return props.streaming;
-    },
-    set streaming(value) {
-      props.streaming = value;
+    streaming() {
       // Cleared, the whole message is laid out; set, only its closed blocks.
       if (shownMarkdown() !== asked) schedulePrepare();
     },
-    get motion() {
-      return props.motion;
-    },
-    set motion(value) {
+    motion() {
       // Read by the next document asked for.
-      props.motion = value;
+    },
+  };
+
+  return {
+    set(name, value) {
+      props[name] = value;
+      changed[name]();
     },
     release(ordinals) {
       releasePending(ordinals);

@@ -34,10 +34,10 @@ test("a session that cannot open is one pipeline error, and nothing unhandled", 
     createFontFaces(),
     createPictures(() => Promise.reject(new Error("no decode"))),
   );
-  view.markdown = MARKDOWN;
+  view.set("markdown", MARKDOWN);
   await vi.waitFor(() => expect(errors).toHaveLength(1));
-  view.themeText = `${THEME}\n`;
-  view.markdown = `${MARKDOWN}\n\nMore.`;
+  view.set("themeText", `${THEME}\n`);
+  view.set("markdown", `${MARKDOWN}\n\nMore.`);
   await new Promise((resolve) => setTimeout(resolve, 300));
   expect(errors).toEqual([{ resource: "pipeline", url: "", message: "Error: chunk failed" }]);
   expect(unhandled).toEqual([]);

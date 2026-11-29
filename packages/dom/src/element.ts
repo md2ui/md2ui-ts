@@ -198,8 +198,7 @@ export function defineMd2uiView(options: Md2uiViewOptions = {}): void {
     #set<K extends keyof Md2uiViewProperties>(name: K, value: unknown): void {
       const checked = CHECK[name](value);
       this.#props[name] = checked;
-      const view: Md2uiViewProperties | null = this.#view;
-      if (view !== null) view[name] = checked;
+      this.#view?.set(name, checked);
     }
 
     get markdown(): string {
