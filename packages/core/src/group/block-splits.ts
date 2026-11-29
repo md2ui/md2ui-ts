@@ -324,68 +324,53 @@ export function splitNewlines(kit: RegexKit, content: string): Piece[] | null {
 }
 
 /**
- * md2ui: `_split_all_lists`. A run of list items, each with its continuation lines.
+ * md2ui: `_split_all_lists`. A list piece as its ONE item: the marker on its first line,
+ * typed, and the lines under it as the item's text. `splitNewlines` starts a new piece
+ * at every line that is a list marker once stripped, and every marker this reads
+ * implies that test, so the first line is the only marker a piece can hold.
  * A task keeps its box in its text where the box is linked or the label opens with a
  * box of its own; a bare `- [ ]` is a bullet holding the box.
  */
 export function splitAllLists(kit: RegexKit, content: string): Piece[] | null {
-  const lines = content.split("\n");
-  if (kit.re(LIST_MARKER_RE).match(lines[0] ?? "") === null) return null;
-
-  const items: Piece[] = [];
-  let current: string[] = [];
-  let label: NodeType | "" = "";
+  const [first = "", ...rest] = content.split("\n");
+  let label: NodeType;
+  let head: string;
   let number: number | null = null;
   let box = ""; // a task's linked box, `[[ ]](url)`, which its text keeps
   let written = ""; // a task's box as written, linked or not
+  const task = kit.re(TASK_ITEM_RE).match(first);
+  const ordered = task === null ? kit.re(ORDERED_ITEM_RE).match(first) : null;
+  const unordered =
+    task === null && ordered === null ? kit.re(UNORDERED_ITEM_RE).match(first) : null;
+  if (task !== null) {
+    const ticked = (task.group(2) ?? task.text(3)).toLowerCase() === "x";
+    label = ticked ? "task_done" : "task_open";
+    box = task.group(3) !== undefined ? task.text(1) : "";
+    written = task.text(1);
+    head = task.group(4) ?? "";
+  } else if (ordered !== null) {
+    label = "ordered_item";
+    head = ordered.text(2);
+    number = toInt(ordered.text(1));
+  } else if (unordered !== null) {
+    label = "list_item";
+    head = unordered.text(1);
+  } else {
+    return null;
+  }
 
-  const flush = (kit: RegexKit): void => {
-    let text = strip(current.join("\n"), "\n");
-    const task = label === "task_open" || label === "task_done";
-    if (!strip(text) && task) {
+  // The lines under the marker are its continuation, blank ones kept as paragraph
+  // breaks for the body pass.
+  let text = strip([head, ...rest.map((line) => strip(line))].join("\n"), "\n");
+  if (label === "task_open" || label === "task_done") {
+    if (!strip(text)) {
       text = box || (label === "task_done" ? "[x]" : "[ ]");
       label = "list_item";
-    } else if (task && (box || kit.re(LABEL_BOX_RE).match(text) !== null)) {
+    } else if (box || kit.re(LABEL_BOX_RE).match(text) !== null) {
       text = `${written} ${text}`;
     }
-    // The first line is always a marker, so a label is set by the first flush.
-    const type = label || "list_item";
-    items.push(number === null ? [type, text] : [type, text, number]);
-  };
-
-  for (const line of lines) {
-    const task = kit.re(TASK_ITEM_RE).match(line);
-    if (task !== null) {
-      if (current.length > 0) flush(kit);
-      const ticked = (task.group(2) ?? task.text(3)).toLowerCase() === "x";
-      label = ticked ? "task_done" : "task_open";
-      box = task.group(3) !== undefined ? task.text(1) : "";
-      written = task.text(1);
-      current = [task.group(4) ?? ""];
-      number = null;
-      continue;
-    }
-    const ordered = kit.re(ORDERED_ITEM_RE).match(line);
-    if (ordered !== null) {
-      if (current.length > 0) flush(kit);
-      label = "ordered_item";
-      current = [ordered.text(2)];
-      number = toInt(ordered.text(1));
-      continue;
-    }
-    const unordered = kit.re(UNORDERED_ITEM_RE).match(line);
-    if (unordered !== null) {
-      if (current.length > 0) flush(kit);
-      label = "list_item";
-      current = [unordered.text(1)];
-      number = null;
-      continue;
-    }
-    // A continuation line; blank ones are kept as paragraph breaks for the body pass.
-    if (label) current.push(strip(line));
   }
-  if (current.length > 0) flush(kit);
-  return items.length > 0 ? items : null;
+  return [number === null ? [label, text] : [label, text, number]];
 }
 
 /**
