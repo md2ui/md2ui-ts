@@ -3,14 +3,7 @@
 // numbers. A question md2ui never asked is answered by the real canvas and logged as a
 // gap; nothing is invented. A source that knows md2ui's face names it as a canvas font,
 // and the real canvas then answers in that face, measured as md2ui's Skia measures.
-import {
-  faceKeyOf,
-  fontOfFace,
-  plainAdvance,
-  plainInk,
-  plainMetrics,
-  type Records,
-} from "./records.ts";
+import { faceKeyOf, fontOfFace, plainAdvance, plainMetrics, type Records } from "./records.ts";
 
 export interface Gap {
   /** The canvas font string Pretext set. */
@@ -83,12 +76,10 @@ export function recordsSource(records: Records): ReplaySource {
     if (face === undefined) return { face };
     const width = plainAdvance(records, face, Number(size), text);
     const metrics = plainMetrics(records, face, Number(size));
-    const ink = plainInk(records, face, Number(size), text);
     return {
       face,
       ...(width === undefined ? {} : { width }),
       ...(metrics === undefined ? {} : { metrics }),
-      ...(ink === undefined ? {} : { ink }),
     };
   };
 }

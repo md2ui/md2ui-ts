@@ -75,8 +75,8 @@ test("a variation selector a face gives its own empty glyph stays in the run", (
 // C3 `InkBounds`: md2ui's recorded ink box `[advance, left, top, right,
 // bottom]` answers all four fields; a text with no ink answers the ascent, and 0, 0.
 test("the replayed ink is md2ui's recorded box, horizontal extent included", () => {
-  const ink = { q: "ink", face: HELVETICA, size: 16, text: "Hx", a: [21.5, -1, -12, 22.25, 2] };
-  const blank = { q: "ink", face: HELVETICA, size: 16, text: " ", a: [4.5, 0, 0, 0, 0] };
+  const ink = { q: "outline", face: HELVETICA, size: 16, text: "Hx", a: [21.5, -1, -12, 22.25, 2] };
+  const blank = { q: "outline", face: HELVETICA, size: 16, text: " ", a: [4.5, 0, 0, 0, 0] };
   const metrics = { q: "metrics", face: HELVETICA, size: 16, a: { fAscent: -14, fDescent: 4 } };
   const m = fontReplay(answers([ink, blank, metrics]));
   const font = text(["Helvetica"]);
@@ -103,17 +103,12 @@ test("a ring label's ink is md2ui's recorded outline, and its advance too", () =
     width: 53.904296875 - 1.09814453125,
   });
   expect(m.advance("Live data", font)).toBe(54.86279296875);
-  // The same text recorded both ways, differently, cannot be told apart.
-  const ink = { ...outline, q: "ink", a: [54.86279296875, 1, -10, 54, 1] };
-  expect(() => fontReplay(answers([outline, ink])).inkBounds("Live data", font)).toThrow(
-    /both an ink and an outline/u,
-  );
 });
 
 // md2ui measures a ring's text whole in its one face (`render_ring_text`) and asks no glyph
 // of it, so a non-ASCII text recorded whole answers its advance with no glyph records.
 test("a non-ASCII text md2ui recorded whole is answered without its glyphs", () => {
-  const ink = { q: "ink", face: HELVETICA, size: 16, text: "ab…", a: [30, 0, -12, 30, 2] };
+  const ink = { q: "outline", face: HELVETICA, size: 16, text: "ab…", a: [30, 0, -12, 30, 2] };
   expect(answers([ink]).advance("ab…", text(["Helvetica"]))).toBe(30);
   expect(() => answers([ink]).advance("ac…", text(["Helvetica"]))).toThrow(/has_glyph/u);
 });

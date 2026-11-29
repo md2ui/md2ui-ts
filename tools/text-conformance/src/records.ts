@@ -25,8 +25,6 @@ export interface Records {
   readonly advance: ReadonlyMap<string, number>;
   /** `questionKey` of a `metrics` question → ascent and descent, both positive. */
   readonly metrics: ReadonlyMap<string, FontMetricsRecord>;
-  /** `questionKey` of an `ink` question → `[advance, left, top, right, bottom]` of the ink box. */
-  readonly ink: ReadonlyMap<string, readonly number[]>;
   /** `text` → every `face|size` it was measured at. */
   readonly sizesOf: ReadonlyMap<string, readonly string[]>;
   /** `family|weight|italic` → face key. */
@@ -73,16 +71,6 @@ export function plainAdvance(
   return records.advance.get(questionKey({ q: "advance", face, size, text }));
 }
 
-/** md2ui's ink box of `text` in `face` at `size`, unstretched. */
-export function plainInk(
-  records: Records,
-  face: string,
-  size: number,
-  text: string,
-): readonly number[] | undefined {
-  return records.ink.get(questionKey({ q: "ink", face, size, text }));
-}
-
 /** md2ui's metrics of `face` at `size`, unstretched. */
 export function plainMetrics(
   records: Records,
@@ -114,7 +102,6 @@ export function faceKeyOf(records: Records, font: FontSpec): string | undefined 
 export function indexRecords(docs: ReadonlyMap<string, string>): Records {
   const advance = new Map<string, number>();
   const metrics = new Map<string, FontMetricsRecord>();
-  const ink = new Map<string, readonly number[]>();
   const sizesOf = new Map<string, string[]>();
   const faceOf = new Map<string, string>();
   const pending: { leaf: Omit<LeafLine, "minWidth">; key: string }[] = [];
@@ -141,8 +128,6 @@ export function indexRecords(docs: ReadonlyMap<string, string>): Records {
       } else if (r.q === "metrics" && r.face !== undefined && r.size !== undefined) {
         const m = r.a as { fAscent: number; fDescent: number };
         metrics.set(questionKey(r), { ascent: -m.fAscent, descent: m.fDescent });
-      } else if (r.q === "ink" && r.face !== undefined && r.size !== undefined) {
-        ink.set(questionKey(r), r.a as number[]);
       } else if (r.q === "leaf_min_width" && r.node !== undefined && typeof r.a === "number") {
         minWidths.set(`${doc}|${r.node.node_id}|${r.kv_role ?? ""}`, r.a);
       } else if (r.q === "leaf_line_width" && r.node !== undefined && typeof r.a === "number") {
@@ -162,7 +147,6 @@ export function indexRecords(docs: ReadonlyMap<string, string>): Records {
   return {
     advance,
     metrics,
-    ink,
     sizesOf,
     faceOf,
     leaves: pending.map(({ leaf, key }) => ({ ...leaf, minWidth: minWidths.get(key) })),

@@ -33,7 +33,7 @@ function faceOf(key: string): Face {
 
 /** Index of the font answers of one document and width. */
 interface FontRecords {
-  /** `questionKey` of every font question (`advance`, `ink`, `outline`, `metrics`, `has_glyph`, `system_face`) → md2ui's answer. */
+  /** `questionKey` of every font question (`advance`, `outline`, `metrics`, `has_glyph`, `system_face`) → md2ui's answer. */
   readonly answers: Map<string, Json>;
   /** `face|size` → `[text, advance]` of every plain advance (unstretched, unshaped) md2ui measured in it. */
   readonly plainAdvances: Map<string, [string, number][]>;
@@ -41,14 +41,7 @@ interface FontRecords {
   readonly faces: Map<string, Face>;
 }
 
-const FONT_QUESTIONS = new Set([
-  "advance",
-  "ink",
-  "outline",
-  "metrics",
-  "has_glyph",
-  "system_face",
-]);
+const FONT_QUESTIONS = new Set(["advance", "outline", "metrics", "has_glyph", "system_face"]);
 
 function indexFonts(records: readonly Json[]): FontRecords {
   const index: FontRecords = { answers: new Map(), plainAdvances: new Map(), faces: new Map() };
@@ -189,9 +182,7 @@ export interface FontAnswers {
   fontMetrics(font: FontSpec): FontMetrics;
   /**
    * `[advance, left, top, right, bottom]` of the ink box in the font's first face, as md2ui
-   * recorded it: its glyph outlines (`outline`: a ring label's fit and a marker's ink,
-   * in a newer recording) or its rasterized ink (`ink`, an older recording).
-   * Throws when md2ui recorded both, differently.
+   * recorded it: its glyph outlines (`outline`: a ring label's fit and a marker's ink).
    */
   ink(text: string, font: FontSpec): readonly number[] | undefined;
   /** Whether the font's first face is monospaced in the recording (see `monoWidth`). */
@@ -348,20 +339,12 @@ export function fontAnswers(
 
   /**
    * md2ui's ink box of `text`: its glyph outlines (`render_metrics._outline_ink`: a ring
-   * label's fit, and through `_text_ink` a list marker's or quote character's ink in a
-   * newer recording), or its rasterized ink (`ink`) in an older one. The
-   * port asks one question, C3 `inkBounds`, for both, and a browser's `actualBoundingBox*`
-   * is the outline; whichever md2ui recorded answers. A text recorded both ways,
-   * differently, cannot be told apart here and throws.
+   * label's fit, and through `_text_ink` a list marker's or quote character's ink). The
+   * port asks C3 `inkBounds`, and a browser's `actualBoundingBox*` is the outline.
    */
   const inkAt = (face: string, size: number, text: string): readonly number[] | undefined => {
-    const ink = answer({ q: "ink", face, size, text });
     const outline = answer({ q: "outline", face, size, text });
-    if (isArray(ink) && isArray(outline) && JSON.stringify(ink) !== JSON.stringify(outline)) {
-      throw new Error(`md2ui recorded both an ink and an outline for ${face}|${size}|${text}`);
-    }
-    const found = isArray(ink) ? ink : outline;
-    return isArray(found) ? (found as number[]) : undefined;
+    return isArray(outline) ? (outline as number[]) : undefined;
   };
 
   /**
