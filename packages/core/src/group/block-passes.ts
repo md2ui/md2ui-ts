@@ -246,7 +246,7 @@ export function subgroupContentClassifiedMulti(
     if (result === null) continue;
     if (applySplitterPieces(ids, node, result).length > 0) {
       for (const remaining of splitters.slice(i + 1)) {
-        for (const child of [...node.children]) applySplitterRecursive(kit, ids, child, remaining);
+        for (const child of [...node.children]) applySplitterRecursive(kit, child, remaining);
       }
       break;
     }
@@ -289,14 +289,15 @@ export function applySplitterPieces(
   return children;
 }
 
-/** md2ui: `_apply_splitter_recursive`. One splitter, depth-first, absorbing a single piece. */
-function applySplitterRecursive(
-  kit: RegexKit,
-  ids: IdMint,
-  node: GroupNode,
-  splitter: Splitter,
-): void {
-  for (const child of [...node.children]) applySplitterRecursive(kit, ids, child, splitter);
+/**
+ * md2ui: `_apply_splitter_recursive`. One splitter, depth-first, absorbing a single
+ * whole-content piece into a node of ANY kind (a list item that is wholly a quote
+ * becomes the quote). It only ever absorbs: the one splitter it is handed is
+ * `splitBlockquote` (the list splitter's follower), which returns exactly one piece,
+ * and the items the list splitter just made have no children at Phase 2.
+ */
+function applySplitterRecursive(kit: RegexKit, node: GroupNode, splitter: Splitter): void {
+  for (const child of [...node.children]) applySplitterRecursive(kit, child, splitter);
   flattenEmptyText(node);
   if (!node.content) return;
   const result = splitter(kit, node.content);
@@ -305,14 +306,7 @@ function applySplitterRecursive(
   if (result.length === 1 && only !== undefined && node.children.length === 0) {
     node.type = only[0];
     node.content = only[1];
-    return;
   }
-  const children = result.map((piece) => new GroupNode(piece[1], piece[0]));
-  inheritGlue(node, children, ids);
-  partitionDataPointsOnto(node, result, children);
-  if (node.type === "text") node.type = "group";
-  node.children = [...children, ...node.children];
-  node.content = "";
 }
 
 /**
