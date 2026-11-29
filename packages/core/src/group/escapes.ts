@@ -125,9 +125,7 @@ export function valueEscapeSpans(content: string): [number, number][] {
       while (start > 0 && !isspace(charBefore(content, start))) start -= 1;
       let end = i + 2;
       while (end < n && !isspace(charAt(content, end))) end += 1;
-      const last = spans.at(-1);
-      if (last !== undefined && last[0] === start) last[1] = end;
-      else spans.push([start, end]);
+      spans.push([start, end]);
       i = end;
       continue;
     }
