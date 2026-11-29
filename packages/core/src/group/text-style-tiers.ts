@@ -100,9 +100,8 @@ function detectUnderscoreSpanRun(kit: RegexKit, content: string): [Tier | null, 
     if (m === null) return null; // text outside a span: not a pure run
     const marker = m.text(1);
     if (marker.startsWith("_")) {
-      const tier = tierOf(marker.length);
-      if (tier === null) return null;
-      out.push([tier, strip(m.text(2))]);
+      // The span's marker is 1-3 characters, every one a tier.
+      out.push([tierOf(marker.length) as Tier, strip(m.text(2))]);
     } else {
       out.push([null, strip(m.text())]);
     }
