@@ -67,6 +67,12 @@ export interface AccessibilityLayer {
   update(model: LayerModel): void;
   /** Says `text` through the live region (a copy is announced, never reported). */
   announce(text: string): void;
+  /**
+   * Focuses the heading nearest content y `y` (an `#anchor`'s), without scrolling: where
+   * following an in-page link takes the reader natively, so a screen reader reads on from
+   * it and the next Tab starts there.
+   */
+  focusHeading(y: number): void;
 }
 
 function place(el: HTMLElement, rect: Rect, originX: number, top: number): void {
@@ -126,6 +132,8 @@ export function createAccessibilityLayer(
   const words = createWords();
   /** The slider value each keyboard control shows, by ordinal, for the next key. */
   const sliderValues = new Map<number, number>();
+  /** The headings the layer holds: each one's top in content space, and its element. */
+  let headings: { readonly y: number; readonly el: HTMLElement }[] = [];
 
   const make = (key: string, tag: string): HTMLElement => {
     const existing = elements.get(key);
@@ -227,6 +235,7 @@ export function createAccessibilityLayer(
       }
       const scrollers = new Map<HTMLElement, string>();
       const order: HTMLElement[] = [];
+      headings = [];
       const unfitted: Unfitted[] = [];
       /** Fills `el` with item `index`'s words, placed from `at`, or with `text` when it paints none. */
       const fill = (el: HTMLElement, index: number, at: Rect, text: string): void => {
@@ -293,6 +302,7 @@ export function createAccessibilityLayer(
             item.role === "heading" ? `h${item.level}` : item.role === "text" ? "p" : "div";
           const el = make(`n:${index}`, tag);
           place(el, item.bounds, model.originX, top);
+          if (item.role === "heading") headings.push({ y: item.bounds.y, el });
           if (item.role === "image") {
             setAttr(el, "role", "img");
             setAttr(el, "aria-label", item.text);
@@ -327,6 +337,19 @@ export function createAccessibilityLayer(
       queueMicrotask(() => {
         live.textContent = text;
       });
+    },
+
+    focusHeading(y) {
+      let nearest: HTMLElement | null = null;
+      let off = Number.POSITIVE_INFINITY;
+      for (const heading of headings) {
+        const d = Math.abs(heading.y - y);
+        if (d < off) [nearest, off] = [heading.el, d];
+      }
+      if (nearest === null) return;
+      // Focusable from script only, as a skip link's target is: never a Tab stop.
+      setAttr(nearest, "tabindex", "-1");
+      nearest.focus({ preventScroll: true });
     },
   };
 }

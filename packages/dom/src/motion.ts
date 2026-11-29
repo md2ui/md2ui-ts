@@ -3,6 +3,8 @@
 // the progress (Web Animations, ADR-007), each stage of it on its own. A new page fades
 // whole on the compositor instead, with no frame of ours. The theme's `## Motion` sets
 // the duration and the easing; the user's reduced-motion setting always wins over it.
+// A jump to an `#anchor` is the browser's own smooth scroll, timed and eased by the
+// platform, not by the theme, and instant under the same setting.
 import type { MotionTheme, ResolvedTheme } from "@md2ui/contracts";
 import { parseTheme } from "@md2ui/core";
 import { STAGES, type Stages } from "@md2ui/painter-canvas";
@@ -42,6 +44,15 @@ function reducedMotion(): boolean {
 
 /** Whether `motion` moves anything here: not at a zero duration, nor for a reader who asked for less. */
 const moves = (motion: MotionTheme): boolean => motion.duration > 0 && !reducedMotion();
+
+/**
+ * How a jump to an `#anchor` scrolls: smoothly, unless the user asked for less motion, or
+ * the browser has no `scrollend` (newer than ADR-006's support line), without which the
+ * view cannot tell when a smooth scroll is over.
+ */
+export function anchorScroll(): ScrollBehavior {
+  return reducedMotion() || !("onscrollend" in window) ? "instant" : "smooth";
+}
 
 /**
  * Starts a tween of `motion` (from `themeMotion`), timed and eased by the browser: an

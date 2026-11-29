@@ -41,6 +41,9 @@
 // place (sticky) while the view scrolls. A view the page scrolls is no scroll container,
 // so the browser holds that canvas in place for the page's scroll as well.
 //
+// A followed `#anchor` scrolls its heading to the top with the browser's smooth scroll,
+// instant under reduced motion, and moves focus to the heading, as an in-page link does.
+//
 // A code block that scrolls is scrolled by the browser, through a native scroller over
 // it in the accessibility layer (block-scroll.ts); each of its offsets repaints only that
 // block's part of the content canvas.
@@ -51,6 +54,7 @@
 // button's never does: a link is followed, a slider dragged, a page panned as before.
 import type {
   ActionTarget,
+  Anchor,
   DisplayList,
   FontSource,
   HostState,
@@ -97,7 +101,7 @@ import { SCROLLER } from "./block-scroll.ts";
 import { carriedStates, type ShownDocument, standingStates } from "./carried.ts";
 import { whenIdle } from "./idle.ts";
 import { createImageStore, type ImageStore } from "./images.ts";
-import { startFade, startTween, type Tween, themeMotion } from "./motion.ts";
+import { anchorScroll, startFade, startTween, type Tween, themeMotion } from "./motion.ts";
 import type { Pictures } from "./pictures.ts";
 import { WORDS } from "./selectable.ts";
 import type { ShownScene } from "./session.ts";
@@ -572,6 +576,12 @@ export function createView(
     content.style.height = `${bottom}px`;
     whenIdle(requestImages);
     updateLayer();
+    if (aiming !== null) {
+      const { id, top } = aiming;
+      const anchor = next.anchors.find((a) => a.id === id);
+      if (anchor === undefined) aiming = null;
+      else if (padding.top + anchor.y !== top) aim(id);
+    }
     schedule();
   };
 
@@ -781,7 +791,7 @@ export function createView(
         shapeShare(was, before, view(before, seen), is, after, view(after, seen)) < SAME_SHAPE);
     const drift = fresh || seen === null ? 0 : anchorDrift(after, anchorsOf(from, seen));
     let scrolled = 0;
-    if (drift !== 0) {
+    if (drift !== 0 && aiming === null) {
       const scroller = scrollerOf(host);
       const from = scroller.scrollTop;
       scroller.scrollTop = from + drift;
@@ -1014,6 +1024,13 @@ export function createView(
    */
   let resizing = false;
   let resizeQuiet = 0;
+  /**
+   * The `#anchor` a smooth scroll is on its way to, and its heading's top (scroll
+   * coordinates); null when none is. A new list that moves the heading aims again, and
+   * scroll anchoring waits meanwhile: setting the scroll would stop it short, in every
+   * engine. Over at the scroller's `scrollend`, the user's interruption's included.
+   */
+  let aiming: { readonly id: string; readonly top: number } | null = null;
   /** The width the last resize observation saw; -1 before the first. */
   let observedWidth = -1;
 
@@ -1291,11 +1308,25 @@ export function createView(
     );
   };
 
-  const scrollToAnchor = (id: string): void => {
+  /**
+   * Scrolls `id`'s heading to the top, smoothly where motion is allowed (`anchorScroll`);
+   * its anchor, or undefined when the list shown has none.
+   */
+  const aim = (id: string): Anchor | undefined => {
     const anchor = list?.anchors.find((a) => a.id === id);
-    if (list === null || anchor === undefined) return;
-    probe.style.top = `${list.padding.top + anchor.y}px`;
-    probe.scrollIntoView({ block: "start" });
+    if (list === null || anchor === undefined) return undefined;
+    const top = list.padding.top + anchor.y;
+    probe.style.top = `${top}px`;
+    const behavior = anchorScroll();
+    aiming = behavior === "smooth" ? { id, top } : null;
+    probe.scrollIntoView({ block: "start", behavior });
+    return anchor;
+  };
+
+  /** An `#anchor` followed: the view scrolls to its heading, and focus moves to it. */
+  const scrollToAnchor = (id: string): void => {
+    const anchor = aim(id);
+    if (anchor !== undefined) layer.focusHeading(anchor.y);
   };
 
   /** Reports `action`; unless the host cancels it, the view does what it means. */
@@ -1540,6 +1571,14 @@ export function createView(
   }
   watchRatio();
 
+  // The scroll that moves the view has stopped: an `#anchor`'s smooth scroll is over.
+  const onScrollEnd = (event: Event): void => {
+    if (aiming === null) return;
+    const target = event.target === document ? document.scrollingElement : event.target;
+    if (target === scrollerOf(host)) aiming = null;
+  };
+  window.addEventListener("scrollend", onScrollEnd, { capture: true, passive: true });
+
   // A scroll during a resize shows the room around the visible part: it is painted at once.
   const onScroll = (event: Event): void => {
     if (event.type === "scroll") resizeOver();
@@ -1668,6 +1707,7 @@ export function createView(
       host.removeEventListener("scroll", onScroll);
       window.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scrollend", onScrollEnd, { capture: true });
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
       // Given back now, not when the element is collected.

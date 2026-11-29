@@ -490,11 +490,13 @@ test("an #anchor scrolls the view to its heading and reports nothing", async () 
   await ready(view);
   tapOn(view, "Jump");
   expect(actions).toEqual([]);
-  await vi.waitFor(() => expect(view.scrollTop).toBeGreaterThan(0));
-  const heading = layerOf(view).find((e) => e.localName === "h2" && e.textContent === "The end");
-  const top = heading?.getBoundingClientRect().top ?? Number.NaN;
-  const atEnd = view.scrollTop >= view.scrollHeight - view.clientHeight - 1;
-  expect(atEnd || Math.abs(top - view.getBoundingClientRect().top) < 2).toBe(true);
+  // Smoothly (anchor-scroll.browser.test.ts): it gets there over several frames.
+  await vi.waitFor(() => {
+    const heading = layerOf(view).find((e) => e.localName === "h2" && e.textContent === "The end");
+    const top = heading?.getBoundingClientRect().top ?? Number.NaN;
+    const atEnd = view.scrollTop >= view.scrollHeight - view.clientHeight - 1;
+    expect(atEnd || Math.abs(top - view.getBoundingClientRect().top) < 2).toBe(true);
+  });
 });
 
 test("a new document keeps the scroll", async () => {

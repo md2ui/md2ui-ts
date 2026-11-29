@@ -57,6 +57,10 @@ or animate only what changed. The ids stay stateless; the matching is done per u
   out and the new card's fades in.
 - **A holder is never a scroll anchor:** what changes inside it above the view moves
   what is read in it, while its top stays.
+- **An `#anchor` jump on its way is not anchored:** following an in-page link scrolls with
+  the browser's own smooth scroll (instant under reduced motion), and setting the scroll
+  would stop it short in every engine. While it runs, an update that moves the heading
+  aims the scroll at the heading's new place instead, until the scroller's `scrollend`.
 - **An update that keeps little is a new page.** Matching pairs whatever it can, so
   what it keeps is measured, not assumed: `keptShare` (by area, the share of what was
   and will be on screen whose partner shows the same content) and `shapeShare` (the
