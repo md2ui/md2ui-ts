@@ -265,13 +265,6 @@ function same(expected: Json | undefined, actual: Json | undefined): boolean {
   if (typeof expected === "bigint" || typeof actual === "bigint") {
     return integer(expected) !== undefined && integer(expected) === integer(actual);
   }
-  if (isArray(expected) && isArray(actual)) {
-    return expected.length === actual.length && expected.every((e, i) => same(e, actual[i]));
-  }
-  if (isObject(expected) && isObject(actual)) {
-    const keys = unionKeys(expected, actual);
-    return keys.every((key) => same(expected[key], actual[key]));
-  }
   return expected === actual;
 }
 
