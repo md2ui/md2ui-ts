@@ -39,8 +39,10 @@ export function lateEscapeEdits(kit: RegexKit, node: GroupNode): Edit[] {
 const KEY_WRAP_MARKERS = ["***", "___", "~~", "**", "__", "*", "_"] as const;
 
 /**
- * md2ui: `_extract_key_from_prefix`. The key when `text` is a bare key prefix
- * (`**Cover:**` -> `**Cover**`, `Key:` -> `Key`), else null; an escaped colon is kept.
+ * md2ui: `_extract_key_from_prefix`. The key when `text` is a bare key prefix whose
+ * trailing colon a bold/italic/strikethrough marker wraps (`**Cover:**` -> `**Cover**`),
+ * else null; an escaped colon is kept. A bare `Key:` is not read here: the one caller
+ * (`separate.ts`) tests `endsWith(":")` itself first.
  */
 export function extractKeyFromPrefix(kit: RegexKit, text: string): string | null {
   const s = strip(text);
@@ -52,10 +54,6 @@ export function extractKeyFromPrefix(kit: RegexKit, text: string): string | null
         return balanceMarkdownMarkers(kit, rstrip(inner.slice(0, -1)) + m) || null;
       }
     }
-  }
-  if (s.endsWith(":")) {
-    if (s.endsWith("\\:")) return null;
-    return balanceMarkdownMarkers(kit, rstrip(s.slice(0, -1))) || null;
   }
   return null;
 }
