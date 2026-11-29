@@ -58,7 +58,7 @@ _High 72 • Low 43_
 
 ## 
 
-![Delta](https://upload.wikimedia.org/wikipedia/commons/d/d1/Delta_logo.svg?md2ui.bleed=no&md2ui.max_width=104&md2ui.aspect_ratio=3:1&md2ui.fit=contain) ... *[🔄](/refresh)*
+![Delta](https://upload.wikimedia.org/wikipedia/commons/d/d1/Delta_logo.svg?md2ui.bleed=no&md2ui.max_width=104&md2ui.aspect_ratio=3:1&md2ui.fit=contain) ... *[🔄](#)*
 
 +++
 
@@ -99,7 +99,7 @@ _Next bus leaves in 20 minutes_
 
 ## {#music-player-1}
 
-![Spotify](https://api.twelvedata.com/logo/spotify.com?md2ui.bleed=no&md2ui.max_width=36&md2ui.aspect_ratio=1:1&md2ui.shape=circle) ... *[📶](/wave)*
+![Spotify](https://api.twelvedata.com/logo/spotify.com?md2ui.bleed=no&md2ui.max_width=36&md2ui.aspect_ratio=1:1&md2ui.shape=circle) ... *[📶](#)*
 
 +++
 
@@ -108,11 +108,11 @@ __Loretta__
 _Ginger Root_
 ]
 
-*[⏪](/prev)* ... *[⏸️](/pause)* ... *[⏩](/next)*
+*[⏪](#)* ... *[⏸️](#)* ... *[⏩](#)*
 
 ## 
 
-`To do` ... *[➕](/add)*
+`To do` ... *[➕](#)*
 
 - [ ] Schedule call
 - [ ] Reply to emails
@@ -182,7 +182,7 @@ Fri-20
 
 ## 
 
-_Refresh status_ ... *[🔄](/refresh)*
+_Refresh status_ ... *[🔄](#)*
 
 ---
 
@@ -257,7 +257,7 @@ ___$18.20___ | ~~🏷️~~
 
 ## 
 
-![Lyft](https://api.twelvedata.com/logo/lyft.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) | Pickup in 5 min ... *[✖️](/close)*
+![Lyft](https://api.twelvedata.com/logo/lyft.com?md2ui.bleed=no&md2ui.max_width=44&md2ui.aspect_ratio=1:1&md2ui.shape=circle) | Pickup in 5 min ... *[✖️](#)*
 
 [
 _Standard_
@@ -267,21 +267,21 @@ ___$12.45___ | ~~🏷️~~
 ![
 `Arrive 6:02–6:12 PM`
 +++++
-**[⬅️](/back)**
+**[⬅️](#)**
 ](https://zoomata.com/wp-content/uploads/moscone_deet_new.png)
 
 [Finalize booking](agent:book-ride?id=lyft-standard)
 
 ## {#music-player-warm-1}
 
-![Spotify](https://api.twelvedata.com/logo/spotify.com?md2ui.bleed=no&md2ui.max_width=36&md2ui.aspect_ratio=1:1&md2ui.shape=circle) ... *[📶](/wave)*
+![Spotify](https://api.twelvedata.com/logo/spotify.com?md2ui.bleed=no&md2ui.max_width=36&md2ui.aspect_ratio=1:1&md2ui.shape=circle) ... *[📶](#)*
 
 +++
 
 [
 __Juna__
 _Clairo_
-*[⏪](/prev)* ... *[⏸️](/pause)* ... *[⏩](/next)*
+*[⏪](#)* ... *[⏸️](#)* ... *[⏩](#)*
 ]
 
 ## {#slider-tile-1}
