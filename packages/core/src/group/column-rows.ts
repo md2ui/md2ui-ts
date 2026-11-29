@@ -153,9 +153,11 @@ function segments(children: readonly GroupNode[]): [boolean, GroupNode[]][] {
   return out;
 }
 
-/** md2ui: `_region_valigns`. First region to the top, last to the bottom, the rest centred. */
+/**
+ * md2ui: `_region_valigns`. First region to the top, last to the bottom, the rest centred.
+ * `n` is at least 2: the only caller counts the regions of at least one spring.
+ */
 function regionValigns(n: number): ("top" | "center" | "bottom")[] {
-  if (n === 1) return ["top"];
   return ["top", ...Array<"center">(n - 2).fill("center"), "bottom"];
 }
 
