@@ -73,8 +73,10 @@ validating input from outside, or deciding whether a browser is supported.
 - **An API report (API Extractor) is committed for each public entry.** The gate
   fails when the surface changes and the report was not updated, so every change to
   the public API is visible in review.
-- **Versioning uses Changesets,** from the first release. Before 1.0, a breaking
-  change bumps the minor version.
+- **Every published package carries one version, set by hand,** and the release tag
+  names it (`v0.1.0-alpha.2`). While the packages are alpha releases of 0.1.0, under the
+  `alpha` dist-tag, any of them may change anything. From the first release that is not
+  an alpha and before 1.0, a breaking change bumps the minor version.
 
 ### C6: the element
 
