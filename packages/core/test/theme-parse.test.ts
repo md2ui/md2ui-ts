@@ -82,7 +82,9 @@ test("Key and Value take the body's family unless they name one, wherever the bl
   );
   expect(keyFirst.key_style?.font_name).toBe("Body Face");
   expect(keyFirst.value_style?.font_name).toBe("Body Face");
-  const named = parseTheme("## Text Styles\nText\n- Font Name: Body Face\n\nKey\n- Font Name: Key Face\n");
+  const named = parseTheme(
+    "## Text Styles\nText\n- Font Name: Body Face\n\nKey\n- Font Name: Key Face\n",
+  );
   expect(named.key_style?.font_name).toBe("Key Face");
   expect(named.value_style).toBeNull();
 });
