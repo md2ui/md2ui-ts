@@ -1,6 +1,6 @@
 {
   "name": "@md2ui/wire",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "md2ui wire-protocol client with an injected transport. Optional.",
   "keywords": [
     "md2ui",
