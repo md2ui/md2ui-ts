@@ -74,3 +74,15 @@ test("malformed text never throws", () => {
   ];
   for (const text of junk) expect(() => parseTheme(text)).not.toThrow();
 });
+
+// md2ui `test_key_and_value_take_the_body_family_unless_they_name_one`.
+test("Key and Value take the body's family unless they name one, wherever the blocks stand", () => {
+  const keyFirst = parseTheme(
+    "## Text Styles\nKey\n- Font size: 12\n\nValue\n- Font weight: 900\n\nText\n- Font Name: Body Face\n- Font size: 15\n",
+  );
+  expect(keyFirst.key_style?.font_name).toBe("Body Face");
+  expect(keyFirst.value_style?.font_name).toBe("Body Face");
+  const named = parseTheme("## Text Styles\nText\n- Font Name: Body Face\n\nKey\n- Font Name: Key Face\n");
+  expect(named.key_style?.font_name).toBe("Key Face");
+  expect(named.value_style).toBeNull();
+});

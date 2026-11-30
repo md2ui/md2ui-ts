@@ -293,7 +293,8 @@ function applyTextStyleBullet(
     setTextStyleField(theme.labels, key, val, state);
   } else if (subsection === "key" || subsection === "value") {
     const attr = subsection === "key" ? "key_style" : "value_style";
-    const ts = theme[attr] ?? newTextStyle();
+    // No family until the block names one: applyDeferredTextStyles gives it the body's.
+    const ts = theme[attr] ?? newTextStyle({ font_name: "" });
     theme[attr] = ts;
     setTextStyleField(ts, key, val, state);
   } else if (subsection === "muted" || subsection === "lead" || subsection === "display") {
@@ -346,6 +347,11 @@ export function applyDeferredTextStyles(
     if (fields.has("font size")) style.font_size_narrow = null;
     for (const [key, val] of fields) setTextStyleField(style, key, val);
     theme[tier] = style;
+  }
+  // `Key` / `Value` draw in the body's family unless they name their own: a pair is
+  // body text but for what its block states (ADR-205), as the tiers are.
+  for (const style of [theme.key_style, theme.value_style]) {
+    if (style !== null && style.font_name === "") style.font_name = theme.text.font_name;
   }
 }
 
