@@ -1,4 +1,4 @@
-// ` || ` cuts a line and always draws a vertical line there (md2ui 6c53c5b; md2ui's
+// ` || ` cuts a line and always draws a vertical line there (md2ui's
 // `tests/separator_display_tests.py`): `## Vertical Rule` `Draw` decides only whether a
 // plain ` | ` draws one too. At a line's edge, escaped, or in a table row, it is text.
 import type { DisplayEntry } from "@md2ui/contracts";

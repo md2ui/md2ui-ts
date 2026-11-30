@@ -1,4 +1,4 @@
-// The return, `<<<` (md2ui 1e9e92c; md2ui's `tests/return_mark_tests.py`). `<<<` alone
+// The return, `<<<` (md2ui's `tests/return_mark_tests.py`). `<<<` alone
 // on its line, in column 0, leaves the heading section it is written in, one level per
 // line: what follows becomes the section's next sibling. A section inside a group ends
 // at `]`, so a `<<<` inside one never climbs past it; with no section open it does

@@ -1,9 +1,9 @@
-// Bracket groups and the end of glue (md2ui 7a841ad; md2ui's
+// Bracket groups and the end of glue (md2ui's
 // `tests/bracket_groups_tests.py`). A newline no longer groups: each line is its own
 // block, and a list, a quote and a table stay one block each. What an author wants drawn
 // as one unit is written between a `[` line and a `]` line, each alone in column 0;
 // blank lines inside never split it, and `][` closes one and opens the next. A group is
-// owned by its highest-ranking heading (md2ui 469d1ac).
+// owned by its highest-ranking heading.
 import { describe, expect, it } from "vitest";
 import { collapseGroups } from "../src/group/glue.ts";
 import { groupDocument, groupMarkdown } from "../src/group/grouper.ts";
@@ -96,7 +96,7 @@ describe("a group", () => {
     expect(kid(two, 0).type).toBe("image");
   });
 
-  // md2ui 469d1ac: a group belongs to its highest-ranking heading.
+  // A group belongs to its highest-ranking heading.
   it("is owned by its highest-ranking heading", () => {
     const owner = kid(groupDocument("[\n![p](p.png)\n## Owner\ntext\n### Deeper\ndeep\n]\n"), 0);
     expect([owner.heading_group, owner.heading_level]).toEqual([true, 2]);
@@ -195,7 +195,7 @@ describe("the scanner", () => {
   });
 });
 
-// md2ui 22606cc: the `[` above a row and the `]` below it end it for the spacer edge
+// The `[` above a row and the `]` below it end it for the spacer edge
 // test, so a cell that is only `+++++` at a bracketed row's edge stays the row's space.
 describe("a spacer cell at a bracketed row's edge", () => {
   const spaces = (node: GroupNode): unknown[] =>

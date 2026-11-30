@@ -1,5 +1,5 @@
-// A `= #` line is cut, read and drawn as the same `#` line would be (md2ui 43e6929;
-// md2ui's `tests/heading_style_line_tests.py`): the marker is consumed at Phase 2.16,
+// A `= #` line is cut, read and drawn as the same `#` line would be (md2ui's
+// `tests/heading_style_line_tests.py`): the marker is consumed at Phase 2.16,
 // before any cut, reading or peel, and Phase 6.18 gives the level to every piece of the
 // line except a display's key.
 import { expect, test } from "vitest";
@@ -74,7 +74,7 @@ test("a tier wrapper is kept as under a heading", () => {
   expect([leaf?.content, leaf?.text_style, leaf?.atx_level]).toEqual(["___Big___", null, 2]);
 });
 
-// md2ui c6633f3 (heading_style_line_tests: test_an_id_is_a_jump_target_not_a_section)
+// md2ui heading_style_line_tests: test_an_id_is_a_jump_target_not_a_section
 test("an id on a heading-style line is a jump target, not a section", () => {
   const md = `[Go](#plans)\n\n${"Filler\n\n".repeat(30)}= ## Plans {#plans}`;
   const root = groupDocument(md);

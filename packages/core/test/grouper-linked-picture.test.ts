@@ -1,4 +1,4 @@
-// A linked picture stays on its line (md2ui 7d307b6; md2ui's `tests/image_row_tests.py`):
+// A linked picture stays on its line (md2ui's `tests/image_row_tests.py`):
 // `[![alt](src)](url)` groups as the same line without the link, and the picture is the
 // IMAGE carrying `link_url`, as a link card holding one picture collapses to.
 import { expect, test } from "vitest";

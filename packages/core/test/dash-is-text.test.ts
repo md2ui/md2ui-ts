@@ -1,4 +1,4 @@
-// A spaced ` - ` is a dash, never a cut (md2ui 4d39864; md2ui's
+// A spaced ` - ` is a dash, never a cut (md2ui's
 // `tests/dash_is_text_tests.py`): ` | ` (and ` || `) is the only inline cut. A value range
 // was never cut, and `\-` still prints a dash.
 import { describe, expect, it } from "vitest";

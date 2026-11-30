@@ -59,8 +59,8 @@ const PICTURE_RE = compile(String.raw`(\[${IMAGE}\]\(${LINK_DESTINATION}\)|${IMA
 // py: re.compile(r"(`[^`]+`)")
 export const INLINE_CODE_RE = compile(String.raw`(\x60[^\x60]+\x60)`);
 
-// A painted rule: `---`, or `___` and `***`, CommonMark's other spellings of it (until
-// md2ui fa338bd and 1e9e92c the stop, now `;;;`, and the section stop, now `<<<`).
+// A painted rule: `---`, or `___` and `***`, CommonMark's other spellings of it. The stop
+// (`;;;`) and the section closer (`<<<`) are md2ui's own marks, below.
 // py: re.compile(r"^[ \t]*([-_*])(?:[ \t]*\1){2,}[ \t]*$")
 export const HORIZONTAL_RULE_RE = compile(String.raw`^[ \t]*([-_*])(?:[ \t]*\1){2,}[ \t]*$`);
 // THE STOP, an invisible break: it only cuts, ending the run it sits in and the `|||`
@@ -73,8 +73,8 @@ const CONTENT_BREAK_RE = compile(String.raw`^[ \t]*;(?:[ \t]*;){2,}[ \t]*$`);
 const SECTION_STOP_RE = compile(String.raw`^<<<[ \t]*$`);
 // The column divider, with its optional weight, wide weight or condition: exactly three
 // pipes in column 0 (an indented one belongs to a list item, `scopeItemDividers`), never
-// spaced or longer, since `| | |` and `||||` are GFM table rows of empty cells. `:::` was
-// its spelling until md2ui fa7e09b: now text.
+// spaced or longer, since `| | |` and `||||` are GFM table rows of empty cells. `:::` is
+// text.
 // py: re.compile(
 // py:     r"^\|\|\|[ \t]*(\d+(?:\.\d+)?)?"
 // py:     r"(?:[ \t]+(\d+(?:\.\d+)?)|[ \t]*([<>]))?[ \t]*$"

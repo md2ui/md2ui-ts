@@ -1,5 +1,5 @@
 // md2ui markdown_classified_multi_tests.test_a_list_item_that_is_wholly_a_quote_becomes_the_quote
-// (md2ui f5589d8): a list item whose whole content is one quote absorbs it and becomes the quote.
+// A list item whose whole content is one quote absorbs it and becomes the quote.
 import { expect, test } from "vitest";
 import { groupDocument, groupPhases } from "../src/group/grouper.ts";
 import { RegexKit } from "../src/group/py/re.ts";

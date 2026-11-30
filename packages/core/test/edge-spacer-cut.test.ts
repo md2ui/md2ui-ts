@@ -1,4 +1,4 @@
-// A cut beside a spacer at a line's edge goes with the spacer (md2ui 596dee9; md2ui's
+// A cut beside a spacer at a line's edge goes with the spacer (md2ui's
 // `tests/spacer_tests.py` `test_a_cut_beside_an_edge_spacer_goes_with_it`). The ` | `
 // or ` || ` left at the edge a `+++` came off has a piece on one side only, so it
 // separates nothing: the line reads as the same line written without it.

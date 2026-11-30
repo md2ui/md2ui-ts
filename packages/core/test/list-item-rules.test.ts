@@ -1,8 +1,8 @@
-// A rule written among a list's items (md2ui bf1a6e4; md2ui's
+// A rule written among a list's items (md2ui's
 // `tests/list_item_rules_tests.py`). Where it is written says what it means: indented,
 // with the item going on right after it, a divider inside that item; at column 0 with
 // indented lines after it, a line between two items whose lines open the next item's
-// card, or, when that item is a bare marker (`-` alone, md2ui 28b1802), its text; between
+// card, or, when that item is a bare marker (`-` alone), its text; between
 // two items, after the list, or before a blank line, a break as before.
 import { expect, it } from "vitest";
 import { groupDocument } from "../src/group/grouper.ts";

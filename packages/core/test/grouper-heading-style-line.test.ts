@@ -1,4 +1,4 @@
-// A `= #` line is text styled as that heading level (md2ui 60f0f5b; md2ui's
+// A `= #` line is text styled as that heading level (md2ui's
 // `tests/markdown_preprocessing_tests.py`): it opens no section and takes only the
 // heading's text style, never its box (md2ui ADR-409).
 import { expect, test } from "vitest";

@@ -1,4 +1,4 @@
-// The stop, `;;;` (md2ui fa338bd; md2ui's `tests/stop_tests.py`). `;;;` alone on its
+// The stop, `;;;` (md2ui's `tests/stop_tests.py`). `;;;` alone on its
 // line takes every job `___` had: an invisible break that stays in the tree and ends
 // the run it sits in (tiles, sections, rows), lifted out of a section whose last line
 // it is through every level that ends there, and ending a `|||` row and its run. It no

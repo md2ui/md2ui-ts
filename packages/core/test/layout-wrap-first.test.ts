@@ -5,7 +5,7 @@
 // read the placed boxes: a `y` says which line a piece is on. The fake measurer draws
 // text narrower than md2ui's fonts, so they are narrower (400, not 500) and the dish
 // longer than md2ui's, or their lines would fit without wrapping first. A table is one
-// whole piece (md2ui 786b46d): its columns keep the width their cells need on one line.
+// whole piece: its columns keep the width their cells need on one line.
 import { describe, expect, it } from "vitest";
 import { GroupNode, type NodeType } from "../src/group/node.ts";
 import { batchWidth } from "../src/layout/node-units.ts";

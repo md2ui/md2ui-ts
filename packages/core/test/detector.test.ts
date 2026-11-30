@@ -123,7 +123,7 @@ test("lines holding a dotted non-amount or a bare hour group", () => {
     expect(groupMarkdown(line).children.length).toBeGreaterThan(0);
 });
 
-// md2ui 22c51ca (markdown_data_point_tests, data_point_detector_date_range_tests): a guard
+// md2ui markdown_data_point_tests, data_point_detector_date_range_tests: a guard
 // type keeps its span but builds no value; a guard parser that can reject a match still does.
 test("guard data points carry no value, and a rejecting guard still rejects", () => {
   const guards = [

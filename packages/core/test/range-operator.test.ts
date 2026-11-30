@@ -1,4 +1,4 @@
-// A range's operator is a hyphen, an en dash or `to` (md2ui e04fd33; md2ui's
+// A range's operator is a hyphen, an en dash or `to` (md2ui's
 // `tests/data_point_detector_range_op_tests.py`). It was the class `[-–to]+`, so any run
 // of those letters joined two values (`10ot20%`). An em dash stays a sentence break.
 import { expect, test } from "vitest";

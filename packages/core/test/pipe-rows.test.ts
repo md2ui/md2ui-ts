@@ -1,6 +1,6 @@
-// `|||` rows (md2ui fa7e09b; md2ui's `tests/pipe_rows_tests.py`). `|||` alone on its
-// line, in column 0, divides a row into cells: what `:::` did until 2026-11-25, with
-// every option carried over (`|||2`, `||| 1 1.5`, `||| 1 >`, the mistyped fallback).
+// `|||` rows (md2ui's `tests/pipe_rows_tests.py`). `|||` alone on its
+// line, in column 0, divides a row into cells, with
+// its options: `|||2`, `||| 1 1.5`, `||| 1 >`, the mistyped fallback.
 // `| | |` and `||||` are GFM table rows of empty cells, an indented `|||` is a list
 // item's, a `|||` right under a table ends it, and a leftover `:::` is text. md2ui's
 // `check` test (`colon-divider`) is not ported: `check` is not.
@@ -123,7 +123,7 @@ describe("a leftover `:::`", () => {
   });
 });
 
-// md2ui 489ad13: a section starts at its heading. A section's cell 1 is everything from
+// A section starts at its heading. A section's cell 1 is everything from
 // its heading down to its first `|||`, blank lines or not; what is written above a
 // heading joins its section only inside the heading's group, `[` … `]`.
 describe("a section", () => {

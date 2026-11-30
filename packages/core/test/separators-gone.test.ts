@@ -1,4 +1,4 @@
-// `## Separators` is gone: a cut draws a rule or nothing (md2ui 986fbb2; md2ui's
+// `## Separators` is gone: a cut draws a rule or nothing (md2ui's
 // `tests/separator_display_tests.py`). `Bar: show` and `Dash: show` no longer paint the
 // `|` back into a gap; a literal one is written escaped, and a line comes from
 // ` || ` or `## Vertical Rule` `Draw: yes`.
@@ -28,7 +28,7 @@ test("a cut draws no glyph back, whatever `## Separators` said", () => {
 
 test("a drawn separator is always a rule", () => {
   const list = painted("Alpha | Beta - Gamma", `${OLD}## Vertical Rule\nDraw: yes\n`);
-  // A spaced ` - ` is text (md2ui 4d39864): only the ` | ` gap draws.
+  // A spaced ` - ` is text: only the ` | ` gap draws.
   expect(texts(list)).toEqual(["Alpha", "Beta - Gamma"]);
   expect(rules(list)).toHaveLength(1);
 });
