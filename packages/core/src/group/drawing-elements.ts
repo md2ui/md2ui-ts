@@ -257,6 +257,16 @@ function splitListContents(kit: RegexKit, node: GroupNode, ids: IdMint): void {
   let marker =
     node.type === "task_open" || node.type === "task_done" ? node.type === "task_done" : null;
   if (marker !== null && hasControl(node)) marker = null;
+  if (marker !== null && node.children[0]?.type === "blockquote") {
+    // `- [ ] > a`: the item is a quote, and its box marks the ITEM, as a bullet
+    // does, before the quote. The first-leaf walk below would put it inside the
+    // quote, beside its first line. The box is never in the quote's text: the block
+    // splitter keeps a written box only when the line goes on with something other
+    // than `>`.
+    node.children.unshift(control(marker, null, true));
+    inheritGlue(node, node.children, ids);
+    marker = null;
+  }
   let markerUrl: string | null = null;
   if (marker !== null) markerUrl = takeMarker(kit, node)[1];
   if (marker !== null && node.authored_align && !node.align_group) {

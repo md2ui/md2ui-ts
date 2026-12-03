@@ -10,12 +10,16 @@ import { RegexKit } from "../src/group/py/re.ts";
 const kit = new RegexKit();
 
 // A list item whose only content is a quote, in every item kind the list splitter
-// reads: its marker as written and the item's type.
-const QUOTE_ITEM_MARKERS: readonly (readonly [string, NodeType])[] = [
-  ["- ", "list_item"],
-  ["* ", "list_item"],
-  ["1. ", "ordered_item"],
-  ["2) ", "ordered_item"],
+// reads: its marker as written, the item's type, and, for a task, the `checked` its
+// box carries.
+const QUOTE_ITEM_MARKERS: readonly (readonly [string, NodeType, boolean | null])[] = [
+  ["- ", "list_item", null],
+  ["* ", "list_item", null],
+  ["1. ", "ordered_item", null],
+  ["2) ", "ordered_item", null],
+  ["- [ ] ", "task_open", false],
+  ["+ [x] ", "task_done", true],
+  ["* [X] ", "task_done", true],
 ];
 const ITEM_KINDS: readonly NodeType[] = QUOTE_ITEM_MARKERS.map(([, kind]) => kind);
 
@@ -30,10 +34,10 @@ function count(node: GroupNode, kind: NodeType): number {
 /**
  * Groups `frame` with `{item}` replaced by an item that is wholly a quote, of every
  * kind and of one line and two, and asserts the tree holds exactly that item,
- * holding the quote.
+ * holding the quote, with a task's box on the item.
  */
 function assertItemsKeepTheirQuote(frame: string): void {
-  for (const [marker, kind] of QUOTE_ITEM_MARKERS) {
+  for (const [marker, kind, checked] of QUOTE_ITEM_MARKERS) {
     const pad = " ".repeat(marker.length);
     for (const lines of [["a"], ["a", "b"]]) {
       const body = `${marker}> ${lines[0]}${lines
@@ -49,11 +53,23 @@ function assertItemsKeepTheirQuote(frame: string): void {
       ).toHaveLength(1);
       const item = found[0] as GroupNode;
       expect([item.type, item.content], markdown).toEqual([kind, ""]);
-      expect(
-        item.children.map((c) => c.type),
-        markdown,
-      ).toEqual(["blockquote"]);
-      const quote = item.children[0] as GroupNode;
+      const quote = item.children.at(-1) as GroupNode;
+      if (checked === null) {
+        expect(
+          item.children.map((c) => c.type),
+          markdown,
+        ).toEqual(["blockquote"]);
+      } else {
+        // The box is the item's own child, before the quote: the marker belongs to
+        // the item, not to the quote's first line.
+        expect(
+          item.children.map((c) => c.type),
+          markdown,
+        ).toEqual(["drawing_element", "blockquote"]);
+        const box = item.children[0] as GroupNode;
+        expect(box.drawing_element, markdown).toMatchObject({ checked, marker: true });
+        expect(count(quote, "drawing_element"), markdown).toBe(0);
+      }
       expect([quote.content, quote.children.map((c) => [c.type, c.content])], markdown).toEqual(
         lines.length === 1
           ? ["a", []]
