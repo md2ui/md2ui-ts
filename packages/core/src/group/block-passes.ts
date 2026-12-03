@@ -218,8 +218,11 @@ export function subgroupContent(
 }
 
 /**
- * md2ui: `_subgroup_content_classified_multi`. One walk applying several splitters:
- * the first that splits a node hands its pieces to the rest.
+ * md2ui: `_subgroup_content_classified_multi`. One walk applying several splitters.
+ * The first that matches a node either nests children, which take the remaining
+ * splitters, or absorbs its one piece, and the loop goes on with the next splitter
+ * on the node itself. Both go through `applySplitterPieces`, so a piece is absorbed
+ * or nested by one rule on either path.
  */
 export function subgroupContentClassifiedMulti(
   kit: RegexKit,
@@ -244,9 +247,18 @@ export function subgroupContentClassifiedMulti(
     if (!node.content) continue;
     const result = splitter(kit, node.content);
     if (result === null) continue;
-    if (applySplitterPieces(ids, node, result).length > 0) {
+    const nested = applySplitterPieces(ids, node, result);
+    if (nested.length > 0) {
+      // The pieces just nested take the remaining splitters by the same rule as
+      // `node`: absorbed only into a TEXT or SEGMENT, nested under anything else.
+      // So a list item that is wholly a quote stays the item and holds the quote,
+      // whichever node its text was on: the tree this loop reaches anyway when the
+      // list piece was absorbed into a TEXT and the next splitter runs on the item.
       for (const remaining of splitters.slice(i + 1)) {
-        for (const child of [...node.children]) applySplitterRecursive(kit, child, remaining);
+        for (const child of nested) {
+          const pieces = child.content ? remaining(kit, child.content) : null;
+          if (pieces !== null) applySplitterPieces(ids, child, pieces);
+        }
       }
       break;
     }
@@ -287,26 +299,6 @@ export function applySplitterPieces(
   node.content = "";
   node.applicable = null;
   return children;
-}
-
-/**
- * md2ui: `_apply_splitter_recursive`. One splitter, depth-first, absorbing a single
- * whole-content piece into a node of ANY kind (a list item that is wholly a quote
- * becomes the quote). It only ever absorbs: the one splitter it is handed is
- * `splitBlockquote` (the list splitter's follower), which returns exactly one piece,
- * and the items the list splitter just made have no children at Phase 2.
- */
-function applySplitterRecursive(kit: RegexKit, node: GroupNode, splitter: Splitter): void {
-  for (const child of [...node.children]) applySplitterRecursive(kit, child, splitter);
-  flattenEmptyText(node);
-  if (!node.content) return;
-  const result = splitter(kit, node.content);
-  if (result === null) return;
-  const only = result[0];
-  if (result.length === 1 && only !== undefined && node.children.length === 0) {
-    node.type = only[0];
-    node.content = only[1];
-  }
 }
 
 /**
