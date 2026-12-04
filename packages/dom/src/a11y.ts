@@ -28,7 +28,7 @@ import type {
 } from "@md2ui/contracts";
 import type { SceneText } from "@md2ui/core";
 import type { ScrollOffset } from "@md2ui/painter-canvas";
-import { createWaiting, type Waiting } from "./actions.ts";
+import { createWaiting, linkOpening, type Waiting } from "./actions.ts";
 import { followOffsets, scrollerOver } from "./block-scroll.ts";
 import { createWords, type Unfitted } from "./selectable.ts";
 
@@ -122,6 +122,15 @@ function controlFor(payload: TargetPayload): { tag: string; role: string | null 
   return { tag: "button", role: null };
 }
 
+/**
+ * Where a link's or an anchor's control leads: an anchor's `#id`, a link's URL as
+ * activation opens it (`linkOpening`), or null for a link activation refuses.
+ */
+function destination(payload: TargetPayload): string | null {
+  if (payload.kind === "anchor") return payload.href ?? "#";
+  return linkOpening(payload.href ?? "", location.href)?.url ?? null;
+}
+
 /** A layer inside `container`; `live` is the live region. */
 export function createAccessibilityLayer(
   container: HTMLElement,
@@ -155,14 +164,21 @@ export function createAccessibilityLayer(
     const { tag, role } = controlFor(payload);
     const el = make(`t:${target.ordinal}`, tag);
     place(el, target.rect, model.originX, top);
-    setAttr(el, "role", role);
+    const href = tag === "a" ? destination(payload) : null;
+    // A link activation refuses has no `href`, so nothing around the layer's click (a
+    // context menu's "Copy link address", a screen reader's list of links) finds where it
+    // points. It stays a link that Tab reaches and Enter activates: the action is still
+    // reported, and the host decides what it means.
+    const refused = tag === "a" && href === null;
+    setAttr(el, "role", refused ? "link" : role);
     setAttr(el, "aria-label", name);
     const state = model.states.get(target.ordinal);
     const agentBound = payload.kind !== "link" && payload.kind !== "anchor";
     const unavailable = (agentBound && model.disabled) || waiting(target);
     setAttr(el, "aria-disabled", unavailable ? "true" : null);
     if (tag === "a") {
-      setAttr(el, "href", payload.href ?? "#");
+      setAttr(el, "href", href);
+      setAttr(el, "tabindex", refused ? "0" : null);
     }
     if (role === "checkbox" || role === "radio") {
       const checked = state?.kind === "checked" ? state.checked : (payload.checked ?? false);
@@ -208,6 +224,14 @@ export function createAccessibilityLayer(
         event.preventDefault();
         handlers.activate(target.ordinal);
       };
+      // Enter activates a link with an `href` natively, and a refused one here.
+      el.onkeydown = refused
+        ? (event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            handlers.activate(target.ordinal);
+          }
+        : null;
     }
     return el;
   };
