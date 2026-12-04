@@ -19,8 +19,9 @@
 //   group holding one line is that line.
 // - Groups do not count toward the card depth limit.
 import { HEADING_PATTERN } from "./block-ast.ts";
-import { type BracketConstruct, scanLinks } from "./constructs.ts";
+import type { BracketConstruct } from "./constructs.ts";
 import type { IdMint } from "./ids.ts";
+import { scanLinks } from "./link-scan.ts";
 import type { GroupNode } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { lstrip } from "./py/str.ts";
