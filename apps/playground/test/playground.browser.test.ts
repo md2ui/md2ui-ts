@@ -13,9 +13,9 @@ const views = (thread: HTMLElement) =>
   })[];
 
 function control(view: HTMLElement, label: string): HTMLElement | undefined {
-  return [...(view.shadowRoot?.querySelectorAll<HTMLElement>(".layer > *") ?? [])].find(
-    (el) => el.getAttribute("aria-label") === label,
-  );
+  return [
+    ...(view.shadowRoot?.querySelectorAll<HTMLElement>(":is(.layer, .group) > :not(.group)") ?? []),
+  ].find((el) => el.getAttribute("aria-label") === label);
 }
 
 test("a streamed message, a tap over the wire, and a reply that replaces it", async () => {

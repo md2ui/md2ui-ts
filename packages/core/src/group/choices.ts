@@ -15,7 +15,7 @@ import type { RegexKit } from "./py/re.ts";
 export const CHOICE_HINT = "choice";
 
 /** md2ui: `choice_of`. The choice a button's raw `[label](agent:…)` content is an option of. */
-function choiceOf(kit: RegexKit, content: string): string | null {
+export function choiceOf(kit: RegexKit, content: string): string | null {
   const url = linkDestination(kit, content) ?? "";
   const [u, hints] = splitMd2uiParams(kit, destinationUrl(url));
   return u.slice(0, 6).toLowerCase() === "agent:" ? hints.get(CHOICE_HINT) || null : null;

@@ -10,13 +10,17 @@ import type {
   GroupingNode,
   HitTarget,
   HostState,
+  OutlineGroup,
   OutlineItem,
   PageBackground,
   Paint,
+  Rect,
   ResolvedTheme,
 } from "@md2ui/contracts";
 import { parseInlineSpans } from "../actions/inline-spans.ts";
 import { actionTargets, type DocumentTarget } from "../actions/targets.ts";
+import { choiceOf } from "../group/choices.ts";
+import { isListItem } from "../group/drawing-elements.ts";
 import { copiedText } from "../measure/code-blocks.ts";
 import { filled } from "../measure/layers.ts";
 import { effectiveLeafNode, hint, type Props } from "../measure/leaf-kit.ts";
@@ -26,7 +30,7 @@ import { imageAlt } from "../utils/image-params.ts";
 import type { BgStack, LayoutBox, Scene } from "./boxes.ts";
 import { drawBox } from "./draw/content.ts";
 import type { CodeHighlighter, Draw } from "./draw/context.ts";
-import { css, pen, roundShape } from "./draw/pen.ts";
+import { css, pen, roundShape, union } from "./draw/pen.ts";
 import { fixedPins } from "./draw/pins.ts";
 import { drawSections } from "./draw/sections.ts";
 import { paintSegmented, type SegmentedRun, segmentedRuns } from "./draw/segmented.ts";
@@ -205,10 +209,82 @@ function boxItem(sizer: Sizer, box: LayoutBox, nd: SizedNode | null): OutlineIte
   return shown.trim() === "" ? null : { role: "text", text: shown, bounds };
 }
 
+/** A structure a node opens in the outline (`OutlineGroup`), by the key it is listed under. */
+interface Frame {
+  readonly group: OutlineGroup;
+  readonly key: string;
+  /** A radio group's label (`OutlineItem`'s `name`). */
+  readonly name: string;
+}
+
+/**
+ * The structures each node opens, from the grouper's tree (md2ui ADR-100): a table its
+ * flag marks (`table_group`), its header and body rows, its cells; a list for each run
+ * of sibling items (`isListItem`), and an item for each; and a radio group for
+ * each run of two or more sibling buttons of one choice (md2ui `choice_of`), named by the
+ * text the document writes just before the run, whose node is then in `labels`.
+ */
+function framesOf(sizer: Sizer, grouping: GroupingNode, labels: Set<string>): Map<string, Frame[]> {
+  const frames = new Map<string, Frame[]>();
+  const add = (id: string, frame: Frame): void => {
+    frames.set(id, [...(frames.get(id) ?? []), frame]);
+  };
+  const choice = (n: GroupingNode): string | null =>
+    n.type === "link" ? choiceOf(sizer.leaves.kit, n.content) : null;
+  /** `prev` when it is a text leaf, which a run written just after it is labelled by. */
+  const label = (prev: GroupingNode | undefined): GroupingNode | null =>
+    prev !== undefined &&
+    prev.children.length === 0 &&
+    (prev.type === "text" || prev.type === "key")
+      ? prev
+      : null;
+  /** `prev` is the sibling just before `n`, if any. */
+  const visit = (n: GroupingNode, prev: GroupingNode | undefined): void => {
+    if (n.table_group === true) add(n.node_id, { group: "table", key: n.node_id, name: "" });
+    if (n.type === "table_header" || n.type === "table_row") {
+      add(n.node_id, { group: "row", key: n.node_id, name: "" });
+    }
+    if (n.type === "table_cell") {
+      const group = n.table_role === "header" ? "columnheader" : "cell";
+      add(n.node_id, { group, key: n.node_id, name: "" });
+    }
+    const kids = n.children;
+    for (let i = 0; i < kids.length; ) {
+      const first = kids[i] as GroupingNode;
+      const name = choice(first);
+      const alike = (k: GroupingNode): boolean =>
+        name === null ? isListItem(k.type) : choice(k) === name;
+      let end = i + 1;
+      while (end < kids.length && alike(kids[end] as GroupingNode)) end++;
+      if (name === null && isListItem(first.type)) {
+        const list: Frame = { group: "list", key: first.node_id, name: "" };
+        for (const item of kids.slice(i, end)) {
+          add(item.node_id, list);
+          add(item.node_id, { group: "listitem", key: item.node_id, name: "" });
+        }
+      } else if (name !== null && end - i >= 2) {
+        // The run is all of `n`, or a part of it.
+        const by = label(end - i === kids.length ? prev : kids[i - 1]);
+        if (by !== null) labels.add(by.node_id);
+        const text = by === null ? "" : cleanLabel(shownText(sizer, by.content));
+        const radios: Frame = { group: "radiogroup", key: first.node_id, name: text };
+        for (const option of kids.slice(i, end)) add(option.node_id, radios);
+      } else end = i + 1;
+      i = end;
+    }
+    kids.forEach((kid, k) => {
+      visit(kid, kids[k - 1]);
+    });
+  };
+  visit(grouping, undefined);
+  return frames;
+}
+
 /**
  * The semantic outline in document order: each box's item, a node's targets after its
  * own item, and a link card's target before the first box inside it, as `action_targets`
- * orders them.
+ * orders them. The structures of the grouper's tree open around the items of their
+ * nodes' boxes (`framesOf`); a box no node holds (a list marker) leaves them as they are.
  */
 function outlineOf(
   sizer: Sizer,
@@ -216,7 +292,7 @@ function outlineOf(
   grouping: GroupingNode,
   targets: readonly DocumentTarget[],
 ): OutlineItem[] {
-  const parents = new Map<string, string>();
+  const parents = new Map<string, GroupingNode>();
   /** A task box's or slider's label (the grouper's), by its node. */
   const controlLabels = new Map<string, string>();
   const visit = (n: GroupingNode): void => {
@@ -225,11 +301,14 @@ function outlineOf(
       controlLabels.set(n.node_id, payload.label ?? "");
     }
     for (const child of n.children) {
-      parents.set(child.node_id, n.node_id);
+      parents.set(child.node_id, n);
       visit(child);
     }
   };
   visit(grouping);
+  /** The text nodes a radio group is named by, read once, as its name. */
+  const groupLabels = new Set<string>();
+  const frames = framesOf(sizer, grouping, groupLabels);
   const byNode = new Map<string, DocumentTarget[]>();
   for (const t of targets) byNode.set(t.node_id, [...(byNode.get(t.node_id) ?? []), t]);
   // A task box or slider is named by the words beside it (the grouper's `label`). The
@@ -238,10 +317,29 @@ function outlineOf(
   const labels = new Map<string, Set<string>>();
   for (const t of targets) {
     const label = controlLabels.get(t.node_id) ?? "";
-    const parent = parents.get(t.node_id);
+    const parent = parents.get(t.node_id)?.node_id;
     if (label === "" || t.action === null || parent === undefined) continue;
     labels.set(parent, (labels.get(parent) ?? new Set()).add(cleanLabel(shownText(sizer, label))));
   }
+  // Each placed box's nodes, outermost first, and the structures they open.
+  const chains = scene.boxes.map((box) => {
+    const chain: string[] = [];
+    for (let at = box.content_id ?? undefined; at !== undefined; at = parents.get(at)?.node_id) {
+      chain.unshift(at);
+    }
+    return chain;
+  });
+  const bounds = new Map<string, Rect>();
+  scene.boxes.forEach((box, i) => {
+    const rect = { x: box.x, y: box.y, width: box.width, height: box.height };
+    for (const id of chains[i] as string[]) {
+      for (const { group, key } of frames.get(id) ?? []) {
+        const at = `${group}:${key}`;
+        const was = bounds.get(at);
+        bounds.set(at, was === undefined ? rect : union(was, rect));
+      }
+    }
+  });
   const listed = new Set<string>();
   const out: OutlineItem[] = [];
   const listTargets = (id: string): void => {
@@ -253,13 +351,34 @@ function outlineOf(
     }
   };
   const isLabel = (id: string, item: OutlineItem): boolean =>
-    item.role === "text" && labels.get(parents.get(id) ?? "")?.has(cleanLabel(item.text)) === true;
-  for (const box of scene.boxes) {
+    item.role === "text" &&
+    (groupLabels.has(id) ||
+      labels.get(parents.get(id)?.node_id ?? "")?.has(cleanLabel(item.text)) === true);
+  /** The structures open, outermost first, and how often each key has opened. */
+  const open: string[] = [];
+  const opened = new Map<string, number>();
+  scene.boxes.forEach((box, i) => {
     const id = box.content_id;
+    const chain = chains[i] as string[];
     if (id !== null) {
-      const chain: string[] = [];
-      for (let up = parents.get(id); up !== undefined; up = parents.get(up)) chain.unshift(up);
-      for (const up of chain) listTargets(up);
+      const wanted = chain.flatMap((n) => (frames.get(n) ?? []).map((f) => `${f.group}:${f.key}`));
+      let kept = 0;
+      while (kept < open.length && open[kept] === wanted[kept]) kept++;
+      for (; open.length > kept; open.pop()) out.push({ role: "close" });
+      let at = 0;
+      for (const n of chain) {
+        for (const { group, key, name } of frames.get(n) ?? []) {
+          if (at++ < kept) continue;
+          const frame = `${group}:${key}`;
+          open.push(frame);
+          // A structure its boxes leave and come back to opens again, under a key of its own.
+          const times = opened.get(frame) ?? 0;
+          opened.set(frame, times + 1);
+          const unique = times === 0 ? frame : `${frame}~${times}`;
+          out.push({ role: "open", group, key: unique, bounds: bounds.get(frame) as Rect, name });
+        }
+        if (n !== id) listTargets(n);
+      }
     }
     const nd = effectiveLeafNode(
       id === null ? null : (sizer.index.get(id) ?? null),
@@ -273,7 +392,8 @@ function outlineOf(
         out.push({ role: "copy", nodeId: id });
       }
     }
-  }
+  });
+  for (; open.length > 0; open.pop()) out.push({ role: "close" });
   return out;
 }
 

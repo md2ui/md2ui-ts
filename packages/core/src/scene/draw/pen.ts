@@ -97,7 +97,8 @@ function grow(r: Rect, d: number, dx = 0, dy = 0): Rect {
   return { x: r.x - d + dx, y: r.y - d + dy, width: r.width + 2 * d, height: r.height + 2 * d };
 }
 
-function union(a: Rect, b: Rect): Rect {
+/** The rect holding both. */
+export function union(a: Rect, b: Rect): Rect {
   const x = Math.min(a.x, b.x);
   const y = Math.min(a.y, b.y);
   return {

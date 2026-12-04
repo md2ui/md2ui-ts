@@ -99,7 +99,7 @@ import {
   isGenericFamily,
   loadFonts,
 } from "@md2ui/text-pretext";
-import { createAccessibilityLayer } from "./a11y.ts";
+import { createAccessibilityLayer, GROUP } from "./a11y.ts";
 import { createWaiting, linkOpening, sliderValue, stepped, type Tap, tap } from "./actions.ts";
 import { SCROLLER } from "./block-scroll.ts";
 import { carriedStates, type ShownDocument, standingStates } from "./carried.ts";
@@ -154,21 +154,21 @@ canvas { display: block; }
 .back { position: sticky; top: 0; left: 0; z-index: -1; pointer-events: none; }
 .fade { position: absolute; left: 0; top: 0; pointer-events: none; }
 .layer { position: absolute; inset: 0; pointer-events: none; }
-.layer > * {
+:is(.layer, .${GROUP}) > * {
   position: absolute; box-sizing: border-box; margin: 0; padding: 0; border: 0;
   background: transparent; color: transparent; font-size: 1px; line-height: 1;
   overflow: hidden; white-space: nowrap;
 }
-.layer > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-.layer > [role=slider]:not([aria-disabled]):not([data-count]) {
+:is(.layer, .${GROUP}) > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+:is(.layer, .${GROUP}) > [role=slider]:not([aria-disabled]):not([data-count]) {
   pointer-events: auto; touch-action: none; z-index: 1;
 }
-.layer > .${SCROLLER} {
+:is(.layer, .${GROUP}) > .${SCROLLER} {
   overflow: auto; pointer-events: auto; scrollbar-width: none; touch-action: pan-x pan-y;
 }
 .${SCROLLER}::-webkit-scrollbar { display: none; }
 .${SCROLLER} > div { position: relative; overflow: hidden; }
-.layer > .${WORDS} { overflow: visible; }
+:is(.layer, .${GROUP}) > :is(.${WORDS}, .${GROUP}) { overflow: visible; }
 .${WORDS} { white-space: pre; }
 .${WORDS} > span {
   position: absolute; white-space: pre; transform-origin: 0 0; pointer-events: auto;

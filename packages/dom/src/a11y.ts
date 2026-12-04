@@ -17,6 +17,14 @@
 //
 // Elements are keyed and updated in place, never rebuilt, so a control keeps focus
 // when its state changes under it (a press shows it pending), and a scroller its offset.
+//
+// Tables, lists and radio groups hold their items as the outline nests them: a `div` with
+// the structure's role, placed over the boxes inside it, whose children are placed
+// relative to it. ARIA roles, not `<table>` or `<ul>`: the elements are absolutely
+// placed, which takes a table's parts out of table layout (WebKit then drops a native
+// table's semantics), and a list unstyled loses its own in WebKit as well. A choice is
+// one Tab stop, as a native radio group is: its chosen option, else its first, with the
+// arrow keys moving between its options and Space or Enter choosing one.
 import type {
   DisplayList,
   HitTarget,
@@ -122,6 +130,32 @@ function controlFor(payload: TargetPayload): { tag: string; role: string | null 
   return { tag: "button", role: null };
 }
 
+/** The keys that move between a choice's options, and which way. */
+const ARROWS: Readonly<Record<string, number>> = Object.freeze({
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+});
+
+/**
+ * A choice's options as one Tab stop (ARIA APG radio group): its chosen option, else its
+ * first. The arrow keys move between them, round; choosing stays with Space and Enter,
+ * which report an action as a tap does, so moving never sends one.
+ */
+function choiceStops(options: readonly HTMLElement[]): void {
+  const stop = options.find((el) => el.getAttribute("aria-checked") === "true") ?? options[0];
+  options.forEach((el, i) => {
+    setAttr(el, "tabindex", el === stop ? null : "-1");
+    el.onkeydown = (event) => {
+      const step = ARROWS[event.key];
+      if (step === undefined) return;
+      event.preventDefault();
+      options[(i + step + options.length) % options.length]?.focus();
+    };
+  });
+}
+
 /**
  * Where a link's or an anchor's control leads: an anchor's `#id`, a link's URL as
  * activation opens it (`linkOpening`), or null for a link activation refuses.
@@ -129,6 +163,17 @@ function controlFor(payload: TargetPayload): { tag: string; role: string | null 
 function destination(payload: TargetPayload): string | null {
   if (payload.kind === "anchor") return payload.href ?? "#";
   return linkOpening(payload.href ?? "", location.href)?.url ?? null;
+}
+
+/** The class of a structure's element, whose children are placed relative to it. */
+export const GROUP = "group";
+
+/** Where the elements of one parent are placed from: content space's origin in it. */
+interface Frame {
+  readonly el: HTMLElement;
+  readonly x: number;
+  readonly y: number;
+  readonly children: HTMLElement[];
 }
 
 /** A layer inside `container`; `live` is the live region. */
@@ -159,11 +204,11 @@ export function createAccessibilityLayer(
     name: string,
     model: LayerModel,
     waiting: Waiting,
-    top: number,
+    frame: Frame,
   ): HTMLElement => {
     const { tag, role } = controlFor(payload);
     const el = make(`t:${target.ordinal}`, tag);
-    place(el, target.rect, model.originX, top);
+    place(el, target.rect, frame.x, frame.y);
     const href = tag === "a" ? destination(payload) : null;
     // A link activation refuses has no `href`, so nothing around the layer's click (a
     // context menu's "Copy link address", a screen reader's list of links) finds where it
@@ -176,18 +221,16 @@ export function createAccessibilityLayer(
     const agentBound = payload.kind !== "link" && payload.kind !== "anchor";
     const unavailable = (agentBound && model.disabled) || waiting(target);
     setAttr(el, "aria-disabled", unavailable ? "true" : null);
-    if (tag === "a") {
-      setAttr(el, "href", href);
-      setAttr(el, "tabindex", refused ? "0" : null);
-    }
+    if (tag === "a") setAttr(el, "href", href);
+    // A choice's options are one Tab stop, which `choiceStops` sets once all are known.
+    setAttr(el, "tabindex", refused || payload.slider !== undefined ? "0" : null);
     if (role === "checkbox" || role === "radio") {
       const checked = state?.kind === "checked" ? state.checked : (payload.checked ?? false);
       setAttr(el, "aria-checked", String(checked));
-    }
+    } else setAttr(el, "aria-checked", null);
     if (payload.slider !== undefined) {
       const value = state?.kind === "value" ? state.value : payload.slider.value;
       sliderValues.set(target.ordinal, value);
-      setAttr(el, "tabindex", "0");
       setAttr(el, "aria-valuemin", "0");
       setAttr(el, "aria-valuemax", String(payload.slider.max));
       setAttr(el, "aria-valuenow", String(value));
@@ -259,7 +302,13 @@ export function createAccessibilityLayer(
       }
       const waiting = createWaiting(model.states, model.list.targets);
       const scrollers = new Map<HTMLElement, string>();
-      const order: HTMLElement[] = [];
+      /** Each parent's children in document order: the layer's own first. */
+      const root: Frame = { el: container, x: model.originX, y: top, children: [] };
+      const frames: Frame[] = [root];
+      const parents: Frame[] = [root];
+      let frame = root;
+      /** Each choice's options in document order: one Tab stop, the arrows between them. */
+      const choices = new Map<string, HTMLElement[]>();
       headings = [];
       const unfitted: Unfitted[] = [];
       /** Fills `el` with item `index`'s words, placed from `at`, or with `text` when it paints none. */
@@ -277,31 +326,48 @@ export function createAccessibilityLayer(
         const key = `l:${index}`;
         if (model.text === null) {
           const kept = elements.get(key);
-          if (kept !== undefined) order.push(kept);
+          if (kept !== undefined) frame.children.push(kept);
           return;
         }
         const group = model.text.loose.get(index);
         if (group === undefined) return;
         const el = make(key, "div");
-        el.style.left = `${model.originX}px`;
-        el.style.top = `${top}px`;
+        el.style.left = `${frame.x}px`;
+        el.style.top = `${frame.y}px`;
         setAttr(el, "aria-hidden", "true");
         words.fill(el, model.text, group, 0, 0, unfitted);
-        order.push(el);
+        frame.children.push(el);
       };
       model.outline.forEach((item, index) => {
         loose(index);
+        if (item.role === "open") {
+          const el = make(`g:${item.key}`, "div");
+          setAttr(el, "class", GROUP);
+          place(el, item.bounds, frame.x, frame.y);
+          setAttr(el, "role", item.group);
+          setAttr(el, "aria-label", item.name === "" ? null : item.name);
+          frame.children.push(el);
+          frame = { el, x: -item.bounds.x, y: -item.bounds.y, children: [] };
+          frames.push(frame);
+          parents.push(frame);
+          return;
+        }
+        if (item.role === "close") {
+          parents.pop();
+          frame = parents[parents.length - 1] ?? root;
+          return;
+        }
         const block = item.role === "text" ? blocks.get(boxKey(item.bounds)) : undefined;
         if (block !== undefined && item.role === "text") {
           // Keyed by node, so it keeps its offset when a new document replaces this one.
           const el = make(`s:${block.nodeId}`, "div");
-          place(el, block.bounds, model.originX, top);
+          place(el, block.bounds, frame.x, frame.y);
           const lines = scrollerOver(el, block, (offset) =>
             handlers.scrolled(block.nodeId, offset),
           );
           fill(lines, index, block.bounds, item.text);
           scrollers.set(el, block.nodeId);
-          order.push(el);
+          frame.children.push(el);
           return;
         }
         if (item.role === "target") {
@@ -309,24 +375,30 @@ export function createAccessibilityLayer(
           const payload = model.payload(item.ordinal);
           // A disabled (`~~…~~`) target has no region: nothing to press.
           if (target !== undefined && payload !== undefined) {
-            order.push(targetControl(target, payload, item.name, model, waiting, top));
+            const el = targetControl(target, payload, item.name, model, waiting, frame);
+            if (payload.choice !== undefined) {
+              const options = choices.get(payload.choice);
+              if (options === undefined) choices.set(payload.choice, [el]);
+              else options.push(el);
+            }
+            frame.children.push(el);
           }
         } else if (item.role === "copy") {
           const target = copies.get(item.nodeId);
           if (target === undefined) return;
           const el = make(`c:${item.nodeId}`, "button");
-          place(el, target.rect, model.originX, top);
+          place(el, target.rect, frame.x, frame.y);
           setAttr(el, "aria-label", "Copy code");
           el.onclick = (event) => {
             event.preventDefault();
             handlers.copy(item.nodeId);
           };
-          order.push(el);
+          frame.children.push(el);
         } else {
           const tag =
             item.role === "heading" ? `h${item.level}` : item.role === "text" ? "p" : "div";
           const el = make(`n:${index}`, tag);
-          place(el, item.bounds, model.originX, top);
+          place(el, item.bounds, frame.x, frame.y);
           if (item.role === "heading") headings.push({ y: item.bounds.y, el });
           if (item.role === "image") {
             setAttr(el, "role", "img");
@@ -334,11 +406,13 @@ export function createAccessibilityLayer(
           } else {
             fill(el, index, item.bounds, item.text);
           }
-          order.push(el);
+          frame.children.push(el);
         }
       });
+      frame = root;
       loose(model.outline.length);
-      const keep = new Set(order);
+      for (const options of choices.values()) choiceStops(options);
+      const keep = new Set(frames.flatMap((f) => f.children));
       for (const [key, el] of elements) {
         if (!keep.has(el)) {
           el.remove();
@@ -346,15 +420,23 @@ export function createAccessibilityLayer(
         }
       }
       // In document order, moving only what is out of place, so focus stays put. A cursor
-      // walks the children in place, so the pass is linear in the layer's size; indexing
+      // walks each parent's children in place, passing over those that belong to another
+      // (they move there in its turn), so the pass is linear in the layer's size; indexing
       // the live `children` after a move would walk them from the start again.
+      const parentOf = new Map<Element, HTMLElement>();
+      for (const f of frames) for (const el of f.children) parentOf.set(el, f.el);
       const placed = new Set<HTMLElement>();
-      let next = container.firstElementChild;
-      for (const el of order) {
-        if (next === el) next = el.nextElementSibling;
-        else {
-          container.insertBefore(el, next);
-          placed.add(el);
+      for (const { el: parent, children } of frames) {
+        let next = parent.firstElementChild;
+        for (const el of children) {
+          while (next !== null && next !== el && parentOf.get(next) !== parent) {
+            next = next.nextElementSibling;
+          }
+          if (next === el) next = el.nextElementSibling;
+          else {
+            parent.insertBefore(el, next);
+            placed.add(el);
+          }
         }
       }
       followOffsets(scrollers, placed, model.offsets, handlers.scrolled);

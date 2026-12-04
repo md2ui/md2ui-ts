@@ -5,9 +5,25 @@
 import type { Rect } from "./c4-display-list.ts";
 
 /**
+ * A structure the grouper's tree gives (md2ui ADR-100: never inferred again from where
+ * boxes lie), named by the role it is announced as: a table of rows of header and body
+ * cells, a list of items, and a run of one choice's options.
+ */
+export type OutlineGroup =
+  | "table"
+  | "row"
+  | "columnheader"
+  | "cell"
+  | "list"
+  | "listitem"
+  | "radiogroup";
+
+/**
  * One item of the accessibility outline, in document order. Bounds are in C4's content
  * space. A target is listed where it occurs, by ordinal; its rect is C4's. A control is
- * one item, named by its label: the text that labels it is not listed again.
+ * one item, named by its label: the text that labels it is not listed again. A structure
+ * opens before the items it holds and closes after them, so the outline nests as the
+ * tree does and stays one list, which the painted words are indexed by.
  */
 export type OutlineItem =
   | {
@@ -28,7 +44,21 @@ export type OutlineItem =
       /** The words the target is named by, markup stripped (its label as shown). */
       readonly name: string;
     }
-  | { readonly role: "copy"; readonly nodeId: string };
+  | { readonly role: "copy"; readonly nodeId: string }
+  | {
+      readonly role: "open";
+      readonly group: OutlineGroup;
+      /**
+       * Unique in the outline and made of the node ids it stands for (ADR-104), so the
+       * structure is the same one across documents that keep those nodes.
+       */
+      readonly key: string;
+      /** The rect holding every box inside it. */
+      readonly bounds: Rect;
+      /** A radio group's label, where the document writes one before its options; else "". */
+      readonly name: string;
+    }
+  | { readonly role: "close" };
 
 /**
  * The transient state a host shows on one target until the next document (ADR-003): an

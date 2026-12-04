@@ -79,12 +79,15 @@ function changes(a: DisplayList, b: DisplayList): { indices: number[]; nodes: Se
   return { indices, nodes: new Set(indices.map((i) => a.entries[i]?.nodeId ?? "")) };
 }
 
+// The leaf items: the group wrappers (open/close) around them are left out.
 const strip = (items: readonly OutlineItem[]) =>
-  items.map((i) =>
-    i.role === "heading" || i.role === "text" || i.role === "image"
-      ? { ...i, bounds: undefined }
-      : i,
-  );
+  items
+    .filter((i) => i.role !== "open" && i.role !== "close")
+    .map((i) =>
+      i.role === "heading" || i.role === "text" || i.role === "image"
+        ? { ...i, bounds: undefined }
+        : i,
+    );
 
 describe("the display list", () => {
   const painted = paintMarkdown(DOC, THEME, 400);
@@ -141,7 +144,7 @@ describe("outline", () => {
   it("gives a heading, a text and an image the bounds of their box", () => {
     const { painted: p } = paintMarkdown(DOC, THEME, 400);
     for (const item of p.outline) {
-      if (item.role === "target" || item.role === "copy") continue;
+      if (item.role === "target" || item.role === "copy" || item.role === "close") continue;
       expect(item.bounds.width).toBeGreaterThan(0);
       expect(item.bounds.height).toBeGreaterThan(0);
     }

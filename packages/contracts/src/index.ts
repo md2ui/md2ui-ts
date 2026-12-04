@@ -130,6 +130,6 @@ export type { FontSource, FontSpec } from "./font.ts";
 export type { ListDiff, MovedNode } from "./list-diff.ts";
 // The outline and host state beside C4: produced by the core, read by the host; internal,
 // not public.
-export type { HostState, OutlineItem } from "./outline.ts";
+export type { HostState, OutlineGroup, OutlineItem } from "./outline.ts";
 // The target table: produced by the core, read by the host; internal, not public.
 export type { TargetPayload, TargetSlider, TargetTable } from "./target-table.ts";

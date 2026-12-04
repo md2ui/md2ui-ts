@@ -72,8 +72,9 @@ const contentOf = (view: HTMLElement): HTMLElement => {
   if (content === null) throw new Error("no content");
   return content;
 };
-const layerOf = (view: HTMLElement): HTMLElement[] =>
-  [...(shadow(view).querySelector(".layer")?.children ?? [])] as HTMLElement[];
+const layerOf = (view: HTMLElement): HTMLElement[] => [
+  ...shadow(view).querySelectorAll<HTMLElement>(":is(.layer, .group) > :not(.group)"),
+];
 
 /** A target's control in the layer: placed over its region, so its box is the tap area. */
 function control(view: HTMLElement, label: string): HTMLElement {

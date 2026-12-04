@@ -4,6 +4,7 @@
 // matched by position first (`alignNodeIds`), so an occurrence shifted by an edit
 // elsewhere does not move them.
 import type { DisplayEntry, DisplayList, ListDiff, MovedNode, Rect } from "@md2ui/contracts";
+import { union } from "./draw/pen.ts";
 
 /** Sub-pixel differences are not a move: no frame would show them. */
 const EPSILON = 0.01;
@@ -12,17 +13,6 @@ const EPSILON = 0.01;
 interface NodePaint {
   readonly entries: DisplayEntry[];
   box: Rect;
-}
-
-function union(a: Rect, b: Rect): Rect {
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return {
-    x,
-    y,
-    width: Math.max(a.x + a.width, b.x + b.width) - x,
-    height: Math.max(a.y + a.height, b.y + b.height) - y,
-  };
 }
 
 function nodesOf(list: DisplayList): Map<string, NodePaint> {

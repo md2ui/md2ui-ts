@@ -38,6 +38,9 @@ const LIST_TYPES: readonly NodeType[] = Object.freeze([
   "task_open",
   "task_done",
 ]);
+/** Whether a node of `type` is a list item (md2ui `_LIST_TYPES`). */
+export const isListItem = (type: string): boolean => LIST_TYPES.some((t) => t === type);
+
 /**
  * md2ui: `_LINE_HOLDERS`. Nodes that hold a line without being it: a list item, and
  * a one-line document's root. A control cut from their text is their child.
