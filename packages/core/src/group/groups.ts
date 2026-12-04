@@ -17,7 +17,9 @@
 // - A group holding content is a card (`glued_content_group`). A group of groups is
 //   not: it takes no padding and no style, but stays a node, so it bounds its runs. A
 //   group holding one line is that line.
-// - Groups do not count toward the card depth limit.
+// - Groups do not count toward the card depth limit; they have a limit of their own,
+//   `MAX_GROUP_DEPTH`. A `[` line that would open a group deeper is text, and so is
+//   the `]` that closes it.
 import { HEADING_PATTERN } from "./block-ast.ts";
 import type { BracketConstruct } from "./constructs.ts";
 import type { IdMint } from "./ids.ts";
@@ -34,6 +36,13 @@ const CLOSE_RE = compile(String.raw`\][ \t]*`);
 const NEXT_RE = compile(String.raw`\]\[[ \t]*`);
 // md2ui: _LINK_CLOSE
 const LINK_CLOSE = "](";
+// How many levels of groups may nest, counted from the document, through any link card
+// between them. The deepest real document nests 2; every level costs the grouper a few
+// frames (the card expander builds a group's subtree by recursion), and a Worker's stack
+// is small: 276 levels exhausted WebKit's, 494 Chromium's. Past it a `[` line and the
+// `]` that closes it are written text, so the document always groups.
+// md2ui: _MAX_GROUP_DEPTH
+const MAX_GROUP_DEPTH = 64;
 
 /**
  * md2ui: `group_marks`. Whether `line` closes a group and whether it opens one: `]`,
@@ -52,6 +61,11 @@ export function groupMarks(kit: RegexKit, line: string): [closes: boolean, opens
  * md2ui: `scan_groups`. The top-level bracket groups of `text`. md2ui also returns the
  * offsets of unmatched marks, which only its `check` reads.
  *
+ * `depth` is how many groups already hold `text`. A `[` that would open group
+ * `MAX_GROUP_DEPTH + 1` is text, and so is everything it would match: its `]` and the
+ * brackets between. They are matched on a stack of their own, above the groups', as they
+ * would be without the limit.
+ *
  * `links` are the link and image constructs the character scanner found, in document
  * order: the lines inside one are its label, never a group's marks at this level (a
  * group inside a label is found when the label is rewritten). A group's `url` is null:
@@ -61,10 +75,13 @@ export function scanGroups(
   kit: RegexKit,
   text: string,
   links: readonly BracketConstruct[],
+  depth: number,
 ): BracketConstruct[] {
   const groups: BracketConstruct[] = [];
   // Where each open group's `[` is, and where its body starts.
   const stack: [opened: number, body: number][] = [];
+  // How many `[` past the limit are open, above the stack.
+  let tooDeep = 0;
   let pos = 0;
   let k = 0;
   for (const line of text.split("\n")) {
@@ -76,7 +93,9 @@ export function scanGroups(
     // A link's label, or the line it opens or closes on.
     if (link !== undefined && link.start < end && start < link.end) continue;
     const [closes, opens] = groupMarks(kit, line);
-    if (closes && stack.length > 0) {
+    if (closes && tooDeep > 0) {
+      tooDeep -= 1;
+    } else if (closes && stack.length > 0) {
       const [opened, body] = stack.pop() as [number, number];
       // A `](` line the scanner did not take as a link closes its `[` all the same,
       // and makes nothing of it.
@@ -91,7 +110,10 @@ export function scanGroups(
         });
       }
     }
-    if (opens) stack.push([end - lstrip(line, "]").length, end + 1]);
+    if (opens) {
+      if (tooDeep > 0 || depth + stack.length >= MAX_GROUP_DEPTH) tooDeep += 1;
+      else stack.push([end - lstrip(line, "]").length, end + 1]);
+    }
   }
   return groups;
 }
@@ -100,11 +122,16 @@ export function scanGroups(
  * md2ui: `_scan_bracket_constructs`. Every TOP-LEVEL construct in `text`: the bracket
  * groups (`groups.ts`) and the link and image constructs outside them, in document
  * order. Both lists come sorted and the groups do not overlap, so one merge walk drops
- * the links inside a group and interleaves the rest.
+ * the links inside a group and interleaves the rest. `groupsOpen` groups already hold
+ * `text`.
  */
-export function scanBracketConstructs(kit: RegexKit, text: string): BracketConstruct[] {
+export function scanBracketConstructs(
+  kit: RegexKit,
+  text: string,
+  groupsOpen: number,
+): BracketConstruct[] {
   const links = scanLinks(kit, text);
-  const groups = scanGroups(kit, text, links);
+  const groups = scanGroups(kit, text, links, groupsOpen);
   if (groups.length === 0) return links;
   const out: BracketConstruct[] = [];
   let g = 0;

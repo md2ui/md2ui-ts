@@ -20,8 +20,8 @@ test("dedent treats a tab and spaces as different margins", () => {
 
 test("a construct's 4000-character bound counts code points, not UTF-16 units", () => {
   const construct = (n: number): string => `[${"😀".repeat(n)}](/x)`;
-  expect(scanBracketConstructs(kit, construct(3994))).toHaveLength(1);
-  expect(scanBracketConstructs(kit, construct(3995))).toHaveLength(0);
+  expect(scanBracketConstructs(kit, construct(3994), 0)).toHaveLength(1);
+  expect(scanBracketConstructs(kit, construct(3995), 0)).toHaveLength(0);
 });
 
 test("an ordered item's number is read the way Python's int reads any script's digits", () => {

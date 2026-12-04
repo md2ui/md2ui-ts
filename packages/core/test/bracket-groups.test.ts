@@ -180,14 +180,14 @@ describe("a bracket", () => {
 
 describe("the scanner", () => {
   it("matches a stack over lines; an unmatched mark makes nothing", () => {
-    const groups = scanGroups(kit, "a\n]\n[\nb\n[\nc\nd\n]\n][\ne\nf\n]\n[\n", []);
+    const groups = scanGroups(kit, "a\n]\n[\nb\n[\nc\nd\n]\n][\ne\nf\n]\n[\n", [], 0);
     expect(groups.map((g) => g.inner)).toEqual(["b\n[\nc\nd\n]\n", "e\nf\n"]);
     expect(groups.every((g) => g.url === null)).toBe(true);
   });
 
   it("leaves out the links inside a group and keeps the rest in order", () => {
     const text = "[a](/a)\n[\n[b](/b)\n]\n[c](/c)\n";
-    expect(scanBracketConstructs(kit, text).map((c) => c.url ?? c.inner)).toEqual([
+    expect(scanBracketConstructs(kit, text, 0).map((c) => c.url ?? c.inner)).toEqual([
       "/a",
       "[b](/b)\n",
       "/c",
@@ -215,5 +215,49 @@ describe("a spacer cell at a bracketed row's edge", () => {
   it("stays beside the item under a heading, where the brackets keep the title out", () => {
     const card = kid(groupDocument(`#### T\n\n[\n+++++ +++++${item}]\n`), 0);
     expect(spaces(card)[2]).toEqual(["list_item", "", "+++++ +++++", null, true]);
+  });
+});
+
+// md2ui `431a6e8`: groups nest up to a limit of their own, 64 deep. A `[` deeper and its
+// `]` stay text, so nesting of any depth groups without exhausting the stack.
+describe("groups past the group depth limit", () => {
+  const LIMIT = 64;
+  /** Groups `depth` deep, a line in each above the next. */
+  const nested = (depth: number): string =>
+    `${Array.from({ length: depth }, (_, i) => `[\nline ${i}\n`).join("")}end\n${"]\n".repeat(depth)}`;
+  const height = (node: GroupNode): number =>
+    1 + Math.max(0, ...node.children.map((c) => height(c)));
+  const lines = (depth: number): string[] => Array.from({ length: depth }, (_, i) => `line ${i}`);
+
+  it("nest to the limit", () => {
+    const root = groupDocument(nested(LIMIT));
+    expect(leaves(nested(LIMIT))).toEqual([...lines(LIMIT), "end"]);
+    expect(height(root)).toBe(LIMIT + 2); // the root, each group, a line
+  });
+
+  it("past it, the `[` and its `]` are lines of the deepest group", () => {
+    const deep = LIMIT + 1;
+    const all = lines(deep);
+    expect(leaves(nested(deep))).toEqual([...all.slice(0, -1), "[", all.at(-1), "end", "]"]);
+    expect(height(groupDocument(nested(deep)))).toBe(LIMIT + 2);
+  });
+
+  it("counts the groups that already hold the text", () => {
+    expect(scanGroups(kit, "[\na\n]\n", [], LIMIT - 1)).toHaveLength(1);
+    expect(scanGroups(kit, "[\na\n]\n", [], LIMIT)).toEqual([]);
+  });
+
+  it("counts through a link card", () => {
+    // 60 groups around a link card holding 5: the card's fifth is group 65.
+    const card = `[\n${nested(5)}](/x)\n`;
+    const deep = `${"[\n".repeat(LIMIT - 4)}${card}${"]\n".repeat(LIMIT - 4)}`;
+    expect(leaves(deep)).toEqual([...lines(4), "[", "line 4", "end", "]"]);
+  });
+
+  it("three thousand deep groups as one", () => {
+    // Past any engine's stack before the limit (Node's at about 1,000 levels); md2ui
+    // tests 10,000, which costs seconds here on a loaded machine.
+    const root = groupDocument(`${"[\n".repeat(3_000)}a\nb\n${"]\n".repeat(3_000)}`);
+    expect(height(root)).toBe(3); // the root, the groups as one, a line
   });
 });
