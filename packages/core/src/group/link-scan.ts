@@ -5,8 +5,9 @@ import type { BracketConstruct } from "./constructs.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { LINK_DESTINATION } from "./split/link-syntax.ts";
 
-// A candidate that runs past either bound is abandoned, so a stray `[` cannot scan to
-// the end of the document.
+// A candidate that runs past either bound is abandoned. They were added so a stray `[`
+// could not walk to the end of the document; the scan no longer walks, but they still
+// decide what is a construct, so they hold exactly.
 // md2ui: _MAX_CONSTRUCT_LINES, _MAX_CONSTRUCT_CHARS
 const MAX_CONSTRUCT_LINES = 40;
 const MAX_CONSTRUCT_CHARS = 4000;
@@ -27,68 +28,49 @@ function advance(text: string, from: number, count: number): number {
 
 /**
  * md2ui: `_scan_links`. Every TOP-LEVEL link / image construct in `text`. A balanced
- * scanner, since a label may hold brackets of its own; escaped characters are skipped,
+ * scanner, since a label may hold brackets of its own (`[![](icon.svg)](/x)`); nested
+ * constructs live inside the enclosing one's `inner`. Escaped characters are skipped,
  * and the destination must be a link's.
+ *
+ * Each `[` is tried in turn, and one that fails is given up for the next. Its label runs
+ * to its matching `]` (`labelEnds`), under `MAX_CONSTRUCT_CHARS` code points from
+ * the construct's start and within `MAX_CONSTRUCT_LINES` newlines; its destination is
+ * walked to the matching `)`, under the same bound.
  */
 export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
   const out: BracketConstruct[] = [];
   const n = text.length;
+  const { starts, closes, lines, points } = labelEnds(text);
   let i = 0;
-  while (i < n) {
-    const ch = text[i];
-    if (ch === "\\") {
-      i += 2;
-      continue;
-    }
-    const isImage = ch === "!" && i + 1 < n && text[i + 1] === "[";
-    if (!isImage && ch !== "[") {
-      i += 1;
-      continue;
-    }
+  for (const open of starts) {
+    if (open < i) continue; // inside the construct found last
+    const isImage = text[open] === "!";
+    const bracket = isImage ? open + 1 : open;
+    // The bound is in code points from the construct's start; indices are UTF-16.
+    const limit = (points.get(open) as number) + MAX_CONSTRUCT_CHARS;
 
-    const open = i;
-    const bracket = isImage ? i + 1 : i;
-    // The bound is in code points, each one or two UTF-16 units, so it lies at or past
-    // the same count of units: walks test against that, and count the code points only
-    // if one gets there (a long text holds many brackets, and few constructs that long).
-    let limit = Math.min(n, open + MAX_CONSTRUCT_CHARS);
-    let counted = limit === n;
-    const within = (x: number): boolean => {
-      if (x < limit) return true;
-      if (counted) return false;
-      limit = advance(text, open, MAX_CONSTRUCT_CHARS);
-      counted = true;
-      return x < limit;
-    };
-
-    // Walk the label, counting nested brackets.
-    let j = bracket + 1;
-    let depth = 1;
-    let lines = 0;
-    while (within(j)) {
-      const c = text[j];
-      if (c === "\\") {
-        j += 2;
-        continue;
-      }
-      if (c === "\n") {
-        lines += 1;
-        if (lines > MAX_CONSTRUCT_LINES) break;
-      } else if (c === "[") {
-        depth += 1;
-      } else if (c === "]") {
-        depth -= 1;
-        if (depth === 0) break;
-      }
-      j += 1;
-    }
+    const j = closes.get(bracket);
     // "](" must be adjacent: a lone "[...]" is not a construct.
-    if (depth !== 0 || j + 1 >= n || text[j] !== "]" || text[j + 1] !== "(") {
-      i += 1;
+    if (
+      j === undefined ||
+      (points.get(j) as number) >= limit ||
+      (lines.get(j) as number) - (lines.get(bracket) as number) > MAX_CONSTRUCT_LINES ||
+      text[j + 1] !== "("
+    ) {
       continue;
     }
 
-    // Walk the URL, counting nested parens. A URL never spans lines.
+    // Walk the URL, counting nested parens. A URL never spans lines. The bound is
+    // reached at or past the same count of UTF-16 units: count code points only there.
+    let end = Math.min(n, open + MAX_CONSTRUCT_CHARS);
+    let counted = end === n;
+    const within = (x: number): boolean => {
+      if (x < end) return true;
+      if (counted) return false;
+      end = advance(text, open, MAX_CONSTRUCT_CHARS);
+      counted = true;
+      return x < end;
+    };
     let k = j + 2;
     let pdepth = 1;
     while (within(k)) {
@@ -106,14 +88,13 @@ export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
       }
       k += 1;
     }
-    // py: kit.re(LINK_DESTINATION_RE).fullmatch(text, j + 2, k) — the pattern has no anchors
-    // or lookarounds, so matching the slice is the same question.
+    // py: LINK_DESTINATION_RE.fullmatch(text, j + 2, k) — the pattern has no anchors or
+    // lookarounds, so matching the slice is the same question.
     if (
       pdepth !== 0 ||
       k >= n ||
       kit.re(LINK_DESTINATION_RE).fullmatch(text.slice(j + 2, k)) === null
     ) {
-      i += 1;
       continue;
     }
 
@@ -128,4 +109,73 @@ export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
     i = k + 1;
   }
   return out;
+}
+
+/** Where constructs may start in a text, and where each label ends. */
+interface LabelEnds {
+  /** Every unescaped `[`, and every `!` before one, in order. */
+  readonly starts: number[];
+  /** Each unescaped `[` that closes, to its `]`. */
+  readonly closes: Map<number, number>;
+  /** For every bracket, the newlines before it. */
+  readonly lines: Map<number, number>;
+  /** For every start and `]`, its index in code points. */
+  readonly points: Map<number, number>;
+}
+
+/**
+ * md2ui: `_label_ends`. Where a construct may start and where each label ends, in one
+ * pass.
+ *
+ * A `]` closes the nearest `[` still open, which is where a walk from that `[` counting
+ * brackets would end. Escapes pair from the start of the text, and every walk
+ * starts just past an unescaped character, so a walk pairs them the same way. An escape
+ * is a backslash and the character after it. Time: O(N), space: O(N).
+ */
+function labelEnds(text: string): LabelEnds {
+  const starts: number[] = [];
+  const closes = new Map<number, number>();
+  const lines = new Map<number, number>();
+  const points = new Map<number, number>();
+  const brackets: number[] = [];
+  let newlines = 0;
+  let pairs = 0; // surrogate pairs before `at`: its code point index is `at - pairs`
+  const n = text.length;
+  for (let at = 0; at < n; at += 1) {
+    const c = text.charCodeAt(at);
+    if (isPair(text, at)) {
+      at += 1;
+      pairs += 1;
+    } else if (c === 0x5c /* \ */) {
+      // The escaped character, a whole pair too, which counts as one code point.
+      at += 1;
+      if (isPair(text, at)) {
+        at += 1;
+        pairs += 1;
+      }
+    } else if (c === 0x0a /* \n */) {
+      newlines += 1;
+    } else if (c === 0x5b /* [ */) {
+      starts.push(at);
+      brackets.push(at);
+      lines.set(at, newlines);
+      points.set(at, at - pairs);
+    } else if (c === 0x5d /* ] */) {
+      lines.set(at, newlines);
+      points.set(at, at - pairs);
+      const opened = brackets.pop();
+      if (opened !== undefined) closes.set(opened, at);
+    } else if (c === 0x21 /* ! */ && text.charCodeAt(at + 1) === 0x5b) {
+      starts.push(at);
+      points.set(at, at - pairs);
+    }
+  }
+  return { starts, closes, lines, points };
+}
+
+/** Whether a surrogate pair, one code point, starts at `at`. */
+function isPair(text: string, at: number): boolean {
+  const high = text.charCodeAt(at);
+  const low = text.charCodeAt(at + 1);
+  return high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff;
 }
