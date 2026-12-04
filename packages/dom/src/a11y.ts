@@ -321,13 +321,18 @@ export function createAccessibilityLayer(
           elements.delete(key);
         }
       }
-      // In document order, moving only what is out of place, so focus stays put.
+      // In document order, moving only what is out of place, so focus stays put. A cursor
+      // walks the children in place, so the pass is linear in the layer's size; indexing
+      // the live `children` after a move would walk them from the start again.
       const placed = new Set<HTMLElement>();
-      order.forEach((el, i) => {
-        if (container.children[i] === el) return;
-        container.insertBefore(el, container.children[i] ?? null);
-        placed.add(el);
-      });
+      let next = container.firstElementChild;
+      for (const el of order) {
+        if (next === el) next = el.nextElementSibling;
+        else {
+          container.insertBefore(el, next);
+          placed.add(el);
+        }
+      }
       followOffsets(scrollers, placed, model.offsets, handlers.scrolled);
       words.fit(unfitted, container);
     },
