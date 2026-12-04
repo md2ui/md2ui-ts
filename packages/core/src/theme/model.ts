@@ -48,7 +48,12 @@ export const GREY_MID: Argb = 0xff8c8c8c; // handles, a second series
 export const GREY_LIGHT: Argb = 0xffbdbdbd; // an open box's ring, a third series
 export const GREY_DARK: Argb = 0xff5a5a5a; // a fourth series
 export const GREY_WHITE: Argb = 0xffffffff;
+// md2ui CONTENT_WIDTH_MIN: the narrowest PAGE, root padding included. The content floor
+// is it minus the root's horizontal padding, so a 320px page reflows without scrolling
+// sideways (WCAG 1.4.10); CONTENT_WIDTH_SANITY bounds that subtraction, so a huge
+// padding never collapses the content to nothing.
 export const CONTENT_WIDTH_MIN = 320;
+export const CONTENT_WIDTH_SANITY = 160;
 
 /** `Emoji fill` / `grade` / `optical size` all unset: the font's own axes. */
 function newEmojiAxes(): EmojiAxes {

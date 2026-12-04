@@ -5,7 +5,7 @@
 // floor: a caller that generates one document at many widths may hold the floor itself.
 import type { ResolvedTheme } from "@md2ui/contracts";
 import type { GroupNode } from "../group/node.ts";
-import { CONTENT_WIDTH_MIN } from "../theme/model.ts";
+import { CONTENT_WIDTH_MIN, CONTENT_WIDTH_SANITY } from "../theme/model.ts";
 import { type LayoutInput, leafInputs } from "./input.ts";
 import type { LayoutMeasurer } from "./measurer.ts";
 import { kvRoleMap, measuredMinWidth } from "./node-units.ts";
@@ -38,7 +38,9 @@ function documentMinWidth(
 /**
  * md2ui `session.effective_width`: the asked width clamped between the document's
  * floor (which wins, so the page scrolls instead of clipping) and the theme's
- * `Max width`, never under `CONTENT_WIDTH_MIN`. Generate at this width.
+ * `Max width`, never under the page floor: `CONTENT_WIDTH_MIN` minus the root's
+ * horizontal padding in this theme (the narrow band's, for a narrow page), never under
+ * `CONTENT_WIDTH_SANITY`. Generate at this width.
  */
 export function effectiveWidth(
   input: LayoutInput,
@@ -47,9 +49,7 @@ export function effectiveWidth(
   asked: number,
 ): number {
   const cap = theme.root.max_width || CONTENT_WIDTH_MAX;
-  return Math.max(
-    CONTENT_WIDTH_MIN,
-    documentMinWidth(input, theme, measurer),
-    Math.min(cap, asked),
-  );
+  const { left, right } = theme.root.padding;
+  const floor = Math.max(CONTENT_WIDTH_SANITY, CONTENT_WIDTH_MIN - left - right);
+  return Math.max(floor, documentMinWidth(input, theme, measurer), Math.min(cap, asked));
 }

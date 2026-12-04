@@ -26,6 +26,7 @@ import {
   urlRenderDict,
 } from "../src/layout/url-hints.ts";
 import { effectiveWidth } from "../src/layout/width.ts";
+import { narrowTheme } from "../src/theme/narrow.ts";
 import { parseTheme } from "../src/theme/parse.ts";
 
 type Dict = Record<string, unknown> & { children?: Dict[] };
@@ -693,6 +694,35 @@ test("the width clamp: the content floor wins, then the theme's Max width, never
       c.width,
     );
   }
+});
+
+// md2ui `2e185fa` (tests/root_min_width_tests.py): CONTENT_WIDTH_MIN is the narrowest
+// PAGE, so the content floor is it minus the root's horizontal padding, never under 160,
+// and the document's own floor still outranks it.
+test("the width floor is a page floor: 320 minus the root's padding, never under 160", () => {
+  const root = (lines: string): ReturnType<typeof parseTheme> =>
+    parseTheme(`## Background styles and Spacing\n### Root\n${lines}`);
+  const padded = (side: number): ReturnType<typeof parseTheme> =>
+    root(`Padding left: ${side}\nPadding right: ${side}\n`);
+  const at = (words: string[], theme: ReturnType<typeof parseTheme>, asked: number): number =>
+    effectiveWidth(
+      layoutInput(new RegexKit(), withPaths(group(words.map((w) => leaf(w))))),
+      theme,
+      MEASURER,
+      asked,
+    );
+  expect(at(["x"], padded(40), 10)).toBe(240);
+  expect(at(["x"], padded(40), 300)).toBe(300);
+  for (const side of [80, 150, 400]) expect(at(["x"], padded(side), 10)).toBe(160);
+  // The document's floor (7 px a character) outranks it, either side.
+  expect(at(["x".repeat(43)], padded(40), 10)).toBe(301);
+  expect(at(["x".repeat(28)], padded(40), 10)).toBe(240);
+  expect(at(["x".repeat(29)], padded(400), 10)).toBe(203);
+  // A narrow page floors with the narrow band's padding.
+  const twinned = narrowTheme(
+    root("Padding: 40\nPadding left narrow: 8\nPadding right narrow: 8\n"),
+  );
+  expect(at(["x"], twinned, 10)).toBe(304);
 });
 
 test("a fixed aside keeps its own width and carves the gap out first", () => {
