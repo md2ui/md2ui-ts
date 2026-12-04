@@ -16,16 +16,6 @@ const MAX_CONSTRUCT_CHARS = 4000;
 // py: re.compile(LINK_DESTINATION)
 const LINK_DESTINATION_RE = compile(LINK_DESTINATION);
 
-// The UTF-16 index `count` code points after `from`, capped at the end of `text`:
-// md2ui's bound is in characters.
-function advance(text: string, from: number, count: number): number {
-  let i = from;
-  for (let n = 0; n < count && i < text.length; n += 1) {
-    i += (text.codePointAt(i) ?? 0) > 0xffff ? 2 : 1;
-  }
-  return Math.min(i, text.length);
-}
-
 /**
  * md2ui: `_scan_links`. Every TOP-LEVEL link / image construct in `text`. A balanced
  * scanner, since a label may hold brackets of its own (`[![](icon.svg)](/x)`); nested
@@ -33,14 +23,16 @@ function advance(text: string, from: number, count: number): number {
  * and the destination must be a link's.
  *
  * Each `[` is tried in turn, and one that fails is given up for the next. Its label runs
- * to its matching `]` (`labelEnds`), under `MAX_CONSTRUCT_CHARS` code points from
- * the construct's start and within `MAX_CONSTRUCT_LINES` newlines; its destination is
- * walked to the matching `)`, under the same bound.
+ * to its matching `]` and its destination to the matching `)` (`constructEnds`), both
+ * under `MAX_CONSTRUCT_CHARS` code points from the construct's start, and the label
+ * within `MAX_CONSTRUCT_LINES` newlines.
+ *
+ * Time: O(N): the brackets and parens are matched in one pass, so a candidate costs
+ * O(1) before the destination pattern reads its URL.
  */
 export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
   const out: BracketConstruct[] = [];
-  const n = text.length;
-  const { starts, closes, lines, points } = labelEnds(text);
+  const { starts, closes, parens, lines, points } = constructEnds(text);
   let i = 0;
   for (const open of starts) {
     if (open < i) continue; // inside the construct found last
@@ -60,39 +52,13 @@ export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
       continue;
     }
 
-    // Walk the URL, counting nested parens. A URL never spans lines. The bound is
-    // reached at or past the same count of UTF-16 units: count code points only there.
-    let end = Math.min(n, open + MAX_CONSTRUCT_CHARS);
-    let counted = end === n;
-    const within = (x: number): boolean => {
-      if (x < end) return true;
-      if (counted) return false;
-      end = advance(text, open, MAX_CONSTRUCT_CHARS);
-      counted = true;
-      return x < end;
-    };
-    let k = j + 2;
-    let pdepth = 1;
-    while (within(k)) {
-      const c = text[k];
-      if (c === "\\") {
-        k += 2;
-        continue;
-      }
-      if (c === "\n") break;
-      if (c === "(") {
-        pdepth += 1;
-      } else if (c === ")") {
-        pdepth -= 1;
-        if (pdepth === 0) break;
-      }
-      k += 1;
-    }
+    // The URL runs to the ")" matching the "(", on the same line.
+    const k = parens.get(j + 1);
     // py: LINK_DESTINATION_RE.fullmatch(text, j + 2, k) — the pattern has no anchors or
     // lookarounds, so matching the slice is the same question.
     if (
-      pdepth !== 0 ||
-      k >= n ||
+      k === undefined ||
+      (points.get(k) as number) >= limit ||
       kit.re(LINK_DESTINATION_RE).fullmatch(text.slice(j + 2, k)) === null
     ) {
       continue;
@@ -111,33 +77,38 @@ export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
   return out;
 }
 
-/** Where constructs may start in a text, and where each label ends. */
-interface LabelEnds {
+/** Where constructs may start in a text, and where each label and destination ends. */
+interface ConstructEnds {
   /** Every unescaped `[`, and every `!` before one, in order. */
   readonly starts: number[];
   /** Each unescaped `[` that closes, to its `]`. */
   readonly closes: Map<number, number>;
+  /** Each unescaped `(` that closes on its own line, to its `)`. */
+  readonly parens: Map<number, number>;
   /** For every bracket, the newlines before it. */
   readonly lines: Map<number, number>;
-  /** For every start and `]`, its index in code points. */
+  /** For every start, `]` and `)`, its index in code points. */
   readonly points: Map<number, number>;
 }
 
 /**
- * md2ui: `_label_ends`. Where a construct may start and where each label ends, in one
- * pass.
+ * md2ui: `_construct_ends`. Where a construct may start, where each label and
+ * destination ends, in one pass.
  *
  * A `]` closes the nearest `[` still open, which is where a walk from that `[` counting
- * brackets would end. Escapes pair from the start of the text, and every walk
+ * brackets would end; parens likewise, except that a newline ends every walk, so it
+ * drops the `(` still open. Escapes pair from the start of the text, and every walk
  * starts just past an unescaped character, so a walk pairs them the same way. An escape
  * is a backslash and the character after it. Time: O(N), space: O(N).
  */
-function labelEnds(text: string): LabelEnds {
+function constructEnds(text: string): ConstructEnds {
   const starts: number[] = [];
   const closes = new Map<number, number>();
+  const parens = new Map<number, number>();
   const lines = new Map<number, number>();
   const points = new Map<number, number>();
   const brackets: number[] = [];
+  const openParens: number[] = [];
   let newlines = 0;
   let pairs = 0; // surrogate pairs before `at`: its code point index is `at - pairs`
   const n = text.length;
@@ -155,6 +126,7 @@ function labelEnds(text: string): LabelEnds {
       }
     } else if (c === 0x0a /* \n */) {
       newlines += 1;
+      openParens.length = 0;
     } else if (c === 0x5b /* [ */) {
       starts.push(at);
       brackets.push(at);
@@ -165,12 +137,18 @@ function labelEnds(text: string): LabelEnds {
       points.set(at, at - pairs);
       const opened = brackets.pop();
       if (opened !== undefined) closes.set(opened, at);
+    } else if (c === 0x28 /* ( */) {
+      openParens.push(at);
+    } else if (c === 0x29 /* ) */) {
+      points.set(at, at - pairs);
+      const opened = openParens.pop();
+      if (opened !== undefined) parens.set(opened, at);
     } else if (c === 0x21 /* ! */ && text.charCodeAt(at + 1) === 0x5b) {
       starts.push(at);
       points.set(at, at - pairs);
     }
   }
-  return { starts, closes, lines, points };
+  return { starts, closes, parens, lines, points };
 }
 
 /** Whether a surrogate pair, one code point, starts at `at`. */
