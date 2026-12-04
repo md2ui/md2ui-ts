@@ -82,7 +82,9 @@ class Grouper {
   feed_slots: Respelled | null = null;
 
   constructor(text: string, kit: RegexKit) {
-    this.text = text;
+    // LF only, before anything reads it (spacers, code): a server's or a host's text may
+    // be CRLF, or a lone CR.
+    this.text = text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
     this.kit = kit;
   }
 
