@@ -8,7 +8,14 @@ import type {
   TargetPayload,
 } from "@md2ui/contracts";
 import { expect, test } from "vitest";
-import { linkOpening, sliderValue, stepped, type TapContext, tap } from "../src/actions.ts";
+import {
+  createWaiting,
+  linkOpening,
+  sliderValue,
+  stepped,
+  type TapContext,
+  tap,
+} from "../src/actions.ts";
 
 const rect = { x: 0, y: 0, width: 100, height: 20 };
 const target = (ordinal: number): ActionTarget => ({
@@ -67,6 +74,46 @@ test("a pending card holds every tap inside it; a pending button never falls to 
   const buttonPending = context(new Map([[1, { kind: "pending" }]]), { targets });
   expect(tap(button, agent, buttonPending)).toEqual({ kind: "none" });
   expect(tap(card, agent, buttonPending).kind).toBe("action");
+});
+
+test("which targets wait is decided reading each target a bounded number of times", () => {
+  // Ten rows of a hundred targets, each row's first a card over the row; two cards
+  // pending. A layer update asks about every target: its cost grows with the targets,
+  // not with their square.
+  let reads = 0;
+  const counted = (t: ActionTarget): ActionTarget =>
+    new Proxy(t, {
+      get: (o, key, receiver) => {
+        reads++;
+        return Reflect.get(o, key, receiver);
+      },
+      has: (o, key) => {
+        reads++;
+        return Reflect.has(o, key);
+      },
+    });
+  const targets = Array.from({ length: 1000 }, (_, i) => {
+    const row = Math.floor(i / 100) * 100;
+    return counted(
+      i % 100 === 0
+        ? { ...target(i), rect: { x: 0, y: row, width: 1000, height: 100 }, card: true }
+        : { ...target(i), rect: { x: (i % 100) * 10, y: row + 10, width: 5, height: 5 } },
+    );
+  });
+  const pending: HostState = { kind: "pending" };
+  const waiting = createWaiting(
+    new Map([
+      [0, pending],
+      [500, pending],
+    ]),
+    targets,
+  );
+  const waits = targets.flatMap((t) => (waiting(t) ? [t.ordinal] : []));
+  expect(waits).toEqual([
+    ...Array.from({ length: 100 }, (_, i) => i),
+    ...Array.from({ length: 100 }, (_, i) => 500 + i),
+  ]);
+  expect(reads).toBeLessThan(20 * targets.length);
 });
 
 test("a task box asks for the opposite of what it shows, the host's tick first", () => {
