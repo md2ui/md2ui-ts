@@ -2,8 +2,8 @@
 
 **Status:** active
 **Domain:** whole project
-**Read when:** porting a stage, deciding whether a difference from md2ui is a bug, or
-translating a Python regex.
+**Read when:** porting a stage, deciding whether an md2ui change is ported, deciding
+whether a difference from md2ui is a bug, or translating a Python regex.
 
 ## Decision
 
@@ -30,6 +30,25 @@ these outputs against them, exactly:
   "fixed" towards md2ui.
 - **md2ui does not adopt Pretext's break rules.** Each side keeps the rules its own
   libraries give it.
+
+### Each project is native-first
+
+md2ui and md2ui-ts each take what their own platform gives them. A change in md2ui is
+ported for what it does to the fixtures, not for how md2ui does it:
+
+- **A change of structure or behaviour that the fixtures show** is ported until the
+  fixtures match.
+- **A change with identical output** (a cache, a memo table, a rewrite that stops a
+  Python recursion or a quadratic scan) is ported only if md2ui-ts has the same cost or
+  defect in its own architecture, measured, and then in md2ui-ts's own way.
+- **A change of meaning made for md2ui's own consumers** (its window, `check`, a backend
+  handler, its MCP rows) is not ported where md2ui-ts has no such consumer. md2ui-ts
+  keeps the platform's behaviour instead: a query string read with `URLSearchParams`
+  keeps every pair, repeated keys included, though md2ui keeps one value per key.
+- **Where such a difference ever reaches a fixture,** the conformance tool classifies
+  it, as it does md2ui's engine artifacts
+  ([ADR-403](ADR-403-pretext-measures-and-breaks-lines.md)). The package code never
+  imitates md2ui's mechanism to make a fixture pass.
 
 Two things are **not** compared:
 
@@ -73,6 +92,8 @@ in a port. They just split text differently, and only the fixtures catch them:
   regenerated and the differences triaged before any TS change.
 - **A difference that looks like an md2ui bug is reported, not copied.** It is not
   fixed silently on either side.
+- **An md2ui change left unported says why** in its batch's report: no comparable cost,
+  or no consumer in md2ui-ts.
 
 ## Reconsider when
 
