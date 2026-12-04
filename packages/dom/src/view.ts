@@ -100,7 +100,7 @@ import {
   loadFonts,
 } from "@md2ui/text-pretext";
 import { createAccessibilityLayer } from "./a11y.ts";
-import { linkOpening, sliderValue, stepped, type Tap, tap, waiting } from "./actions.ts";
+import { createWaiting, linkOpening, sliderValue, stepped, type Tap, tap } from "./actions.ts";
 import { SCROLLER } from "./block-scroll.ts";
 import { carriedStates, type ShownDocument, standingStates } from "./carried.ts";
 import { whenIdle } from "./idle.ts";
@@ -1300,7 +1300,7 @@ export function createView(
     return (
       payload?.slider !== undefined &&
       !props.disabled &&
-      !waiting(target, states, list?.targets ?? [])
+      !createWaiting(states, list?.targets ?? [])(target)
     );
   };
 
@@ -1499,7 +1499,9 @@ export function createView(
       target === null ? undefined : target.kind === "copy" ? null : targets[target.ordinal];
     const quiet =
       payload === undefined ||
-      (target !== null && target.kind !== "copy" && waiting(target, states, list?.targets ?? [])) ||
+      (target !== null &&
+        target.kind !== "copy" &&
+        createWaiting(states, list?.targets ?? [])(target)) ||
       (payload !== null && payload.kind !== "link" && payload.kind !== "anchor" && props.disabled);
     content.style.cursor = quiet ? "" : "pointer";
   };

@@ -48,33 +48,30 @@ function agentBound(payload: TargetPayload): boolean {
   return payload.kind === "agent" || payload.kind === "checkbox" || payload.kind === "slider";
 }
 
+/** Whether a target waits on the agent, for the host state it was made for. */
+export type Waiting = (target: ActionTarget | SliderTarget) => boolean;
+
 /**
- * Whether `target` waits on the agent: it is pending, or a pending link card holds it
- * (md2ui `hit_region`: an inert card swallows every click inside it, so the buttons it
- * holds wait with it). A card holds what its rect holds the centre of, the half-open
- * rect a tap lands in.
+ * Which targets wait on the agent under `states`: one that is pending, or one a pending
+ * link card holds (md2ui `hit_region`: an inert card swallows every click inside it, so
+ * the buttons it holds wait with it). A card holds what its rect holds the centre of,
+ * the half-open rect a tap lands in. The pending cards are found once, so asking about
+ * every target costs the targets times the pending cards, not the targets squared.
  */
-export function waiting(
-  target: ActionTarget | SliderTarget,
+export function createWaiting(
   states: ReadonlyMap<number, HostState>,
   targets: readonly HitTarget[],
-): boolean {
+): Waiting {
   const pending = (t: ActionTarget | SliderTarget) => states.get(t.ordinal)?.kind === "pending";
-  const x = target.rect.x + target.rect.width / 2;
-  const y = target.rect.y + target.rect.height / 2;
-  return (
-    pending(target) ||
-    targets.some(
-      (card) =>
-        "card" in card &&
-        card.card &&
-        pending(card) &&
-        x >= card.rect.x &&
-        x < card.rect.x + card.rect.width &&
-        y >= card.rect.y &&
-        y < card.rect.y + card.rect.height,
-    )
-  );
+  const cards = targets.flatMap((t) => ("card" in t && t.card && pending(t) ? [t.rect] : []));
+  return (target) => {
+    if (pending(target)) return true;
+    const x = target.rect.x + target.rect.width / 2;
+    const y = target.rect.y + target.rect.height / 2;
+    return cards.some(
+      (card) => x >= card.x && x < card.x + card.width && y >= card.y && y < card.y + card.height,
+    );
+  };
 }
 
 /** The tick a tap asks for: the opposite of the one shown, the host's own if it shows one. */
@@ -149,7 +146,7 @@ export function tap(
   context: TapContext,
   value?: number,
 ): Tap {
-  if (waiting(target, context.states, context.targets)) return { kind: "none" };
+  if (createWaiting(context.states, context.targets)(target)) return { kind: "none" };
   if (context.disabled && agentBound(payload)) return { kind: "none" };
   const base = { ordinal: target.ordinal, messageId: context.messageId, label: payload.label };
   const shown = context.states.get(target.ordinal);

@@ -28,7 +28,7 @@ import type {
 } from "@md2ui/contracts";
 import type { SceneText } from "@md2ui/core";
 import type { ScrollOffset } from "@md2ui/painter-canvas";
-import { waiting } from "./actions.ts";
+import { createWaiting, type Waiting } from "./actions.ts";
 import { followOffsets, scrollerOver } from "./block-scroll.ts";
 import { createWords, type Unfitted } from "./selectable.ts";
 
@@ -149,6 +149,7 @@ export function createAccessibilityLayer(
     payload: TargetPayload,
     name: string,
     model: LayerModel,
+    waiting: Waiting,
     top: number,
   ): HTMLElement => {
     const { tag, role } = controlFor(payload);
@@ -158,8 +159,7 @@ export function createAccessibilityLayer(
     setAttr(el, "aria-label", name);
     const state = model.states.get(target.ordinal);
     const agentBound = payload.kind !== "link" && payload.kind !== "anchor";
-    const unavailable =
-      (agentBound && model.disabled) || waiting(target, model.states, model.list.targets);
+    const unavailable = (agentBound && model.disabled) || waiting(target);
     setAttr(el, "aria-disabled", unavailable ? "true" : null);
     if (tag === "a") {
       setAttr(el, "href", payload.href ?? "#");
@@ -233,6 +233,7 @@ export function createAccessibilityLayer(
       for (const entry of model.list.entries) {
         if (entry.type === "scroll") blocks.set(boxKey(entry.bounds), entry);
       }
+      const waiting = createWaiting(model.states, model.list.targets);
       const scrollers = new Map<HTMLElement, string>();
       const order: HTMLElement[] = [];
       headings = [];
@@ -284,7 +285,7 @@ export function createAccessibilityLayer(
           const payload = model.payload(item.ordinal);
           // A disabled (`~~…~~`) target has no region: nothing to press.
           if (target !== undefined && payload !== undefined) {
-            order.push(targetControl(target, payload, item.name, model, top));
+            order.push(targetControl(target, payload, item.name, model, waiting, top));
           }
         } else if (item.role === "copy") {
           const target = copies.get(item.nodeId);
