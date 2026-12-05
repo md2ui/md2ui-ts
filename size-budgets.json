@@ -5,8 +5,8 @@
     "gzip": 70100
   },
   "@md2ui/dom/worker": {
-    "minified": 576800,
-    "gzip": 185900
+    "minified": 577800,
+    "gzip": 186500
   },
   "@md2ui/react": {
     "minified": 1125,
