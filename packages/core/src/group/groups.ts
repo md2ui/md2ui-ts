@@ -25,7 +25,7 @@ import { appendAll, prependAll } from "../utils/arrays.ts";
 import { HEADING_PATTERN } from "./block-ast.ts";
 import type { BracketConstruct } from "./constructs.ts";
 import type { IdMint } from "./ids.ts";
-import { scanLinks } from "./link-scan.ts";
+import { type LinkSource, scanLinks } from "./link-scan.ts";
 import type { GroupNode } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { lstrip } from "./py/str.ts";
@@ -121,19 +121,19 @@ export function scanGroups(
 }
 
 /**
- * md2ui: `_scan_bracket_constructs`. Every TOP-LEVEL construct in `text`: the bracket
- * groups (`groups.ts`) and the link and image constructs outside them, in document
- * order. Both lists come sorted and the groups do not overlap, so one merge walk drops
- * the links inside a group and interleaves the rest. `groupsOpen` groups already hold
- * `text`.
+ * md2ui: `_scan_bracket_constructs`. Every TOP-LEVEL construct in `source.text`: the
+ * bracket groups (`groups.ts`) and the link and image constructs outside them, in
+ * document order. Both lists come sorted and the groups do not overlap, so one merge
+ * walk drops the links inside a group and interleaves the rest. `groupsOpen` groups
+ * already hold the text.
  */
 export function scanBracketConstructs(
   kit: RegexKit,
-  text: string,
+  source: LinkSource,
   groupsOpen: number,
 ): BracketConstruct[] {
-  const links = scanLinks(kit, text);
-  const groups = scanGroups(kit, text, links, groupsOpen);
+  const links = scanLinks(kit, source);
+  const groups = scanGroups(kit, source.text, links, groupsOpen);
   if (groups.length === 0) return links;
   const out: BracketConstruct[] = [];
   let g = 0;

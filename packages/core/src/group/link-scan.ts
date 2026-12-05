@@ -17,26 +17,54 @@ const MAX_CONSTRUCT_CHARS = 4000;
 const LINK_DESTINATION_RE = compile(LINK_DESTINATION);
 
 /**
- * md2ui: `_scan_links`. Every TOP-LEVEL link / image construct in `text`. A balanced
- * scanner, since a label may hold brackets of its own (`[![](icon.svg)](/x)`); nested
- * constructs live inside the enclosing one's `inner`. Escaped characters are skipped,
- * and the destination must be a link's.
+ * A text to scan, with the tables of the text it was cut from (md2ui: `_scan_links`'
+ * `tables` and `base`). The tables hold `text` at offset `base` when it was cut where no
+ * escape spans the cut and no `[` follows it: a label (just past an unescaped `[`, up to
+ * its `]`) or a group's body (from a line's start to its `]` line). Escapes then pair as
+ * from the cut, and a pair of brackets or of parens both inside is matched as it would
+ * be in `text` alone: whatever is open outside lies below it on the stack. A match at or
+ * past the end is no match, so the tables hold as they stand, and a nest of labels or
+ * groups is matched once, not once a level.
+ */
+export interface LinkSource {
+  readonly text: string;
+  readonly tables: LinkTables;
+  /** Where `text` starts in the tables' text. */
+  readonly base: number;
+}
+
+/** A text of its own, matched afresh. */
+export function linkSource(text: string): LinkSource {
+  return { text, tables: linkTables(text), base: 0 };
+}
+
+/**
+ * md2ui: `_scan_links`. Every TOP-LEVEL link / image construct in `source.text`. A
+ * balanced scanner, since a label may hold brackets of its own (`[![](icon.svg)](/x)`);
+ * nested constructs live inside the enclosing one's `inner`. Escaped characters are
+ * skipped, and the destination must be a link's.
  *
  * Each `[` is tried in turn, and one that fails is given up for the next. Its label runs
- * to its matching `]` and its destination to the matching `)` (`constructEnds`), both
+ * to its matching `]` and its destination to the matching `)` (`linkTables`), both
  * under `MAX_CONSTRUCT_CHARS` code points from the construct's start, and the label
  * within `MAX_CONSTRUCT_LINES` newlines.
  *
  * Time: O(N): the brackets and parens are matched in one pass, so a candidate costs
- * O(1) before the destination pattern reads its URL.
+ * O(1) before the destination pattern reads its URL, and the scan jumps over each
+ * construct it finds. Given a cut's tables, O(the candidates outside the constructs
+ * found).
  */
-export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
+export function scanLinks(kit: RegexKit, source: LinkSource): BracketConstruct[] {
+  const { text, base } = source;
+  const { starts, closes, parens, lines, points } = source.tables;
   const out: BracketConstruct[] = [];
-  const { starts, closes, parens, lines, points } = constructEnds(text);
-  let i = 0;
-  for (const open of starts) {
-    if (open < i) continue; // inside the construct found last
-    const isImage = text[open] === "!";
+  const end = base + text.length; // every offset below is one in the tables' text
+  let x = firstAtLeast(starts, base, 0, starts.length);
+  const last = firstAtLeast(starts, end, x, starts.length);
+  while (x < last) {
+    const open = starts[x] as number;
+    x += 1;
+    const isImage = text[open - base] === "!";
     const bracket = isImage ? open + 1 : open;
     // The bound is in code points from the construct's start; indices are UTF-16.
     const limit = (points.get(open) as number) + MAX_CONSTRUCT_CHARS;
@@ -45,9 +73,10 @@ export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
     // "](" must be adjacent: a lone "[...]" is not a construct.
     if (
       j === undefined ||
+      j + 1 >= end ||
       (points.get(j) as number) >= limit ||
       (lines.get(j) as number) - (lines.get(bracket) as number) > MAX_CONSTRUCT_LINES ||
-      text[j + 1] !== "("
+      text[j + 1 - base] !== "("
     ) {
       continue;
     }
@@ -58,27 +87,41 @@ export function scanLinks(kit: RegexKit, text: string): BracketConstruct[] {
     // lookarounds, so matching the slice is the same question.
     if (
       k === undefined ||
+      k >= end ||
       (points.get(k) as number) >= limit ||
-      kit.re(LINK_DESTINATION_RE).fullmatch(text.slice(j + 2, k)) === null
+      kit.re(LINK_DESTINATION_RE).fullmatch(text.slice(j + 2 - base, k - base)) === null
     ) {
       continue;
     }
 
     out.push({
-      start: open,
-      end: k + 1,
+      start: open - base,
+      end: k + 1 - base,
       is_image: isImage,
-      inner: text.slice(bracket + 1, j),
-      url: text.slice(j + 2, k),
-      raw: text.slice(open, k + 1),
+      inner: text.slice(bracket + 1 - base, j - base),
+      url: text.slice(j + 2 - base, k - base),
+      raw: text.slice(open - base, k + 1 - base),
     });
-    i = k + 1;
+    // Past the construct's own brackets, which its label's scan reads.
+    if (x < last && (starts[x] as number) <= k) x = firstAtLeast(starts, k + 1, x, last);
   }
   return out;
 }
 
+/** The first index in `[lo, hi)` of sorted `xs` whose value is at least `value`. */
+function firstAtLeast(xs: readonly number[], value: number, lo: number, hi: number): number {
+  let a = lo;
+  let b = hi;
+  while (a < b) {
+    const mid = (a + b) >>> 1;
+    if ((xs[mid] as number) < value) a = mid + 1;
+    else b = mid;
+  }
+  return a;
+}
+
 /** Where constructs may start in a text, and where each label and destination ends. */
-interface ConstructEnds {
+interface LinkTables {
   /** Every unescaped `[`, and every `!` before one, in order. */
   readonly starts: number[];
   /** Each unescaped `[` that closes, to its `]`. */
@@ -101,7 +144,7 @@ interface ConstructEnds {
  * starts just past an unescaped character, so a walk pairs them the same way. An escape
  * is a backslash and the character after it. Time: O(N), space: O(N).
  */
-function constructEnds(text: string): ConstructEnds {
+function linkTables(text: string): LinkTables {
   const starts: number[] = [];
   const closes = new Map<number, number>();
   const parens = new Map<number, number>();

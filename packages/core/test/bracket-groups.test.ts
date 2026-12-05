@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { collapseGroups } from "../src/group/glue.ts";
 import { groupDocument, groupMarkdown } from "../src/group/grouper.ts";
 import { scanBracketConstructs, scanGroups } from "../src/group/groups.ts";
+import { linkSource } from "../src/group/link-scan.ts";
 import { GroupNode } from "../src/group/node.ts";
 import { RegexKit } from "../src/group/py/re.ts";
 
@@ -187,7 +188,7 @@ describe("the scanner", () => {
 
   it("leaves out the links inside a group and keeps the rest in order", () => {
     const text = "[a](/a)\n[\n[b](/b)\n]\n[c](/c)\n";
-    expect(scanBracketConstructs(kit, text, 0).map((c) => c.url ?? c.inner)).toEqual([
+    expect(scanBracketConstructs(kit, linkSource(text), 0).map((c) => c.url ?? c.inner)).toEqual([
       "/a",
       "[b](/b)\n",
       "/c",

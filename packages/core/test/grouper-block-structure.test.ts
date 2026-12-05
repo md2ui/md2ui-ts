@@ -3,6 +3,7 @@
 // Python (textwrap.dedent, int, markdown_grouper._scan_bracket_constructs).
 import { expect, test } from "vitest";
 import { scanBracketConstructs } from "../src/group/groups.ts";
+import { linkSource } from "../src/group/link-scan.ts";
 import { RegexKit } from "../src/group/py/re.ts";
 import { dedent, toInt } from "../src/group/py/str.ts";
 
@@ -20,8 +21,8 @@ test("dedent treats a tab and spaces as different margins", () => {
 
 test("a construct's 4000-character bound counts code points, not UTF-16 units", () => {
   const construct = (n: number): string => `[${"😀".repeat(n)}](/x)`;
-  expect(scanBracketConstructs(kit, construct(3994), 0)).toHaveLength(1);
-  expect(scanBracketConstructs(kit, construct(3995), 0)).toHaveLength(0);
+  expect(scanBracketConstructs(kit, linkSource(construct(3994)), 0)).toHaveLength(1);
+  expect(scanBracketConstructs(kit, linkSource(construct(3995)), 0)).toHaveLength(0);
 });
 
 test("an ordered item's number is read the way Python's int reads any script's digits", () => {

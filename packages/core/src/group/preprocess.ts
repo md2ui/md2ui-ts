@@ -17,6 +17,7 @@ import { type BracketConstruct, type CardSpec, isGroupLink } from "./constructs.
 import { protectEscapedTaskControls } from "./drawing-elements.ts";
 import { EARLY_ESCAPES, escapesOutsideCode } from "./escapes.ts";
 import { headingLevel, scanBracketConstructs } from "./groups.ts";
+import { type LinkSource, linkSource } from "./link-scan.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { dedent, strip } from "./py/str.ts";
 import { protectEscapedSliders, SLIDER_RE } from "./sliders.ts";
@@ -98,7 +99,7 @@ export function preprocess(kit: RegexKit, source: string): Preprocessed {
   text = markInlineSpacers(kit, text);
   text = protectEscapedSliders(kit, protectEscapedTaskControls(kit, text));
   // Before the escape pass, so the scanner still sees "\[" as escaped.
-  text = rewriteConstructs(kit, cards, text, 0, false, false, 0);
+  text = rewriteConstructs(kit, cards, linkSource(text), 0, false, false, 0);
   // Before the escape pass, which would make an escaped backslash look like a break.
   return { text: finishLines(kit, text, HEADING_PATTERN, BACKSLASH_ESCAPE_RE), cards, code };
 }
@@ -108,19 +109,23 @@ export function preprocess(kit: RegexKit, source: string): Preprocessed {
  * always a card sentinel; an inline label spread over lines is flattened onto one, a
  * block label (or a lone link's two lines) becomes a card sentinel, and a construct its
  * own kind already encloses (or one past the card depth) degrades to its label text, or
- * disappears if it is an image. `groupsOpen` is how many bracket groups hold `text`: a
+ * disappears if it is an image. `groupsOpen` is how many bracket groups hold the text: a
  * group may not nest past `groups.ts`' `MAX_GROUP_DEPTH`.
+ *
+ * A discarded label is scanned with the tables of the text it was cut from
+ * (`LinkSource`), so a nest of labels costs O(its constructs), not a scan of each label.
  */
 function rewriteConstructs(
   kit: RegexKit,
   cards: CardSpec[],
-  text: string,
+  source: LinkSource,
   depth: number,
   inLink: boolean,
   inImage: boolean,
   groupsOpen: number,
 ): string {
-  const constructs = scanBracketConstructs(kit, text, groupsOpen);
+  const { text, tables, base } = source;
+  const constructs = scanBracketConstructs(kit, source, groupsOpen);
   if (constructs.length === 0) return text;
 
   const out: string[] = [];
@@ -143,7 +148,9 @@ function rewriteConstructs(
     if ((sameKind && block) || (block && depth >= MAX_CARD_DEPTH)) {
       // Prohibited or too deep: keep a link's visible label, drop an image.
       if (!c.is_image) {
-        out.push(rewriteConstructs(kit, cards, c.inner, depth, inLink, inImage, groupsOpen));
+        // The label starts just past the link's "[".
+        const label = { text: c.inner, tables, base: base + c.start + 1 };
+        out.push(rewriteConstructs(kit, cards, label, depth, inLink, inImage, groupsOpen));
       }
       continue;
     }
@@ -181,7 +188,7 @@ function plantCard(
   let inner = rewriteConstructs(
     kit,
     cards,
-    dedent(kit, c.inner),
+    linkSource(dedent(kit, c.inner)),
     link ? depth + 1 : depth,
     inLink || (link && !c.is_image),
     inImage || c.is_image,
