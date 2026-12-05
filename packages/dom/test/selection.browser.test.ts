@@ -36,8 +36,32 @@ async function mount(
   });
   document.body.append(view);
   mounted.push(view);
-  await vi.waitFor(() => expect(spans(view).length).toBeGreaterThan(0), { timeout: 10_000 });
+  await wordsDone(view);
   return { view, actions };
+}
+
+/**
+ * The word pass is done (it runs in idle slices): the layer holds spans, each fitted to
+ * its advance, and no element still shows the plain text it shows while it waits for its
+ * words.
+ */
+async function wordsDone(view: HTMLElement): Promise<void> {
+  await vi.waitFor(
+    () => {
+      const all = spans(view);
+      expect(all.length).toBeGreaterThan(0);
+      expect(all.every((s) => s.style.top !== "" && s.style.transform.includes("scaleX"))).toBe(
+        true,
+      );
+      const waiting = [...layerOf(view).querySelectorAll<HTMLElement>("*")].filter(
+        (el) =>
+          el.closest(".words") === null &&
+          [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()),
+      );
+      expect(waiting.map((el) => el.outerHTML)).toEqual([]);
+    },
+    { timeout: 15_000, interval: 50 },
+  );
 }
 
 const layerOf = (view: HTMLElement): HTMLElement => {
