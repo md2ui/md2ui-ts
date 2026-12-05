@@ -66,7 +66,7 @@ const shadow = (view: HTMLElement): ShadowRoot => {
 };
 
 const item = (view: HTMLElement, text: string): HTMLElement | undefined =>
-  [...(shadow(view).querySelector(".layer")?.children ?? [])].find((e) =>
+  [...shadow(view).querySelectorAll(".layer > .chunk > *")].find((e) =>
     e.textContent?.startsWith(text),
   ) as HTMLElement | undefined;
 

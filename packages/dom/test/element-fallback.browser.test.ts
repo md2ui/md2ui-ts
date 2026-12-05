@@ -19,7 +19,7 @@ test("with no Worker allowed, a view still shows its document, from the main thr
   view.markdown = MARKDOWN;
   document.body.append(view);
   await blocked;
-  const layer = () => [...(view.shadowRoot?.querySelector(".layer")?.children ?? [])];
+  const layer = () => [...(view.shadowRoot?.querySelectorAll(".layer > .chunk > *") ?? [])];
   await vi.waitFor(
     () => expect(layer().some((e) => e.getAttribute("aria-label") === "Yes")).toBe(true),
     {

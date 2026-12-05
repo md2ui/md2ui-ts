@@ -14,7 +14,7 @@ const views = (thread: HTMLElement) =>
 
 function control(view: HTMLElement, label: string): HTMLElement | undefined {
   return [
-    ...(view.shadowRoot?.querySelectorAll<HTMLElement>(":is(.layer, .group) > :not(.group)") ?? []),
+    ...(view.shadowRoot?.querySelectorAll<HTMLElement>(":is(.chunk, .group) > :not(.group)") ?? []),
   ].find((el) => el.getAttribute("aria-label") === label);
 }
 

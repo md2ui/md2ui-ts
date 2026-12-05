@@ -10,7 +10,7 @@ const THEME = "## Text Styles\nText\n- Font Name: sans-serif\n- Font size: 15\n"
 
 /** The layer control for `label`; its box is where a tap on the target lands. */
 function control(view: HTMLElement, label: string): HTMLElement | undefined {
-  return [...(view.shadowRoot?.querySelectorAll<HTMLElement>(".layer > *") ?? [])].find(
+  return [...(view.shadowRoot?.querySelectorAll<HTMLElement>(".layer > .chunk > *") ?? [])].find(
     (el) => el.getAttribute("aria-label") === label,
   );
 }

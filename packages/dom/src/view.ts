@@ -99,7 +99,7 @@ import {
   isGenericFamily,
   loadFonts,
 } from "@md2ui/text-pretext";
-import { createAccessibilityLayer, GROUP } from "./a11y.ts";
+import { CHUNK, createAccessibilityLayer, GROUP } from "./a11y.ts";
 import { createWaiting, linkOpening, sliderValue, stepped, type Tap, tap } from "./actions.ts";
 import { SCROLLER } from "./block-scroll.ts";
 import { carriedStates, type ShownDocument, standingStates } from "./carried.ts";
@@ -140,7 +140,8 @@ const FITS = "data-fits";
 // would lengthen the scroll by a pixel. A selection shows half the system's highlight, so
 // the painted glyphs under it stay seen; an emoji the browser would draw in colour over
 // its painted twin is hidden. The host carries `FITS` while its document fits it
-// (`syncScroller`).
+// (`syncScroller`). The layer's chunks are as wide as the content and as tall as their
+// items (a11y.ts), which their size containment needs.
 const STYLE = `
 :host {
   display: block; position: relative; overflow: auto; scrollbar-gutter: stable;
@@ -154,21 +155,22 @@ canvas { display: block; }
 .back { position: sticky; top: 0; left: 0; z-index: -1; pointer-events: none; }
 .fade { position: absolute; left: 0; top: 0; pointer-events: none; }
 .layer { position: absolute; inset: 0; pointer-events: none; }
-:is(.layer, .${GROUP}) > * {
+.${CHUNK} { position: absolute; left: 0; right: 0; contain: strict; }
+:is(.${CHUNK}, .${GROUP}) > * {
   position: absolute; box-sizing: border-box; margin: 0; padding: 0; border: 0;
   background: transparent; color: transparent; font-size: 1px; line-height: 1;
   overflow: hidden; white-space: nowrap;
 }
-:is(.layer, .${GROUP}) > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-:is(.layer, .${GROUP}) > [role=slider]:not([aria-disabled]):not([data-count]) {
+:is(.${CHUNK}, .${GROUP}) > :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+:is(.${CHUNK}, .${GROUP}) > [role=slider]:not([aria-disabled]):not([data-count]) {
   pointer-events: auto; touch-action: none; z-index: 1;
 }
-:is(.layer, .${GROUP}) > .${SCROLLER} {
+:is(.${CHUNK}, .${GROUP}) > .${SCROLLER} {
   overflow: auto; pointer-events: auto; scrollbar-width: none; touch-action: pan-x pan-y;
 }
 .${SCROLLER}::-webkit-scrollbar { display: none; }
 .${SCROLLER} > div { position: relative; overflow: hidden; }
-:is(.layer, .${GROUP}) > :is(.${WORDS}, .${GROUP}) { overflow: visible; }
+:is(.${CHUNK}, .${GROUP}) > :is(.${WORDS}, .${GROUP}) { overflow: visible; }
 .${WORDS} { white-space: pre; }
 .${WORDS} > span {
   position: absolute; white-space: pre; transform-origin: 0 0; pointer-events: auto;

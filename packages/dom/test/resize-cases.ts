@@ -125,7 +125,9 @@ export function resizeCases(
     };
     /** Each card's column, by its heading's rank among the headings' lefts: the mosaic's shape. */
     const mosaic = (): string => {
-      const heads = [...(view.shadowRoot?.querySelectorAll<HTMLElement>(".layer > h2") ?? [])];
+      const heads = [
+        ...(view.shadowRoot?.querySelectorAll<HTMLElement>(".layer > .chunk > h2") ?? []),
+      ];
       const lefts = heads.map((h) => Number.parseFloat(h.style.left));
       const columns = [...new Set(lefts)].sort((a, b) => a - b);
       return lefts.map((x) => columns.indexOf(x)).join(" ");

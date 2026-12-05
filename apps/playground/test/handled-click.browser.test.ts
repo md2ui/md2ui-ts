@@ -10,7 +10,7 @@ import { THEME } from "../src/script.ts";
 const MARKDOWN = "# Order\n\n[Yes](agent:yes)\n";
 
 function control(view: HTMLElement, label: string): HTMLElement | undefined {
-  return [...(view.shadowRoot?.querySelectorAll<HTMLElement>(".layer > *") ?? [])].find(
+  return [...(view.shadowRoot?.querySelectorAll<HTMLElement>(".layer > .chunk > *") ?? [])].find(
     (el) => el.getAttribute("aria-label") === label,
   );
 }

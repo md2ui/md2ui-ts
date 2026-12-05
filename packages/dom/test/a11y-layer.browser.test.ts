@@ -1,6 +1,6 @@
 // The accessibility layer through updates: a pending link card makes every target it
 // holds wait (md2ui `hit_region`), for the keyboard, the pointer, the cursor and
-// `aria-disabled` alike, and nothing outside it; the layer's children follow the
+// `aria-disabled` alike, and nothing outside it; the layer's items follow the
 // outline as items come, go and move, and a control that stays in place keeps focus. A
 // link's control points where activation would open it, and nowhere when it refuses.
 import type { Md2uiAction } from "@md2ui/contracts";
@@ -44,7 +44,7 @@ const shadow = (view: HTMLElement): ShadowRoot => {
 };
 
 const children = (view: HTMLElement): Element[] => [
-  ...(shadow(view).querySelector(".layer")?.children ?? []),
+  ...shadow(view).querySelectorAll(".layer > .chunk > *"),
 ];
 
 /** The layer's control whose label starts with `label`. */
@@ -123,7 +123,7 @@ test("a pending link card makes every target inside it wait, and nothing else", 
   expect(slugs(actions)).toEqual(["product", "other", "like"]);
 });
 
-/** The layer's children as read: each control by its label, each item by its words. */
+/** The layer's items as read: each control by its label, each item by its words. */
 const reading = (view: HTMLElement): string[] =>
   children(view)
     .filter((e) => e.getAttribute("aria-hidden") !== "true")

@@ -25,6 +25,23 @@
 // table's semantics), and a list unstyled loses its own in WebKit as well. A choice is
 // one Tab stop, as a native radio group is: its chosen option, else its first, with the
 // arrow keys moving between its options and Space or Enter choosing one.
+//
+// A long document makes a layer of hundreds of thousands of elements, which the browser
+// laid out and pre-painted as one in a frame (5 s at 5 MB). So the layer's items lie in
+// chunks of `CHUNK_ITEMS`, each placed over the boxes in it with `contain: strict`
+// (ADR-007: the platform's own isolation): each chunk is laid out on its own, and only
+// those near the viewport are painted. Every element stays in the DOM and rendered, so
+// assistive technology, find-in-page, Tab and a selection reach all of them. Not
+// `content-visibility: auto`, which would skip far chunks outright: Chromium then leaves
+// them out of its accessibility tree, and Firefox out of a selection's text (measured).
+// Nor taken out of the DOM (virtualized), which would hide them from a screen reader and
+// from find-in-page. A chunk holds items by their place in the outline, never by where
+// they are drawn, so a new width moves no element from one chunk to another.
+//
+// Laying the words out (filling an element with its spans and fitting them) is the
+// browser's text layout of every line, so it runs in idle slices of `FILL_STEP`
+// elements, each filled and fitted in the same slice: an element shows either the words
+// or the text it had before, never unfitted spans.
 import type {
   DisplayList,
   HitTarget,
@@ -34,10 +51,11 @@ import type {
   ScrollEntry,
   TargetPayload,
 } from "@md2ui/contracts";
-import type { SceneText } from "@md2ui/core";
+import type { SceneText, TextGroup } from "@md2ui/core";
 import type { ScrollOffset } from "@md2ui/painter-canvas";
 import { createWaiting, linkOpening, type Waiting } from "./actions.ts";
 import { followOffsets, scrollerOver } from "./block-scroll.ts";
+import { whenIdleFor } from "./idle.ts";
 import { createWords, type Unfitted } from "./selectable.ts";
 
 /** What the layer shows. */
@@ -168,6 +186,43 @@ function destination(payload: TargetPayload): string | null {
 /** The class of a structure's element, whose children are placed relative to it. */
 export const GROUP = "group";
 
+/**
+ * The class of a chunk of the layer: a contained element over the boxes of its items,
+ * whose children are placed relative to it.
+ */
+export const CHUNK = "chunk";
+
+/** How many of the layer's top-level items, with the words before each, a chunk holds. */
+const CHUNK_ITEMS = 64;
+
+/**
+ * How far a chunk reaches past the boxes and words in it (CSS px). Its paint containment
+ * clips what it holds, so this is room for a focus ring and the line boxes of words.
+ */
+const CHUNK_MARGIN = 16;
+
+/** How many elements one step of the word pass fills and fits, between deadline checks. */
+const FILL_STEP = 32;
+
+/** An element waiting for its words: a group of runs placed relative to (`left`, `top`). */
+interface Fill {
+  readonly el: HTMLElement;
+  readonly group: TextGroup;
+  readonly left: number;
+  readonly top: number;
+}
+
+/** The content-space top and bottom of a group's runs: the line box of each, generously. */
+function runsExtent(group: TextGroup): readonly [number, number] {
+  let top = Number.POSITIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const run of group.runs) {
+    top = Math.min(top, run.baseline - run.font.size * 1.5);
+    bottom = Math.max(bottom, run.baseline + run.font.size);
+  }
+  return [top, bottom];
+}
+
 /** Where the elements of one parent are placed from: content space's origin in it. */
 interface Frame {
   readonly el: HTMLElement;
@@ -188,6 +243,39 @@ export function createAccessibilityLayer(
   const sliderValues = new Map<number, number>();
   /** The headings the layer holds: each one's top in content space, and its element. */
   let headings: { readonly y: number; readonly el: HTMLElement }[] = [];
+  /**
+   * The elements the last update left waiting for their words, the scene text these come
+   * from, and the next one to fill.
+   */
+  let fills: { readonly from: SceneText | null; readonly queue: readonly Fill[]; next: number } = {
+    from: null,
+    queue: [],
+    next: 0,
+  };
+  /** A slice of the word pass is asked for. */
+  let filling = false;
+
+  /**
+   * Fills and fits the waiting elements, `FILL_STEP` at a time, while the idle period
+   * lasts; then asks for another. A new update replaces what waits, so a slice always
+   * fills from the scene the layer shows.
+   */
+  const fillSome = (more: () => boolean): void => {
+    do {
+      const { from, queue } = fills;
+      if (from === null) break;
+      const unfitted: Unfitted[] = [];
+      const end = Math.min(queue.length, fills.next + FILL_STEP);
+      for (let i = fills.next; i < end; i++) {
+        const { el, group, left, top } = queue[i] as Fill;
+        words.fill(el, from, group, left, top, unfitted);
+      }
+      fills.next = end;
+      words.fit(unfitted, container);
+    } while (fills.next < fills.queue.length && more());
+    filling = fills.next < fills.queue.length;
+    if (filling) whenIdleFor(fillSome);
+  };
 
   const make = (key: string, tag: string): HTMLElement => {
     const existing = elements.get(key);
@@ -302,43 +390,105 @@ export function createAccessibilityLayer(
       }
       const waiting = createWaiting(model.states, model.list.targets);
       const scrollers = new Map<HTMLElement, string>();
-      /** Each parent's children in document order: the layer's own first. */
+      const text = model.text;
+      // Each top-level item's chunk, by its place among them (the words before an item go
+      // with it, and those after the last with the last), and each chunk's content-space
+      // top and bottom: of the boxes and words in it.
+      const chunkAt: number[] = [];
+      const extents = new Map<number, [number, number]>();
+      const reach = (chunk: number, y: number, bottom: number): void => {
+        const extent = extents.get(chunk);
+        if (extent === undefined) extents.set(chunk, [y, bottom]);
+        else {
+          extent[0] = Math.min(extent[0], y);
+          extent[1] = Math.max(extent[1], bottom);
+        }
+      };
+      const reachWords = (chunk: number, group: TextGroup | undefined): void => {
+        if (group === undefined || group.runs.length === 0) return;
+        const [y, bottom] = runsExtent(group);
+        reach(chunk, y, bottom);
+      };
+      let depth = 0;
+      let count = 0;
+      model.outline.forEach((item, index) => {
+        if (depth === 0) {
+          const chunk = Math.floor(count / CHUNK_ITEMS);
+          chunkAt[index] = chunk;
+          reachWords(chunk, text?.loose.get(index));
+          const rect =
+            item.role === "target"
+              ? byOrdinal.get(item.ordinal)?.rect
+              : item.role === "copy"
+                ? copies.get(item.nodeId)?.rect
+                : item.role === "close"
+                  ? undefined
+                  : item.bounds;
+          if (rect !== undefined) reach(chunk, rect.y, rect.y + rect.height);
+          count += 1;
+        }
+        if (item.role === "open") depth += 1;
+        else if (item.role === "close") depth -= 1;
+      });
+      const lastChunk = Math.floor(Math.max(0, count - 1) / CHUNK_ITEMS);
+      chunkAt[model.outline.length] = lastChunk;
+      reachWords(lastChunk, text?.loose.get(model.outline.length));
+      /** Each parent's children in document order: the layer's chunks first. */
       const root: Frame = { el: container, x: model.originX, y: top, children: [] };
       const frames: Frame[] = [root];
-      const parents: Frame[] = [root];
+      let parents: Frame[] = [];
       let frame = root;
+      let chunked = -1;
+      /** Item `index`'s chunk, made the frame its items are placed in, when it is a new one. */
+      const enter = (index: number): void => {
+        const chunk = chunkAt[index] ?? lastChunk;
+        if (parents.length > 1 || chunk === chunked) return;
+        chunked = chunk;
+        const el = make(`k:${chunk}`, "div");
+        setAttr(el, "class", CHUNK);
+        const [y, bottom] = extents.get(chunk) ?? [0, 0];
+        const at = top + y - CHUNK_MARGIN;
+        el.style.top = `${at}px`;
+        el.style.height = `${bottom - y + 2 * CHUNK_MARGIN}px`;
+        root.children.push(el);
+        frame = { el, x: model.originX, y: top - at, children: [] };
+        frames.push(frame);
+        parents = [frame];
+      };
       /** Each choice's options in document order: one Tab stop, the arrows between them. */
       const choices = new Map<string, HTMLElement[]>();
       headings = [];
-      const unfitted: Unfitted[] = [];
-      /** Fills `el` with item `index`'s words, placed from `at`, or with `text` when it paints none. */
-      const fill = (el: HTMLElement, index: number, at: Rect, text: string): void => {
-        if (model.text === null) {
-          if (!el.hasChildNodes()) words.plain(el, text);
-          return;
+      const queue: Fill[] = [];
+      /**
+       * Gives `el` item `index`'s words, placed from `at`, or `text` when it paints none. The
+       * words come in the word pass: until then a new element shows `text`, and one that
+       * holds words keeps them.
+       */
+      const fill = (el: HTMLElement, index: number, at: Rect, plain: string): void => {
+        const group = text?.items.get(index);
+        if (text !== null && group === undefined) words.plain(el, plain);
+        else if (!el.hasChildNodes()) words.plain(el, plain);
+        if (text !== null && group !== undefined && !words.holds(el, text)) {
+          queue.push({ el, group, left: at.x, top: at.y });
         }
-        const group = model.text.items.get(index);
-        if (group === undefined) words.plain(el, text);
-        else words.fill(el, model.text, group, at.x, at.y, unfitted);
       };
       /** The words before item `index` that no item holds. */
       const loose = (index: number): void => {
         const key = `l:${index}`;
-        if (model.text === null) {
-          const kept = elements.get(key);
-          if (kept !== undefined) frame.children.push(kept);
-          return;
-        }
-        const group = model.text.loose.get(index);
-        if (group === undefined) return;
-        const el = make(key, "div");
+        const group = text?.loose.get(index);
+        const el =
+          text === null ? elements.get(key) : group === undefined ? undefined : make(key, "div");
+        if (el === undefined) return;
         el.style.left = `${frame.x}px`;
         el.style.top = `${frame.y}px`;
         setAttr(el, "aria-hidden", "true");
-        words.fill(el, model.text, group, 0, 0, unfitted);
+        if (text !== null && group !== undefined && !words.holds(el, text)) {
+          queue.push({ el, group, left: 0, top: 0 });
+        }
         frame.children.push(el);
       };
       model.outline.forEach((item, index) => {
+        enter(index);
         loose(index);
         if (item.role === "open") {
           const el = make(`g:${item.key}`, "div");
@@ -354,7 +504,7 @@ export function createAccessibilityLayer(
         }
         if (item.role === "close") {
           parents.pop();
-          frame = parents[parents.length - 1] ?? root;
+          frame = parents[parents.length - 1] ?? frame;
           return;
         }
         const block = item.role === "text" ? blocks.get(boxKey(item.bounds)) : undefined;
@@ -409,7 +559,7 @@ export function createAccessibilityLayer(
           frame.children.push(el);
         }
       });
-      frame = root;
+      enter(model.outline.length);
       loose(model.outline.length);
       for (const options of choices.values()) choiceStops(options);
       const keep = new Set(frames.flatMap((f) => f.children));
@@ -426,6 +576,8 @@ export function createAccessibilityLayer(
       const parentOf = new Map<Element, HTMLElement>();
       for (const f of frames) for (const el of f.children) parentOf.set(el, f.el);
       const placed = new Set<HTMLElement>();
+      const scope = container.getRootNode() as Document | ShadowRoot;
+      const focused = scope.activeElement;
       for (const { el: parent, children } of frames) {
         let next = parent.firstElementChild;
         for (const el of children) {
@@ -439,8 +591,22 @@ export function createAccessibilityLayer(
           }
         }
       }
+      // A control that moved to another chunk (items were added or removed before it), or
+      // lies in a structure that did, was taken out of the DOM for a moment, which drops
+      // focus: it gets it back.
+      if (
+        focused instanceof HTMLElement &&
+        focused.isConnected &&
+        scope.activeElement !== focused
+      ) {
+        focused.focus({ preventScroll: true });
+      }
       followOffsets(scrollers, placed, model.offsets, handlers.scrolled);
-      words.fit(unfitted, container);
+      fills = { from: text, queue, next: 0 };
+      if (queue.length > 0 && !filling) {
+        filling = true;
+        whenIdleFor(fillSome);
+      }
     },
 
     announce(text) {

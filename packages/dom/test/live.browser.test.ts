@@ -37,10 +37,9 @@ function mount(markdown: string, theme = THEME): Md2uiViewElement {
 
 /** The accessibility layer's element for a text item: placed over its ink. */
 function item(view: HTMLElement, text: string): HTMLElement | undefined {
-  const layer = view.shadowRoot?.querySelector(".layer");
-  return [...(layer?.children ?? [])].find((e) => e.textContent === text) as
-    | HTMLElement
-    | undefined;
+  return [...(view.shadowRoot?.querySelectorAll(".layer > .chunk > *") ?? [])].find(
+    (e) => e.textContent === text,
+  ) as HTMLElement | undefined;
 }
 
 const frame = () => new Promise(requestAnimationFrame);

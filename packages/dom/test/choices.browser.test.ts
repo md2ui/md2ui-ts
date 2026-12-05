@@ -37,7 +37,7 @@ function mount(): { view: Md2uiViewElement; actions: Md2uiAction[] } {
 
 function control(view: HTMLElement, label: string): HTMLElement {
   const el = [
-    ...(view.shadowRoot?.querySelectorAll(":is(.layer, .group) > :not(.group)") ?? []),
+    ...(view.shadowRoot?.querySelectorAll(":is(.chunk, .group) > :not(.group)") ?? []),
   ].find((e) => e.getAttribute("aria-label") === label);
   if (!(el instanceof HTMLElement)) throw new Error(`no control "${label}"`);
   return el;

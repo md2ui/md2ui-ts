@@ -73,7 +73,7 @@ const contentOf = (view: HTMLElement): HTMLElement => {
   return content;
 };
 const layerOf = (view: HTMLElement): HTMLElement[] => [
-  ...shadow(view).querySelectorAll<HTMLElement>(":is(.layer, .group) > :not(.group)"),
+  ...shadow(view).querySelectorAll<HTMLElement>(":is(.chunk, .group) > :not(.group)"),
 ];
 
 /** A target's control in the layer: placed over its region, so its box is the tap area. */

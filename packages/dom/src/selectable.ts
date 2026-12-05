@@ -71,6 +71,8 @@ export interface Words {
     top: number,
     unfitted: Unfitted[],
   ): void;
+  /** Whether `el` was filled from the scene text `from`, so a `fill` from it changes nothing. */
+  holds(el: HTMLElement, from: object): boolean;
   /** Gives `el` plain text instead, which a later `fill` replaces. */
   plain(el: HTMLElement, text: string): void;
   /**
@@ -107,6 +109,10 @@ export function createWords(): Words {
       // an item's text content stays the words it names.
       children.push(group.end === "\n" ? document.createElement("br") : group.end);
       el.replaceChildren(...children);
+    },
+
+    holds(el, from) {
+      return drawn.get(el)?.from === from;
     },
 
     plain(el, text) {

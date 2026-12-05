@@ -48,7 +48,7 @@ const canvasOf = (view: HTMLElement): HTMLCanvasElement => {
   return canvas;
 };
 const layerOf = (view: HTMLElement): HTMLElement[] =>
-  [...(shadow(view).querySelector(".layer")?.children ?? [])] as HTMLElement[];
+  [...shadow(view).querySelectorAll(".layer > .chunk > *")] as HTMLElement[];
 
 /** The code block's scroller, once the view has painted. */
 async function scrollerOf(view: HTMLElement): Promise<HTMLElement> {

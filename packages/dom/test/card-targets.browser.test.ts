@@ -38,7 +38,7 @@ const shadow = (view: HTMLElement): ShadowRoot => {
 
 /** The layer's control whose label starts with `label`: placed over its target's region. */
 function control(view: HTMLElement, label: string): HTMLElement {
-  const el = [...(shadow(view).querySelector(".layer")?.children ?? [])].find(
+  const el = [...shadow(view).querySelectorAll(".layer > .chunk > *")].find(
     (e) => e.matches("button") && e.getAttribute("aria-label")?.startsWith(label),
   );
   if (!(el instanceof HTMLElement)) throw new Error(`no control "${label}"`);

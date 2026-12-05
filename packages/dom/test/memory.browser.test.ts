@@ -54,7 +54,9 @@ const sizes = (view: HTMLElement): string[] => canvases(view).map((c) => `${c.wi
 async function painted(view: HTMLElement): Promise<void> {
   await vi.waitFor(
     () => {
-      expect(view.shadowRoot?.querySelector(".layer")?.children.length ?? 0).toBeGreaterThan(0);
+      expect(view.shadowRoot?.querySelectorAll(".layer > .chunk > *").length ?? 0).toBeGreaterThan(
+        0,
+      );
       for (const c of canvases(view)) expect(c.width * c.height).toBeGreaterThan(0);
     },
     { timeout: 10_000 },

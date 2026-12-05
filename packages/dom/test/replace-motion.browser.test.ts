@@ -85,7 +85,7 @@ const shadow = (view: HTMLElement): ShadowRoot => {
 
 /** The accessibility layer's element for the text starting `text`: placed over its ink. */
 const item = (view: HTMLElement, text: string): HTMLElement | undefined =>
-  [...(shadow(view).querySelector(".layer")?.children ?? [])].find((e) =>
+  [...shadow(view).querySelectorAll(".layer > .chunk > *")].find((e) =>
     e.textContent?.startsWith(text),
   ) as HTMLElement | undefined;
 
@@ -176,7 +176,7 @@ test("a replacement keeps a repeated line being read where it was on screen", as
   const view = mount(entries(1), THEME, "width: 400px; height: 300px");
   await shown(view, "Entry 40 of the list.");
   // Scrolled so that the first node shown is a 0, the anchor the replacement keeps still.
-  const zero = [...(shadow(view).querySelector(".layer")?.children ?? [])].filter(
+  const zero = [...shadow(view).querySelectorAll(".layer > .chunk > *")].filter(
     (e) => e.textContent === "0",
   )[10];
   const top = view.getBoundingClientRect().top;

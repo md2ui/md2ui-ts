@@ -36,7 +36,7 @@ function stubReducedMotion(reduce: boolean): void {
 }
 
 const layerOf = (view: HTMLElement): HTMLElement[] =>
-  [...(view.shadowRoot?.querySelector(".layer")?.children ?? [])] as HTMLElement[];
+  [...(view.shadowRoot?.querySelectorAll(".layer > .chunk > *") ?? [])] as HTMLElement[];
 
 const headingOf = (view: HTMLElement): HTMLElement | undefined =>
   layerOf(view).find((e) => e.localName === "h2" && e.textContent === HEADING);
