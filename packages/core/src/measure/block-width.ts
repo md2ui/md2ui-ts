@@ -13,6 +13,7 @@ import { pySum } from "../group/py/math.ts";
 import type { LayoutNode } from "../layout/node.ts";
 import { LEAF_WIDTH } from "../layout/units.ts";
 import { paddingX, paddingY } from "../theme/query.ts";
+import { maxOf } from "../utils/arrays.ts";
 import { chartVerticalMinWidth } from "./charts.ts";
 import { codeBlockPlan } from "./code-blocks.ts";
 import {
@@ -117,7 +118,7 @@ function widthOf(
     );
   } else {
     const ws = kids.map((c) => widthOf(sizer, theme, c, inner, innerLevels, innerOwner));
-    total = ws.length > 0 ? Math.max(...ws) : 0;
+    total = ws.length > 0 ? maxOf(ws) : 0;
   }
   return total + padX;
 }

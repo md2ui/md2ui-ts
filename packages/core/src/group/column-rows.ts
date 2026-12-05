@@ -5,6 +5,8 @@
 // the space: `|||` divides the width into CELLS with weights, `...` divides the
 // height into REGIONS pushed to the top and bottom. Both are Phase 1 instructions,
 // consumed here; neither type survives into the finished tree.
+
+import { appendAll, prependAll } from "../utils/arrays.ts";
 import { ITEM_DIVIDER } from "./block-splits.ts";
 import { GroupNode, HEADING_TYPE_RE, type NodeType } from "./node.ts";
 import type { RegexKit } from "./py/re.ts";
@@ -71,7 +73,7 @@ function liftDividers(kit: RegexKit, node: GroupNode): void {
       const lead = leadingCells(kit, child, rowOpen);
       if (lead.length > 0) {
         // The cells above the heading go back ahead of it, so their divider opens the row.
-        pending.unshift(...lead, child);
+        prependAll(pending, [...lead, child]);
         continue;
       }
       const at = holdsDivider(child);
@@ -80,7 +82,7 @@ function liftDividers(kit: RegexKit, node: GroupNode): void {
       if (at !== null && (rowOpen || closesSection)) {
         const tail = child.children.splice(at);
         out.push(child);
-        pending.unshift(...tail);
+        prependAll(pending, tail);
         continue;
       }
     }
@@ -179,7 +181,7 @@ export function buildVerticalSprings(node: GroupNode): void {
     const valign = valigns[i];
     if (nodes.length === 0 || valign === undefined) return; // an empty region keeps its slot
     for (const n of nodes) if (n.authored_valign === null) n.authored_valign = valign;
-    out.push(...nodes);
+    appendAll(out, nodes);
   });
   if (out.length > 0) node.valign_group = true;
   node.children = out;
@@ -210,12 +212,18 @@ function takeEdgeSpacerCells(
     cell?.every((n) => n.type === "spacer") ?? false;
   const lead: string[] = [];
   while (allSpacers(cells[0])) {
-    lead.push(...(cells.shift() as GroupNode[]).map((n) => n.content));
+    appendAll(
+      lead,
+      (cells.shift() as GroupNode[]).map((n) => n.content),
+    );
     closers.shift();
   }
   const trail: string[] = [];
   while (allSpacers(cells.at(-1))) {
-    trail.unshift(...(cells.pop() as GroupNode[]).map((n) => n.content));
+    prependAll(
+      trail,
+      (cells.pop() as GroupNode[]).map((n) => n.content),
+    );
     closers.pop();
   }
   return [lead.join(" ") || null, trail.join(" ") || null];
@@ -252,7 +260,10 @@ export function buildColumnRows(kit: RegexKit, node: GroupNode): void {
     const out = node.children.slice(0, keep);
     for (const [isCandidate, nodes] of segments(node.children.slice(keep))) {
       if (!isCandidate || !nodes.some(isDivider)) {
-        out.push(...nodes.filter((n) => !isDivider(n)));
+        appendAll(
+          out,
+          nodes.filter((n) => !isDivider(n)),
+        );
         continue;
       }
       const [cells, closers] = partition(nodes);
@@ -274,13 +285,17 @@ export function buildColumnRows(kit: RegexKit, node: GroupNode): void {
         only.spacer_lead = lead;
         only.spacer_trail = trail;
         only.spacer_beside = true;
-        out.push(only, ...under);
+        out.push(only);
+        appendAll(out, under);
         continue;
       }
       if (cells.length < 2) {
         // Dividers that partitioned nothing: drop them, keep the content (the rules
         // under it included, where they were written).
-        out.push(...nodes.filter((n) => !isDivider(n)));
+        appendAll(
+          out,
+          nodes.filter((n) => !isDivider(n)),
+        );
         continue;
       }
       const row = new GroupNode("", "group");
@@ -289,7 +304,8 @@ export function buildColumnRows(kit: RegexKit, node: GroupNode): void {
       row.children = cells.map(asCell);
       row.spacer_lead = lead;
       row.spacer_trail = trail;
-      out.push(row, ...under);
+      out.push(row);
+      appendAll(out, under);
     }
     node.children = out;
   }

@@ -11,6 +11,7 @@
 // a theme that does not ask: the look is the theme's, the behaviour the same.
 import type { GroupingNode } from "@md2ui/contracts";
 import type { Sizer } from "../../measure/sizer.ts";
+import { maxOf, minOf } from "../../utils/arrays.ts";
 import type { BgStack, LayoutBox } from "../boxes.ts";
 import { linkPillRect } from "../regions.ts";
 import type { Draw } from "./context.ts";
@@ -88,8 +89,8 @@ export function paintSegmented(d: Draw, run: SegmentedRun, p: Pen): BgStack {
     { ...sized, link_variant: "secondary", link_disabled: false },
     d.nodes.get(firstId),
   );
-  const top = Math.min(...run.pills.map((r) => r.y)) - INSET;
-  const bottom = Math.max(...run.pills.map((r) => r.y + r.height)) + INSET;
+  const top = minOf(run.pills.map((r) => r.y)) - INSET;
+  const bottom = maxOf(run.pills.map((r) => r.y + r.height)) + INSET;
   const left = first.x - INSET;
   const surface = {
     x: left,

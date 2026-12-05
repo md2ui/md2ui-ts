@@ -20,6 +20,8 @@
 // - Groups do not count toward the card depth limit; they have a limit of their own,
 //   `MAX_GROUP_DEPTH`. A `[` line that would open a group deeper is text, and so is
 //   the `]` that closes it.
+
+import { appendAll, prependAll } from "../utils/arrays.ts";
 import { HEADING_PATTERN } from "./block-ast.ts";
 import type { BracketConstruct } from "./constructs.ts";
 import type { IdMint } from "./ids.ts";
@@ -145,7 +147,7 @@ export function scanBracketConstructs(
       out.push(link);
     }
   }
-  out.push(...groups.slice(g));
+  appendAll(out, groups.slice(g));
   return out;
 }
 
@@ -185,7 +187,7 @@ export function markGroup(card: GroupNode, isGroup: (line: string) => boolean, i
       loose.push(child);
       continue;
     }
-    child.children.unshift(...loose);
+    prependAll(child.children, loose);
     loose = [];
     kept.push(child);
   }

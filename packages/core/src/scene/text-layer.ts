@@ -23,6 +23,7 @@ import type {
   TextEntry,
   TextMeasurer,
 } from "@md2ui/contracts";
+import { appendAll } from "../utils/arrays.ts";
 
 /** One painted run of one line: what one `fillText` drew. */
 export interface LineRun {
@@ -159,7 +160,7 @@ export function sceneText(
   const give = (to: Map<number, Placed[]>, index: number, runs: readonly Placed[]): void => {
     const into = to.get(index);
     if (into === undefined) to.set(index, [...runs]);
-    else into.push(...runs);
+    else appendAll(into, runs);
   };
 
   const place = (entry: TextEntry, box: number | null): void => {

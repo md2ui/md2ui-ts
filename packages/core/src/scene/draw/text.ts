@@ -8,6 +8,7 @@ import { type EmojiKeys, emojiFontOf, type Face, fontOf } from "../../measure/fo
 import { LINE_SCALE } from "../../measure/leaf-kit.ts";
 import type { SizedFaces } from "../../measure/text-fonts.ts";
 import { type FlaggedSpan, faceRuns, flaggedTextSpans } from "../../measure/text-runs.ts";
+import { appendAll } from "../../utils/arrays.ts";
 import { opaque, pushBg, replaceColor } from "../backgrounds.ts";
 import type { BgStack, LayoutBox } from "../boxes.ts";
 import { flagRuns, lineStart } from "../lines.ts";
@@ -136,7 +137,7 @@ export function labelRuns(
   let at = x;
   for (const { span, emoji: isEmoji } of faceRuns(label, face, emoji, size, emojiKeys, icon)) {
     const width = d.sizer.leaves.text.advance(span.text, span.font);
-    runs.push(...pieceRuns(d, { ...span, x: at, emoji: isEmoji, width }, color, paint));
+    appendAll(runs, pieceRuns(d, { ...span, x: at, emoji: isEmoji, width }, color, paint));
     at += width;
   }
   return { runs, width: at - x };
@@ -354,7 +355,7 @@ export function styledText(
         emoji: span.emoji,
         width: fragment.width,
       };
-      runs.push(...pieceRuns(d, run, wordColor, emojiPaint));
+      appendAll(runs, pieceRuns(d, run, wordColor, emojiPaint));
       for (const [a, b, pin] of ranges.get(i)?.[j] ?? []) {
         // Paint-only, at the same origin: the word again in the pin's colour, clipped
         // to the range, so colour never moves or rewraps a glyph (md2ui ADR-400).

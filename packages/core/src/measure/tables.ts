@@ -8,6 +8,7 @@ import type { Argb, PaddingBox } from "@md2ui/contracts";
 import { pySum } from "../group/py/math.ts";
 import type { LayoutNode } from "../layout/node.ts";
 import { paddingX, paddingY, resolveElementSpacing, sectionIsActive } from "../theme/query.ts";
+import { maxOf } from "../utils/arrays.ts";
 import { type TextFaces, weightFromStr } from "./font-set.ts";
 import { LINE_SCALE, type Props } from "./leaf-kit.ts";
 import type { Sizer } from "./sizer.ts";
@@ -100,7 +101,7 @@ export function tablePlan(sizer: Sizer, node: LayoutNode, available: number): Ta
   const { theme, index } = sizer;
   const tt = theme.tables;
   const rows = node.children.filter((c) => c.table_row !== null);
-  const nCols = Math.max(0, ...rows.map((r) => r.children.length));
+  const nCols = Math.max(0, maxOf(rows.map((r) => r.children.length)));
   if (nCols === 0) {
     return { mode: "grid", width: 0, height: 0, shell: null, rowBoxes: [], cells: [], keys: [] };
   }
@@ -235,7 +236,7 @@ function cardsPlan(sizer: Sizer, rows: readonly LayoutNode[], available: number)
         .lineWidth(),
     );
   const keyW = Math.min(
-    keyLines.length > 0 ? Math.max(...keyLines) : 0,
+    keyLines.length > 0 ? maxOf(keyLines) : 0,
     TABLE_KEY_COL_MAX_SHARE * innerCw,
   );
   const cardGap = tt.table.col_spacing ?? resolveElementSpacing("col", theme);

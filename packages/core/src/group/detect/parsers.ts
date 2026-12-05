@@ -6,6 +6,7 @@
 // it silently, so a pattern and its parser have to agree. Only the parsers of the
 // types the pipeline scans for are ported (ADR-102).
 
+import { appendAll } from "../../utils/arrays.ts";
 import { type DateTime, datetime, isoformat, strptime } from "../py/datetime.ts";
 import { compile, type Pattern, type RegexKit } from "../py/re.ts";
 import { lstrip, rstrip, strip } from "../py/str.ts";
@@ -1222,7 +1223,7 @@ export function parseMarkdownLink(matched: string, kit: RegexKit): DataPointValu
   const value: Fields = { text: label, url: matched.slice(boundary + 2, -1), matched };
   const emojis: DataPointValue[] = [];
   for (const m of kit.re(EMOJI_CHAR_PATTERN).finditer(label))
-    emojis.push(...parseEmoji(m.text()).emojis);
+    appendAll(emojis, parseEmoji(m.text()).emojis);
   if (emojis.length > 0) value["emojis"] = emojis;
   return value;
 }

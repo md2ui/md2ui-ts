@@ -13,6 +13,7 @@ import {
   resolveImageSpacing,
   resolveSectionSpacing,
 } from "../theme/query.ts";
+import { appendAll } from "../utils/arrays.ts";
 import { cardStyle, paintsFill, structuralStyle } from "./layers.ts";
 import { isListRow } from "./list-surfaces.ts";
 import type { NodeIndex } from "./node-index.ts";
@@ -59,7 +60,7 @@ function everyLeaf(
       if (!ok(leafType(x, index))) return false;
       found = true;
     } else {
-      stack.push(...x.children);
+      appendAll(stack, x.children);
     }
   }
   return found;
@@ -120,7 +121,7 @@ export function isPureImageBlock(n: LayoutNode, index: NodeIndex, theme: Resolve
     } else if (paintsSurface(x, theme)) {
       return false;
     } else {
-      stack.push(...x.children);
+      appendAll(stack, x.children);
     }
   }
   return found;

@@ -13,6 +13,7 @@ import type { ResolvedTheme } from "@md2ui/contracts";
 import { pySum } from "../group/py/math.ts";
 import type { LayoutNode } from "../layout/node.ts";
 import { paddingX, paddingY } from "../theme/query.ts";
+import { maxOf } from "../utils/arrays.ts";
 import { childOwnerLevel, layersPad, paddedChildren, wrapLayers } from "./layers.ts";
 import { imageCardHeight, type LeafHeights } from "./leaf-heights.ts";
 import { type LeafKit, type Props, truthy } from "./leaf-kit.ts";
@@ -191,7 +192,7 @@ export function subtreeSizer(
                 ) + paddingX(wrap.pad),
           ),
         );
-        return Math.min(ws.length > 0 ? Math.max(...ws) : 0, available);
+        return Math.min(ws.length > 0 ? maxOf(ws) : 0, available);
       }
       return 0;
     },

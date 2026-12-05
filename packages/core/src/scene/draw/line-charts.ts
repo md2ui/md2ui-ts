@@ -15,6 +15,7 @@ import {
   lineShownTicks,
   lineTickStyle,
 } from "../../measure/line-charts.ts";
+import { maxOf, minOf } from "../../utils/arrays.ts";
 import { replaceColor } from "../backgrounds.ts";
 import { chartSeriesColor } from "./charts.ts";
 import type { BoxDrawer, Draw } from "./context.ts";
@@ -43,7 +44,7 @@ export const drawLineChart: BoxDrawer = (d, box, p) => {
   const series = lineSeries(data);
   const values = series.flat().map((pt) => Number(pt["value"]));
   if (values.length === 0) return;
-  const span = [Math.min(...values), Math.max(...values)] as const;
+  const span = [minOf(values), maxOf(values)] as const;
   const ts = lineTickStyle(theme);
   const ink = replaceColor(ts.color, stack, theme);
   const rows = lineLegendRows(data, box.width, leaves);

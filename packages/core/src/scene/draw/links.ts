@@ -12,6 +12,7 @@ import { runsAdvance } from "../../measure/text-runs.ts";
 import { chipStyle, emojiBadgeStyle, scopedTextStyle } from "../../measure/theme-styles.ts";
 import { newTextStyle } from "../../theme/model.ts";
 import { rotateColor, sectionIsActive } from "../../theme/query.ts";
+import { appendAll } from "../../utils/arrays.ts";
 import { BG_IMAGE, opaque, pushBg, replaceColor } from "../backgrounds.ts";
 import type { BgStack, LayoutBox } from "../boxes.ts";
 import { linkPillRect } from "../regions.ts";
@@ -130,7 +131,7 @@ export const drawLink: BoxDrawer = (d, box, p) => {
     }
     const { face: f, text: t, icon } = piece;
     const drawn = labelRuns(d, t, at, f, fonts.linkEmoji, size, color, paint, emojiKeys, icon);
-    runs.push(...drawn.runs);
+    appendAll(runs, drawn.runs);
     at += drawn.width;
   }
   if (runs.length > 0) p.text(textY + metrics.ascent, runs);

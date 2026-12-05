@@ -1,6 +1,8 @@
 // What makes two siblings the same KIND (md2ui: pipeline/grouper_kinds.py): the
 // normalized signature behind `kind_hash`, and the bounded tree difference two cards
 // may still share a kind across. The layout generator only consumes the result.
+
+import { appendAll } from "../utils/arrays.ts";
 import { imageParams } from "../utils/image-params.ts";
 import { rowFlows } from "./column-rows.ts";
 import { isDatapointSplitGroup } from "./glue.ts";
@@ -112,7 +114,7 @@ function leaves(n: GroupNode): GroupNode[] {
   const out: GroupNode[] = [];
   const stack = n.children.toReversed();
   for (let c = stack.pop(); c !== undefined; c = stack.pop()) {
-    if (c.children.length > 0) stack.push(...c.children.toReversed());
+    if (c.children.length > 0) appendAll(stack, c.children.toReversed());
     else out.push(c);
   }
   return out;

@@ -4,6 +4,8 @@
 // stamps that decision on one node for the renderer. `try*` decide for one leaf or its
 // container; `flagTableGroups` decides across a run of siblings, because "these rows
 // are a table" is a property of the run. Charts are `charts.ts`.
+
+import { appendAll } from "../utils/arrays.ts";
 import { parseLine } from "./charts.ts";
 import { asDict } from "./detect/types.ts";
 import {
@@ -70,14 +72,14 @@ export function flagTableGroups(node: GroupNode): void {
   const out: GroupNode[] = [];
   let pos = 0;
   for (const [start, end] of runs) {
-    out.push(...node.children.slice(pos, start));
+    appendAll(out, node.children.slice(pos, start));
     const wrapper = new GroupNode("", "group");
     wrapper.table_group = true;
     wrapper.children = node.children.slice(start, end);
     out.push(wrapper);
     pos = end;
   }
-  out.push(...node.children.slice(pos));
+  appendAll(out, node.children.slice(pos));
   node.children = out;
 }
 

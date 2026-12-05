@@ -3,6 +3,8 @@
 // A spacer is blank space and must not change what the grouper builds, so a document
 // that holds spacer lines is grouped twice: without them (the answer), and with them
 // (only to learn where each one belongs).
+
+import { appendAll } from "../utils/arrays.ts";
 import { breakNodeType, SPACER_RE } from "./block-splits.ts";
 import { editContent, regexEdits } from "./content-edits.ts";
 import { groupMarks } from "./groups.ts";
@@ -274,7 +276,7 @@ export function restoreInlineSpacerText(kit: RegexKit, root: GroupNode): void {
     if (LINE_MARKS.some((m) => node?.content.includes(m))) {
       editContent(node, regexEdits(kit, MARK_RE, INLINE_MARKS, node.content));
     }
-    stack.push(...node.children);
+    appendAll(stack, node.children);
   }
   for (const row of rows) liftCellEdges(row);
 }
@@ -288,7 +290,7 @@ function nonSpacerLeaves(root: GroupNode): GroupNode[] {
       if (node.type !== "spacer" && node !== root) out.push(node);
       continue;
     }
-    stack.push(...[...node.children].reverse());
+    appendAll(stack, [...node.children].reverse());
   }
   return out;
 }
@@ -434,7 +436,7 @@ export function stampSpacers(plain: GroupNode, spaced: GroupNode): boolean {
   const stack = [plain];
   for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
     node.children = node.children.filter((c) => c.type !== "spacer");
-    stack.push(...node.children);
+    appendAll(stack, node.children);
   }
   const ranges = leafRanges(plain);
   const places = new Map<GroupNode, Map<number, { spellings: string[]; binds: string }>>();

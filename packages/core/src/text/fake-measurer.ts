@@ -19,6 +19,7 @@ import type {
   TextMeasurer,
   TextSpan,
 } from "@md2ui/contracts";
+import { maxOf } from "../utils/arrays.ts";
 
 const HARD_BREAK = "\u2028";
 const PICTOGRAPH = /\p{Extended_Pictographic}/u;
@@ -137,8 +138,8 @@ function prepare(spans: readonly TextSpan[], advance: Advance): PreparedText {
   const units = toUnits(explode(spans, advance), spans, advance);
   const lines = (maxWidth: number): readonly TextLine[] => wrap(units, maxWidth);
   return {
-    lineWidth: () => Math.max(0, ...lines(Number.POSITIVE_INFINITY).map((l) => l.width)),
-    minWidth: () => Math.max(0, ...units.map((u) => u.width)),
+    lineWidth: () => Math.max(0, maxOf(lines(Number.POSITIVE_INFINITY).map((l) => l.width))),
+    minWidth: () => Math.max(0, maxOf(units.map((u) => u.width))),
     lineCount: (maxWidth) => lines(maxWidth).length,
     lines,
   };

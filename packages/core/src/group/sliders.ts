@@ -1,4 +1,6 @@
 // `[65%]` and `[3/5]` sliders (md2ui: pipeline/grouper_sliders.py).
+
+import { appendAll } from "../utils/arrays.ts";
 import { editContent, regexEdits } from "./content-edits.ts";
 import {
   become,
@@ -162,7 +164,7 @@ function runs(node: GroupNode): string[] {
   for (const child of node.children) {
     const [firstRun = "", ...rest] = runs(child);
     out[out.length - 1] += ` ${firstRun}`;
-    out.push(...rest);
+    appendAll(out, rest);
   }
   return out;
 }

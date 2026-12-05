@@ -4,6 +4,7 @@
 // glyph's advance, so the size needs no highlighter.
 import type { ResolvedTheme, TextMeasurer } from "@md2ui/contracts";
 import { paddingX, paddingY } from "../theme/query.ts";
+import { maxOf } from "../utils/arrays.ts";
 import { codeBlockFace, fontOf, inMonospace } from "./font-set.ts";
 
 export interface CodeBlockPlan {
@@ -82,7 +83,7 @@ export function codeBlockPlan(
   const lines = normalizedSource(content).split("\n");
   const textWidth = Math.max(
     0,
-    ...lines.map((line) => (line === "" ? 0 : text.advance(line, font))),
+    maxOf(lines.map((line) => (line === "" ? 0 : text.advance(line, font)))),
   );
   const shown = blocks.max_lines === null ? lines.length : Math.min(lines.length, blocks.max_lines);
   const textHeight = glyphHeight + Math.max(0, lines.length - 1) * lineHeight;

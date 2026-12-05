@@ -3,6 +3,8 @@
 // It pays where a pattern is searched through long texts that seldom hold it, as the
 // detector's are; on every pattern it costs more than it saves. A module of its own, so
 // a bundle that compiles no detector pattern does not carry it.
+
+import { appendAll } from "../../utils/arrays.ts";
 import { type Flags, Pattern } from "./re.ts";
 
 /**
@@ -97,7 +99,7 @@ function firstsOf(source: string, at: number): [Firsts | null, number] {
         // Past a term that cannot match empty: read only to find the alternative's end.
       } else if (term === null) failed = true;
       else {
-        pieces.push(...term.pieces);
+        appendAll(pieces, term.pieces);
         open = term.nullable;
       }
       i = end;

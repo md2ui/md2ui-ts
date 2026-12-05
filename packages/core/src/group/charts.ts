@@ -8,6 +8,7 @@
 // list joins it as its title first, when the two chart together. md2ui's reasons for a
 // refusal feed its `check` command, which is not ported: here a refusal is null.
 
+import { appendAll } from "../utils/arrays.ts";
 import { asDict, type DataPoint } from "./detect/types.ts";
 import {
   bareContent,
@@ -244,7 +245,7 @@ function wrapRuns(
   const out: GroupNode[] = [];
   let pos = 0;
   for (const [start, end, flag] of runs) {
-    out.push(...node.children.slice(pos, start));
+    appendAll(out, node.children.slice(pos, start));
     const wrapper = new GroupNode("", "group");
     flag(wrapper);
     wrapper.children = node.children.slice(start, end);
@@ -254,7 +255,7 @@ function wrapRuns(
     out.push(wrapper);
     pos = end;
   }
-  out.push(...node.children.slice(pos));
+  appendAll(out, node.children.slice(pos));
   node.children = out;
 }
 

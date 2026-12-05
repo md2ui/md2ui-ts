@@ -3,6 +3,7 @@
 // reads grouper nodes is not here.
 import type { ResolvedTheme } from "@md2ui/contracts";
 import { paddingX } from "../theme/query.ts";
+import { minOf } from "../utils/arrays.ts";
 import { type LayoutNode, layoutNode } from "./node.ts";
 
 /** md2ui `LEAF_WIDTH`: a leaf's width ask by content-length category. */
@@ -97,7 +98,7 @@ export function fillContainerLevels(node: LayoutNode, enclosing: string | null =
   }
   const levels = [...counts].filter(([, n]) => n >= 2).map(([lvl]) => lvl);
   if (levels.length === 0) return;
-  node.section_level = Math.min(...levels);
+  node.section_level = minOf(levels);
   const keys = new Set(
     node.children
       .filter((c) => c.section_level === node.section_level)

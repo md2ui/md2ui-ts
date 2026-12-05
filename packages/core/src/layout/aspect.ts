@@ -4,6 +4,7 @@
 // are measured on trial builds of the members, which have the side effects of any
 // build, so they happen exactly when and as often as md2ui's.
 import type { GroupNode } from "../group/node.ts";
+import { minOf } from "../utils/arrays.ts";
 import { colGap } from "./node-units.ts";
 import type { Run } from "./run.ts";
 
@@ -166,7 +167,7 @@ export function balanceKindCols(cols: number, runLens: readonly number[]): numbe
   for (let k = 2; k < cols; k++) if (orphanShare(k) === 0) cands.push(k);
   if (cands.length === 0) return 2;
   const totalRows = (k: number): number => runs.reduce((s, n) => s + rows(k, n), 0);
-  const leastFill = (k: number): number => Math.min(...runs.map((n) => fill(k, n)));
+  const leastFill = (k: number): number => minOf(runs.map((n) => fill(k, n)));
   cands.sort((a, b) => totalRows(a) - totalRows(b) || leastFill(b) - leastFill(a) || b - a);
   return cands[0] as number;
 }

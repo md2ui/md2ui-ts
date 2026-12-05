@@ -3,6 +3,7 @@
 // shared out. md2ui's `_block_width` and `_run_min_width`, and the `_flow_rows` call
 // `_build_grouped` makes for such a run. Which children qualify is `grouped.ts`'s.
 import type { GroupNode } from "../group/node.ts";
+import { appendAll } from "../utils/arrays.ts";
 import { flowRows } from "./flow.ts";
 import type { LayoutNode } from "./node.ts";
 import { colGap, measuredMinWidth, unitPaddingX } from "./node-units.ts";
@@ -29,7 +30,7 @@ function runMinWidth(run: Run, item: GroupNode): number {
       const gap = colGap(run.kit, bucket[0] as GroupNode, run.theme, 0, null);
       widest = Math.max(widest, bucket.length * unit + (bucket.length - 1) * gap);
     }
-    stack.push(...node.children);
+    appendAll(stack, node.children);
   }
   return widest;
 }

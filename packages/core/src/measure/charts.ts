@@ -9,6 +9,7 @@ import { compile, type RegexKit } from "../group/py/re.ts";
 import { formatG, formatGTo } from "../group/py/str.ts";
 import { withUnit } from "../group/value-format.ts";
 import { paddingY } from "../theme/query.ts";
+import { maxOf, minOf } from "../utils/arrays.ts";
 import { fontOf } from "./font-set.ts";
 import { type LeafKit, LINE_SCALE, type Props } from "./leaf-kit.ts";
 
@@ -59,8 +60,8 @@ function chartScale(
   percentScale: string,
 ): [number, number] {
   const flat = values.flat();
-  const peak = flat.length === 0 ? 0 : Math.max(...flat);
-  const least = flat.length === 0 ? 0 : Math.min(...flat);
+  const peak = flat.length === 0 ? 0 : maxOf(flat);
+  const least = flat.length === 0 ? 0 : minOf(flat);
   if (least < 0) return [least, Math.max(peak, 0)];
   const progress = unit === "%" && percentScale === "100" && peak <= 100;
   return [0, progress ? 100 : Math.max(peak, 1)];
@@ -146,7 +147,7 @@ function chartAxis(data: Props, leaves: LeafKit): { ticks: number[]; axisW: numb
   const ticks = chartTicks(lo, hi, grid.ticks);
   if (!grid.axis_labels) return { ticks, axisW: 0 };
   const font = fontOf(fonts.typeface, chartTickStyle(theme).font_size);
-  const widest = Math.max(...ticks.map((t) => text.advance(chartTick(t, data, leaves), font)));
+  const widest = maxOf(ticks.map((t) => text.advance(chartTick(t, data, leaves), font)));
   return { ticks, axisW: widest + CHART_AXIS_GAP };
 }
 
@@ -162,12 +163,12 @@ export function chartVerticalMinWidth(data: Props, leaves: LeafKit): number | nu
   const { theme, text, fonts } = leaves;
   const labelTs = theme.charts.label_text ?? theme.labels;
   const font = fontOf(fonts.typeface, labelTs.font_size);
-  const widest = Math.max(0, ...rows.map((r) => text.advance(rowLabel(r), font)));
+  const widest = Math.max(0, maxOf(rows.map((r) => text.advance(rowLabel(r), font))));
   const slots = n * Math.max(CHART_MIN_SLOT, widest + 8);
   const { axisW } = chartAxis(data, leaves);
   const ct = theme.charts;
   if (ct.bar_width !== "fill") return slots + axisW;
-  const ns = Math.max(...rows.map(seriesCount));
+  const ns = maxOf(rows.map(seriesCount));
   const group = ns * ct.bar_thickness + (ns - 1) * CHART_SERIES_GAP;
   return Math.max(slots, n * group + (n - 1) * ct.bar_spacing) + axisW;
 }
@@ -216,7 +217,7 @@ export function chartPlan(data: Props, width: number, leaves: LeafKit): ChartPla
   const labels = rows.map(rowLabel);
   const values = rows.map(rowValues);
   const n = Math.max(1, rows.length);
-  const ns = Math.max(1, ...values.map((v) => v.length));
+  const ns = Math.max(1, maxOf(values.map((v) => v.length)));
   let [scaleMin, scaleMax] = chartScale(values, data["unit"], ct.percent_scale);
   const labelTs = ct.label_text ?? theme.labels;
   const valueTs = ct.value_text ?? theme.labels;
@@ -304,7 +305,7 @@ export function chartVerticalBars(
 ): { readonly bars: ChartBar[]; readonly spans: [number, number][] } {
   const ct = theme.charts;
   const n = Math.max(1, plan.labels.length);
-  const ns = Math.max(1, ...plan.values.map((v) => v.length));
+  const ns = Math.max(1, maxOf(plan.values.map((v) => v.length)));
   const gap = CHART_SERIES_GAP;
   const least = ns * ct.bar_thickness + (ns - 1) * gap;
   let groupW: number;

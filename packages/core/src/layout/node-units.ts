@@ -20,6 +20,7 @@ import {
   resolveSectionStyle,
   sectionIsActive,
 } from "../theme/query.ts";
+import { maxOf } from "../utils/arrays.ts";
 import { markerGutterX } from "./markers.ts";
 import type { KvRole } from "./measurer.ts";
 import {
@@ -253,7 +254,7 @@ export function measuredMinWidth(
     } else {
       const gap = tableColGap(theme);
       const rows = node.children.filter((c) => isTableRowType(c.type));
-      const nCols = Math.max(...rows.map((r) => r.children.length));
+      const nCols = maxOf(rows.map((r) => r.children.length));
       const colMins = new Array<number>(nCols).fill(0);
       for (const r of rows) {
         r.children.forEach((cell, j) => {

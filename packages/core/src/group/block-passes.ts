@@ -2,6 +2,8 @@
 // body (md2ui: markdown_grouper's _subgroup_content, _subgroup_content_classified_multi
 // and the walks around them): blank-line and newline splits, the list and quote
 // splitters, list-body restructuring, ordinals, the empty-leaf prune, line ids.
+
+import { appendAll } from "../utils/arrays.ts";
 import {
   BLOCKQUOTE_LINE_RE,
   BREAK_TYPES,
@@ -146,7 +148,7 @@ export function subgroupContent(
       glueLines,
     );
     if (spliced === null) children.push(child);
-    else children.push(...spliced);
+    else appendAll(children, spliced);
   }
   node.children = children;
   flattenEmptyText(node);

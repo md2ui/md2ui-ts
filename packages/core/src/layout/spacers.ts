@@ -7,6 +7,7 @@ import { GroupNode } from "../group/node.ts";
 import { pySum } from "../group/py/math.ts";
 import { split } from "../group/py/str.ts";
 import { resolveSectionStyle } from "../theme/query.ts";
+import { appendAll } from "../utils/arrays.ts";
 import { type LayoutNode, layoutNode } from "./node.ts";
 
 type Step = "small" | "medium" | "large";
@@ -240,7 +241,10 @@ export function lineAsk(
     const n = stack.pop() as GroupNode;
     const spaced = across(n);
     if (spaced) ask = Math.max(ask, minOf(n) + spaced);
-    stack.push(...n.children.filter((c) => c.type !== "spacer"));
+    appendAll(
+      stack,
+      n.children.filter((c) => c.type !== "spacer"),
+    );
   }
   return ask;
 }

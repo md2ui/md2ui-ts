@@ -5,6 +5,7 @@
 // is too long for the width.
 import { type GroupNode, HEADING_TYPE_RE } from "../group/node.ts";
 import { pySum } from "../group/py/math.ts";
+import { appendAll } from "../utils/arrays.ts";
 import { cellPerLine, lineBreaks, rowStacks } from "./fit-votes.ts";
 import { lineItemWidth, pieceStacks, voteSpacers, withSeparators } from "./line-pieces.ts";
 import { type LayoutNode, layoutNode } from "./node.ts";
@@ -115,7 +116,11 @@ export function flowRows(
   close();
   if (balance) balanceBatches(batches, available, run);
   batches = trimRowEdges(batches);
-  opts.lines?.push(...batches.map(([b]) => b));
+  if (opts.lines)
+    appendAll(
+      opts.lines,
+      batches.map(([b]) => b),
+    );
 
   const rows: LayoutNode[] = [];
   for (const [pieces, asked] of batches) {

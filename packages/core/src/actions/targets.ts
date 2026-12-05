@@ -7,6 +7,7 @@ import type { GroupingNode, TargetPayload, TargetTable } from "@md2ui/contracts"
 import { linkDestination } from "../group/link-content.ts";
 import { RegexKit } from "../group/py/re.ts";
 import { split, strip } from "../group/py/str.ts";
+import { appendAll } from "../utils/arrays.ts";
 import { destinationUrl, splitMd2uiParams } from "../utils/image-params.ts";
 import { choiceName, held } from "./choices.ts";
 import { inlineLinkUrls, parseInlineSpans, plainLinkLabel } from "./inline-spans.ts";
@@ -265,7 +266,7 @@ export function actionTargets(
     } else if (nd.link_url !== undefined)
       whole(nd.node_id, actionFor(kit, nd.link_url, cardLabel(kit, nd), nd.node_id));
     else if (!NOT_PROSE.includes(nd.type))
-      found.push(...inlineTargets(kit, nd.content, nd.node_id));
+      appendAll(found, inlineTargets(kit, nd.content, nd.node_id));
     for (const child of nd.children) walk(child);
   };
   walk(root);

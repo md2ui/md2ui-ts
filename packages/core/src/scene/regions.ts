@@ -20,6 +20,7 @@ import { LINE_SCALE, resolveHAlign, truthy } from "../measure/leaf-kit.ts";
 import type { SizedNode } from "../measure/node-index.ts";
 import type { Sizer } from "../measure/sizer.ts";
 import { flaggedTextSpans } from "../measure/text-runs.ts";
+import { appendAll } from "../utils/arrays.ts";
 import type { HitRegion, LayoutBox } from "./boxes.ts";
 import { flagRuns, lineStart } from "./lines.ts";
 import type { Mark } from "./place.ts";
@@ -233,9 +234,9 @@ function buttonRegions(
     if (nd.type === "code_block") {
       if (sizer.theme.code_blocks.copy_icon) regions.push(copyRegion(sizer, box, nd));
     } else if (nd.type === "drawing_element") {
-      regions.push(...drawingRegions(sizer, box, nd));
+      appendAll(regions, drawingRegions(sizer, box, nd));
     } else if (nd.type !== "link") {
-      regions.push(...inlineRegions(sizer, box, nd));
+      appendAll(regions, inlineRegions(sizer, box, nd));
     } else if (!nd.link_disabled) {
       const sized = sizer.index.get(nd.node_id);
       if (sized === undefined) continue;

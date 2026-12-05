@@ -2,6 +2,8 @@
 // pipeline/grouper_split_apply.py): the pieces become nodes, each takes the data
 // points and paren/quote spans that fall inside it with every offset rebased, and
 // the parent's glue.
+
+import { appendAll } from "../utils/arrays.ts";
 import type { DataPoint } from "./detect/types.ts";
 import type { ElementPiece } from "./element-splits.ts";
 import { type IdMint, inheritGlue } from "./ids.ts";
@@ -33,7 +35,7 @@ const LABEL_IS_A_ROLE: readonly NodeType[] = Object.freeze([
 export function flattenEmptyText(node: GroupNode): void {
   const children: GroupNode[] = [];
   for (const c of node.children) {
-    if (c.type === "text" && !c.content && c.children.length > 0) children.push(...c.children);
+    if (c.type === "text" && !c.content && c.children.length > 0) appendAll(children, c.children);
     else children.push(c);
   }
   node.children = children;

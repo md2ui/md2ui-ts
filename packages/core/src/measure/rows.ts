@@ -9,6 +9,7 @@ import { pySum } from "../group/py/math.ts";
 import type { LayoutNode } from "../layout/node.ts";
 import { IMAGE_MIN_WIDTH, LEAF_WIDTH } from "../layout/units.ts";
 import { paddingX } from "../theme/query.ts";
+import { maxOf, minOf } from "../utils/arrays.ts";
 import { childOwnerLevel, paddedChildren } from "./layers.ts";
 import {
   BREAK_LEAVES,
@@ -25,7 +26,7 @@ import { tableCellMinWidth } from "./tables.ts";
 
 const rpOf = (node: LayoutNode): Props | null => node.render_properties;
 
-const maxOf = (values: readonly number[]): number => (values.length > 0 ? Math.max(...values) : 0);
+const maxOrZero = (values: readonly number[]): number => (values.length > 0 ? maxOf(values) : 0);
 
 /** md2ui `_is_width_capped`: an image leaf that asks its box not to stretch. */
 export function isWidthCapped(node: LayoutNode): boolean {
@@ -166,7 +167,7 @@ function cellFloor(
     inner = imageFloor(rpOf(node)) ?? 0;
   } else {
     const childOwner = childOwnerLevel(node, sizer.theme, owner);
-    inner = maxOf(node.children.map((c) => cellFloor(sizer, c, inside, childOwner, leaf)));
+    inner = maxOrZero(node.children.map((c) => cellFloor(sizer, c, inside, childOwner, leaf)));
   }
   return inner ? inner + pad : 0;
 }
@@ -257,7 +258,9 @@ function weightedNeed(
   const weighted = ratios.flatMap((r, i) => (r && !spacers.includes(i) ? [i] : []));
   const total = pySum(weighted.map((i) => ratios[i] as number)) || 1;
   const held = pySum(asks.filter((_, i) => !weighted.includes(i)));
-  return held + maxOf(weighted.map((i) => ((asks[i] as number) * total) / (ratios[i] as number)));
+  return (
+    held + maxOrZero(weighted.map((i) => ((asks[i] as number) * total) / (ratios[i] as number)))
+  );
 }
 
 /** md2ui `_valign_offset` for a uniform mode: a cell's share of its row's slack. */
@@ -273,7 +276,7 @@ function boxValignOffsets(
   heights: readonly number[],
   stretched: readonly boolean[],
 ): number[] {
-  const rowH = maxOf(heights);
+  const rowH = maxOrZero(heights);
   return heights.map((h, i) => (stretched[i] ? 0 : valignOffset(mode, h, rowH)));
 }
 
@@ -330,18 +333,16 @@ function rowValignOffsets(
     return hasStacked ? boxValignOffsets("center", heights, stretched) : zeros();
   }
   if (real.length < 2 && !hasStacked) return zeros();
-  const top = Math.max(...real);
-  const lo = Math.min(...real.map((b) => top - b));
-  const hi = Math.max(
-    ...bases.flatMap((b, i) => (b === null ? [] : [top - b + (heights[i] as number)])),
-  );
+  const top = maxOf(real);
+  const lo = minOf(real.map((b) => top - b));
+  const hi = maxOf(bases.flatMap((b, i) => (b === null ? [] : [top - b + (heights[i] as number)])));
   const bandCenter = (lo + hi) / 2;
   const raw = bases.map((b, i) => {
     if (stretched[i]) return null;
     const h = heights[i] as number;
     return b === null ? bandCenter - h / 2 : top - b;
   });
-  const shift = -Math.min(...raw.filter((r): r is number => r !== null), 0);
+  const shift = -Math.min(minOf(raw.filter((r): r is number => r !== null)), 0);
   return raw.map((r) => (r === null ? 0 : r + shift));
 }
 
@@ -402,7 +403,7 @@ function gridRow(
   const pictures = children.map((c) => isPureImageBlock(c, sizer.index, sizer.theme));
   const gap =
     pictures[0] && !pictures.every(Boolean)
-      ? Math.max(...children.slice(1).map((c, i) => pairGap(children[i] as LayoutNode, c)))
+      ? maxOf(children.slice(1).map((c, i) => pairGap(children[i] as LayoutNode, c)))
       : pairGap(first, first);
   const colW = Math.max(0, (available - (k - 1) * gap) / k);
   const widths = children.map(() => colW);
@@ -416,7 +417,7 @@ function gridRow(
   // Matching pieces of the row's cards share one height (ADR-410).
   sizer.slots.share(children, measure, (c) => isImageLeaf(c, sizer.index));
   const { heights, wrapped } = measure();
-  const height = maxOf(heights);
+  const height = maxOrZero(heights);
   const given = children.map((c, i) =>
     (isImageLeaf(c, sizer.index) && !isWidthCapped(c)) || wrapped[i] || isBarMarker(c)
       ? height
@@ -440,7 +441,7 @@ function bentoRow(
   const children = node.children;
   const ratios = node.ratios.length > 0 ? node.ratios : children.map(() => 1);
   const total = pySum(ratios) || 1;
-  const gap = maxOf(pairGaps(sizer, node, children, owner));
+  const gap = maxOrZero(pairGaps(sizer, node, children, owner));
   const unit = Math.max(0, (available - (total - 1) * gap) / total);
   const widths = ratios.map((r) => r * unit + (r - 1) * gap);
   const capped = children.flatMap((c, i) =>
@@ -465,7 +466,7 @@ function bentoRow(
     widths.map((_, i) => (i === 0 ? 0 : gap)),
   );
   const { heights } = sizer.cellHeights(children, widths, levels, owner);
-  const height = maxOf(heights);
+  const height = maxOrZero(heights);
   const given = children.map((_, i) => (capped.includes(i) ? (heights[i] as number) : height));
   return { children, widths, offsets, given, dys: children.map(() => 0), height };
 }
@@ -562,7 +563,7 @@ function rowCells(
   const { heights, wrapped } = sizer.cellHeights(children, widths, levels, owner);
   const dys = rowValignOffsets(sizer, node, children.slice(0, heights.length), heights, wrapped);
   // A cell pushed down onto the row's baseline needs room for the shift.
-  const height = maxOf(heights.map((h, i) => (dys[i] as number) + h));
+  const height = maxOrZero(heights.map((h, i) => (dys[i] as number) + h));
   const given = heights.map((h, i) => {
     const c = children[i] as LayoutNode;
     // A code block is a surface, and a `...` cell asked for the row's full height: the

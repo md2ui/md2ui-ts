@@ -11,6 +11,7 @@
 import type { Argb, FontSpec, ResolvedTheme, TextMeasurer } from "@md2ui/contracts";
 import { HARD_BREAK } from "../group/escapes.ts";
 import { rstrip, split } from "../group/py/str.ts";
+import { maxOf } from "../utils/arrays.ts";
 import { type FontSet, fontOf, type TextFaces, weightFromStr } from "./font-set.ts";
 import { LINE_SCALE } from "./leaf-kit.ts";
 import { ringTextStyle } from "./theme-styles.ts";
@@ -89,7 +90,7 @@ export function ringText(
   const clearInside = (count: number, size: number): Fits =>
     clearInsideCircle(measurer, font(size), count, radius, valueH, spacing);
   const [lines, size] = fitUnit(split(text), nominal, clearInside);
-  const width = Math.max(...lines.map((ln) => measurer.advance(ln, font(size))));
+  const width = maxOf(lines.map((ln) => measurer.advance(ln, font(size))));
   return plan(lines, size, width, lines.length * size * LINE_SCALE);
 }
 

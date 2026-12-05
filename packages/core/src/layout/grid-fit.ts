@@ -5,6 +5,7 @@
 import type { ResolvedTheme } from "@md2ui/contracts";
 import type { GroupNode } from "../group/node.ts";
 import { paddingX } from "../theme/query.ts";
+import { appendAll } from "../utils/arrays.ts";
 import { balanceKindCols, kindAspectCap } from "./aspect.ts";
 import { dpDisplayEnabled, unitRatioIsRing } from "./display-gates.ts";
 import { markerGutterX } from "./markers.ts";
@@ -44,7 +45,7 @@ export function buildKindMaps(root: GroupNode, scope: MinWidthScope): KindMaps {
   const add = (k: bigint | null, nodes: readonly GroupNode[]): void => {
     const list = maps.members.get(k);
     if (list === undefined) maps.members.set(k, [...nodes]);
-    else list.push(...nodes);
+    else appendAll(list, nodes);
     maps.occurrences.set(k, (maps.occurrences.get(k) ?? 0) + 1);
   };
   const walk = (node: GroupNode): void => {

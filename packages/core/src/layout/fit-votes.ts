@@ -15,6 +15,7 @@
 // generator makes itself (separator and spacer cells) are in no member's subtree, and
 // md2ui's prefix test finds no member for them either.
 import type { GroupNode } from "../group/node.ts";
+import { maxOf } from "../utils/arrays.ts";
 import type { LayoutNode } from "./node.ts";
 
 /**
@@ -150,7 +151,7 @@ function shareSpringColumns(built: readonly LayoutNode[]): void {
   const count = rows[0]?.ratios.length;
   if (rows.length < 2 || rows.some((r) => r.ratios.length !== count)) return;
   const shared = (rows[0] as LayoutNode).ratios.map((_, k) =>
-    Math.max(...rows.map((r) => r.ratios[k] as number)),
+    maxOf(rows.map((r) => r.ratios[k] as number)),
   );
   for (const row of rows) row.ratios = [...shared];
 }

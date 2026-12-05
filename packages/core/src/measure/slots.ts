@@ -10,6 +10,7 @@
 // lifts a piece to its slot here, so the two agree (md2ui ADR-400). One table per sizer:
 // a grid row shares again whenever it is laid out.
 import type { LayoutNode } from "../layout/node.ts";
+import { maxOf } from "../utils/arrays.ts";
 
 /** A grid row's shared piece heights, as one sizer measures them. */
 export interface RowSlots {
@@ -102,7 +103,7 @@ export function rowSlots(forget: (nodes: readonly LayoutNode[]) => void): RowSlo
         if (heights.length < column.length || column.some((c) => holdsPicture(c, isPicture))) {
           continue;
         }
-        const top = Math.max(...heights.map((h) => h.height));
+        const top = maxOf(heights.map((h) => h.height));
         column.forEach((piece, k) => {
           const { width, height } = heights[k] as { width: number; height: number };
           if (top - height > 0.5) slots.set(piece, { width, height: top });

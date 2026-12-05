@@ -4,6 +4,8 @@
 // Headings nest sections, each starting at its heading line; thematic breaks become
 // leaves of their own kind. Multi-line text is left on the nodes for Phase 1's
 // blank-line and newline splits to break up.
+
+import { appendAll } from "../utils/arrays.ts";
 import {
   breakNodeType,
   HORIZONTAL_RULE_RE,
@@ -110,7 +112,9 @@ function openNextItem(kit: RegexKit, lines: string[], rule: number, itemIndent: 
   const pad = " ".repeat(opening.length);
   const body = moved.map((line, k) => (k === 0 ? opening : pad) + strip(line));
   if (own) body.push(pad + own);
-  lines.splice(rule + 1, j - rule, ...body);
+  const after = lines.splice(rule + 1, lines.length - rule - 1).slice(j - rule);
+  appendAll(lines, body);
+  appendAll(lines, after);
 }
 
 // py: re.compile(r"(?:^|\s)\{#([^{}\s]+)\}\s*$")
@@ -169,7 +173,7 @@ function applySectionStops(node: GroupNode): void {
     if (!child.heading_group) continue;
     const i = child.children.findIndex((g) => g.type === "section_stop");
     if (i >= 0) {
-      out.push(...child.children.slice(i + 1));
+      appendAll(out, child.children.slice(i + 1));
       child.children.splice(i); // drops the stop with the tail
     }
   }
@@ -259,7 +263,7 @@ export function buildBlockAst(
   if (group && headings[0]?.[2] !== null) starts[0] = 0;
 
   // The preamble before the first heading.
-  root.children.push(...segmentLinesWithHrs(kit, lines, hrLines, 0, starts[0] as number));
+  appendAll(root.children, segmentLinesWithHrs(kit, lines, hrLines, 0, starts[0] as number));
 
   const stack: [GroupNode, number][] = [[root, 0]];
   headings.forEach(([lineNum, level, headingText], idx) => {
@@ -272,8 +276,9 @@ export function buildBlockAst(
     if (headingText === null) {
       // A group that is a heading's section: it and what follows it go to the section
       // around.
-      parent.children.push(
-        ...segmentLinesWithHrs(kit, lines, hrLines, starts[idx] as number, contentEnd),
+      appendAll(
+        parent.children,
+        segmentLinesWithHrs(kit, lines, hrLines, starts[idx] as number, contentEnd),
       );
       return;
     }
@@ -284,8 +289,9 @@ export function buildBlockAst(
 
     // What a bracket group holding the heading wrote above it: a picture over its
     // title, or its row's cells (`group`, above).
-    section.children.push(
-      ...segmentLinesWithHrs(kit, lines, hrLines, starts[idx] as number, lineNum),
+    appendAll(
+      section.children,
+      segmentLinesWithHrs(kit, lines, hrLines, starts[idx] as number, lineNum),
     );
 
     let visible = lstrip(headingText, "# ");
@@ -303,7 +309,7 @@ export function buildBlockAst(
     section.children.push(new GroupNode(visible, `heading${level}` as NodeType));
 
     // The body, breaks in source position.
-    section.children.push(...segmentLinesWithHrs(kit, lines, hrLines, lineNum + 1, contentEnd));
+    appendAll(section.children, segmentLinesWithHrs(kit, lines, hrLines, lineNum + 1, contentEnd));
 
     parent.children.push(section);
     stack.push([section, level]);

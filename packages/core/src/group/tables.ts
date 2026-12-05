@@ -1,5 +1,7 @@
 // GFM tables, cut out of a node's text into header and row nodes (md2ui:
 // markdown_grouper._subgroup_tables_walk and its helpers).
+
+import { appendAll } from "../utils/arrays.ts";
 import { rowCells } from "./escapes.ts";
 import { GroupNode } from "./node.ts";
 import { compile, type RegexKit } from "./py/re.ts";
@@ -72,7 +74,7 @@ export function subgroupTablesWalk(kit: RegexKit, node: GroupNode): void {
     const text = strip(part ?? "");
     if (!text) return;
     // Odd indices are the captured table blocks.
-    if (i % 2 === 1) children.push(...parseTable(kit, text));
+    if (i % 2 === 1) appendAll(children, parseTable(kit, text));
     else children.push(new GroupNode(text, "text"));
   });
 
