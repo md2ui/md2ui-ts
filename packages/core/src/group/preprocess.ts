@@ -112,8 +112,9 @@ export function preprocess(kit: RegexKit, source: string): Preprocessed {
  * disappears if it is an image. `groupsOpen` is how many bracket groups hold the text: a
  * group may not nest past `groups.ts`' `MAX_GROUP_DEPTH`.
  *
- * A discarded label is scanned with the tables of the text it was cut from
- * (`LinkSource`), so a nest of labels costs O(its constructs), not a scan of each label.
+ * A discarded label, and a card's body its dedent leaves as it stands, is scanned with
+ * the tables of the text it was cut from (`LinkSource`), so a nest of labels or groups
+ * costs O(its constructs), not a scan of each level.
  */
 function rewriteConstructs(
   kit: RegexKit,
@@ -136,7 +137,7 @@ function rewriteConstructs(
       // one starts on the line the last one closed on.
       out.push(text.slice(prev, c.start) || (prev > 0 ? "\n" : ""));
       prev = c.end;
-      out.push(plantCard(kit, cards, c, depth, inLink, inImage, groupsOpen));
+      out.push(plantCard(kit, cards, c, source, depth, inLink, inImage, groupsOpen));
       continue;
     }
     out.push(text.slice(prev, c.start));
@@ -155,7 +156,7 @@ function rewriteConstructs(
       continue;
     }
     if (block) {
-      out.push(plantCard(kit, cards, c, depth, inLink, inImage, groupsOpen));
+      out.push(plantCard(kit, cards, c, source, depth, inLink, inImage, groupsOpen));
       continue;
     }
     if (text.slice(c.start, c.end).includes("\n")) {
@@ -173,22 +174,30 @@ function rewriteConstructs(
  * The body is dedented (a card inside a list item carries the item's indent) and
  * normalised like the document, with this construct's kind added to the enclosing set.
  * A group (no URL) is neither a link nor an image and takes no card depth, only a level
- * of group depth.
+ * of group depth. `source` is the text that holds `c`: a body its dedent leaves as it
+ * stands is scanned with its tables, not matched again.
  */
 function plantCard(
   kit: RegexKit,
   cards: CardSpec[],
   c: BracketConstruct,
+  source: LinkSource,
   depth: number,
   inLink: boolean,
   inImage: boolean,
   groupsOpen: number,
 ): string {
   const link = c.url !== null;
+  const body = dedent(kit, c.inner);
+  // Where the body starts in the tables' text: past a link's "[", or past a group's "["
+  // line; a group's "]" opens the line after the body.
+  const at = link ? c.start + (c.is_image ? 2 : 1) : c.end - 1 - c.inner.length;
   let inner = rewriteConstructs(
     kit,
     cards,
-    linkSource(dedent(kit, c.inner)),
+    body === c.inner
+      ? { text: body, tables: source.tables, base: source.base + at }
+      : linkSource(body),
     link ? depth + 1 : depth,
     inLink || (link && !c.is_image),
     inImage || c.is_image,
