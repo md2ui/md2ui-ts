@@ -462,6 +462,24 @@ export function createView(
     host.dispatchEvent(new CustomEvent("md2ui-error", { detail, bubbles: true, composed: true }));
   };
 
+  /** The Markdown of the last document the pipeline threw on, reported once. */
+  let failedOn: string | null = null;
+  /**
+   * What the session answers about the document from `markdown`; undefined when the
+   * pipeline threw on it (grouping, layout or painting), which is reported once, and the
+   * view keeps showing the document before it.
+   */
+  const answer = async <T>(markdown: string | null, asking: Promise<T>): Promise<T | undefined> => {
+    try {
+      return await asking;
+    } catch (error) {
+      if (failedOn !== markdown)
+        emitError({ resource: "document", url: "", message: String(error) });
+      failedOn = markdown;
+      return undefined;
+    }
+  };
+
   /**
    * The view's session. When it cannot open (its chunk fails to load, or it throws) the
    * view reports `pipeline` once and stays empty: this promise then never settles, so no
@@ -617,9 +635,9 @@ export function createView(
     const painting = new Map(states);
     statesBusy = true;
     statesAgain = false;
-    const next = await (await opened).withStates(painting);
+    const next = await answer(asked, (await opened).withStates(painting));
     statesBusy = false;
-    if (destroyed) return;
+    if (destroyed || next === undefined) return;
     if (scene === rendered && next !== null) show(next, painting);
     if (statesAgain || scene !== rendered) rebuild();
   };
@@ -638,9 +656,9 @@ export function createView(
     renderBusy = true;
     renderAgain = false;
     const job = ++renderJob;
-    const scene = await (await opened).render(layoutWidth(), dragging);
+    const scene = await answer(asked, (await opened).render(layoutWidth(), dragging));
     renderBusy = false;
-    if (destroyed) return;
+    if (destroyed || scene === undefined) return;
     if (job === renderJob) {
       if (scene === null) updateLayer();
       else {
@@ -681,8 +699,9 @@ export function createView(
     const width = layoutWidth();
     asked = markdown;
     const session = await opened;
-    const prepared = await session.prepare(markdown, width);
-    if (job !== prepareJob || destroyed || prepared === null) return;
+    const prepared = await answer(markdown, session.prepare(markdown, width));
+    if (job !== prepareJob || destroyed || !prepared) return;
+    failedOn = null;
     if (prepared.upgrade) {
       void session.highlighted().then(() => {
         if (job === prepareJob && !destroyed) schedulePrepare();

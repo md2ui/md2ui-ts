@@ -109,7 +109,7 @@ view.addEventListener("md2ui-action", (event) => {
   console.log(event.detail); // { kind: "agent", ordinal: 0, messageId: "m1", label: "Yes", slug: "ship" }
 });
 view.addEventListener("md2ui-error", (event) => {
-  console.warn(event.detail); // { resource: "theme" | "font" | "image" | "pipeline", url, message }
+  console.warn(event.detail); // { resource: "theme" | "font" | "image" | "pipeline" | "document", url, message }
 });
 ```
 
@@ -151,7 +151,9 @@ Two events, both bubbling out of the shadow root:
   After an error the view still renders, with md2ui's default theme, a fallback face or
   an image placeholder. `resource: "pipeline"` (empty `url`) is the exception: the view's
   pipeline could not start (its code failed to load, or it threw), so the view stays
-  empty, reports it once and does not retry.
+  empty, reports it once and does not retry. `resource: "document"` (empty `url`): the
+  pipeline threw on a document (grouping, layout or painting); the view keeps showing the
+  document before it and reports it once per document.
 
 A property set to the wrong type throws a `TypeError` that names the misuse.
 

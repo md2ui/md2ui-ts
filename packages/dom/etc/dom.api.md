@@ -53,7 +53,7 @@ export interface Md2uiLoadError {
     readonly family?: string;
     // (undocumented)
     readonly message: string;
-    readonly resource: "theme" | "font" | "image" | "pipeline";
+    readonly resource: "theme" | "font" | "image" | "pipeline" | "document";
     // (undocumented)
     readonly url: string;
 }

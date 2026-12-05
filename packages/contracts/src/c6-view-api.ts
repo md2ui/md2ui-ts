@@ -177,8 +177,12 @@ export interface Md2uiLoadError {
   /**
    * `"pipeline"`: the view's session could not open (its code failed to load, or it
    * threw), with an empty `url`. It is reported once, and the view stays empty.
+   *
+   * `"document"`: the view could not show a document (grouping, layout or painting threw
+   * on it), with an empty `url`. It is reported once per document, and the view keeps
+   * showing the one before.
    */
-  readonly resource: "theme" | "font" | "image" | "pipeline";
+  readonly resource: "theme" | "font" | "image" | "pipeline" | "document";
   readonly url: string;
   /**
    * A font's family: of a face the view's Worker could not load, though the page did, or

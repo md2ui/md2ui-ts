@@ -76,7 +76,7 @@ the wire are in the [md2ui-ts README](https://github.com/md2ui/md2ui-ts#readme).
 | `Md2uiAction` | `LinkAction \| AgentAction \| CheckboxAction \| SliderAction` |
 | `ForwardedAction` | `AgentAction \| CheckboxAction \| SliderAction`: the ones that go to the agent |
 | `SettledValue` | `[ordinal, value]`, an `agent` action's `settled` entry |
-| `Md2uiLoadError` | `{ resource: "theme" \| "font" \| "image" \| "pipeline", url, message, family? }` |
+| `Md2uiLoadError` | `{ resource: "theme" \| "font" \| "image" \| "pipeline" \| "document", url, message, family? }` |
 | `FontSource` | `{ family, url, weight?, italic? }` |
 
 | `@md2ui/dom/worker` | What it is |
