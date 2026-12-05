@@ -22,13 +22,10 @@ const tuples = (text: string) =>
 // --- a line of unclosed `_` openers (render_text._hide_dead_underscores) ------------------
 
 // md2ui: test_a_line_of_unclosed_underscores_parses_in_linear_time
-test("a line of unclosed `_` openers parses in linear time, spans and links unchanged", () => {
+// (its time budget lives in linear-time.perf.browser.test.ts)
+test("a line of unclosed `_` openers parses, spans and links unchanged", () => {
   const flood = "_a ".repeat(32_000);
-  const started = performance.now();
   const spans = parseInlineSpans(kit, flood);
-  const took = performance.now() - started;
-  // Generous for a loaded machine: quadratic, this line takes many seconds.
-  expect(took).toBeLessThan(2000);
   expect(spans.map((s) => s.text).join("")).toBe(flood);
   expect(tuples("_it_ then _a _b")).toEqual([
     ["it", false, true, 0, 0, 0],

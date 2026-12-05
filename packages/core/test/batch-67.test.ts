@@ -163,12 +163,9 @@ test("md2ui params never leave a link; commit is read on agent: only", () => {
 
 // md2ui: test_a_heading_of_unclosed_markers_reads_in_linear_time. md2ui's quadratic pattern
 // named a page's sections on the server; this port has no such pattern, and its grouper
-// must stay linear on the same input.
-test("a 96 KB heading of unclosed markers groups in well under a second", () => {
+// must stay linear on the same input. Its time budget lives in linear-time.perf.browser.test.ts.
+test("a 96 KB heading of unclosed markers groups, the body after it intact", () => {
   const flood = "*a _b ".repeat(16000);
-  const started = performance.now();
   const got = leaves(`# ${flood}\n\nBody\n`);
-  const took = performance.now() - started;
-  expect(took).toBeLessThan(1000);
   expect(got.at(-1)).toEqual(["text", "Body"]);
 });
