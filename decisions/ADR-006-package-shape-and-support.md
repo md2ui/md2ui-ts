@@ -94,9 +94,9 @@ validating input from outside, or deciding whether a browser is supported.
   thread). The view never loads the theme's font files, and loads only the host's
   faces whose family the theme draws in, so a page's unused faces never fill memory.
 - **Nothing fails in silence.** A theme family no font gives, a face the Worker could
-  not load, and a session that cannot open are each an `md2ui-error`
-  (`Md2uiLoadError`), because a Worker would otherwise measure in a fallback face, or
-  a view stay empty, with no sign why.
+  not load, a session that cannot open, and a document the pipeline throws on are each
+  an `md2ui-error` (`Md2uiLoadError`), because a Worker would otherwise measure in a
+  fallback face, or a view stay empty, with no sign why.
 - **Content images** resolve against the page's base URL. There is no loader hook
   until a host needs one.
 - **`FontSource` is public**; `FontSpec` (C3) is not.
