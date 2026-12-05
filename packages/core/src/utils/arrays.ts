@@ -21,3 +21,23 @@ export const maxOf = (values: readonly number[]): number =>
 /** `Math.min(...values)`: `Infinity` for none. */
 export const minOf = (values: readonly number[]): number =>
   values.reduce((low, v) => Math.min(low, v), Number.POSITIVE_INFINITY);
+
+/**
+ * Python's `bisect_left(sorted, value, lo, hi)`: the first index in `[lo, hi)` whose value
+ * is at least `value`, or `hi`. For integers, `firstAtLeast(xs, v + 1)` is `bisect_right`.
+ */
+export function firstAtLeast(
+  sorted: readonly number[],
+  value: number,
+  lo = 0,
+  hi = sorted.length,
+): number {
+  let a = lo;
+  let b = hi;
+  while (a < b) {
+    const mid = (a + b) >>> 1;
+    if ((sorted[mid] as number) < value) a = mid + 1;
+    else b = mid;
+  }
+  return a;
+}

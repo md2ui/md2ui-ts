@@ -12,7 +12,7 @@ import { GroupNode, type NodeType } from "./node.ts";
 import { classificationText } from "./node-reads.ts";
 import type { RegexKit } from "./py/re.ts";
 import { lstrip, rstrip, strip } from "./py/str.ts";
-import { partitionRanges, type Range } from "./ranges.ts";
+import { partitionRanges, type Range, spanHolder } from "./ranges.ts";
 import type { SplitPiece } from "./separator-splits.ts";
 import { applicable } from "./split/criteria.ts";
 import { BOUNDARY_DP_TYPES } from "./value-splits.ts";
@@ -63,6 +63,8 @@ export function handDataPoints(
  * md2ui: `_partition_data_points`. Each data point handed to the first piece whose
  * span in the parent holds it whole, rebased to that piece; one across a cut is
  * dropped. A piece a split added markers to is found by stripping them back off.
+ * Time: O(C + R log C), C the content's length and R the data points' count: each data
+ * point's holder is bisected (`spanHolder`).
  */
 export function partitionDataPoints(
   parentContent: string,
@@ -124,19 +126,16 @@ export function partitionDataPoints(
     }
   }
 
+  const holder = spanHolder(childRanges);
   for (const dp of dataPoints) {
-    for (const [i, r] of childRanges.entries()) {
-      if (r === null) continue;
-      const [cStart, cEnd, leadOff] = r;
-      if (dp.start >= cStart && dp.end <= cEnd) {
-        partitioned[i]?.push({
-          ...dp,
-          start: dp.start - cStart + leadOff,
-          end: dp.end - cStart + leadOff,
-        });
-        break;
-      }
-    }
+    const found = holder(dp.start, dp.end);
+    if (found === null) continue;
+    const [i, [cStart, , leadOff]] = found;
+    partitioned[i]?.push({
+      ...dp,
+      start: dp.start - cStart + leadOff,
+      end: dp.end - cStart + leadOff,
+    });
   }
   return partitioned;
 }

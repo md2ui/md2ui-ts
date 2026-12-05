@@ -6,13 +6,19 @@
 // own: agent_records_tests.test_a_heading_of_unclosed_markers_reads_in_linear_time and
 // inline_span_nesting_tests.test_a_line_of_unclosed_underscores_parses_in_linear_time.
 //
-// The link constructs (md2ui 830e063): md2ui counts executed lines in
-// multiline_link_tests; JS has no such count without instrumenting, so each shape here is
-// sized to take several times the budget when the work is quadratic again.
-import { expect, test } from "vitest";
+// The link constructs and a split's pieces (md2ui 830e063, 7fbace6): md2ui counts executed
+// lines in multiline_link_tests and markdown_data_point_tests; JS has no such count without
+// instrumenting, so each shape here is sized to take several times the budget when the
+// work is quadratic again.
+import { describe, expect, test } from "vitest";
 import { parseInlineSpans } from "../src/actions/inline-spans.ts";
+import { isGroupLink } from "../src/group/constructs.ts";
+import type { DataPoint } from "../src/group/detect/types.ts";
 import { groupDocument } from "../src/group/grouper.ts";
+import { linkSource, scanLinks } from "../src/group/link-scan.ts";
 import { RegexKit } from "../src/group/py/re.ts";
+import { partitionRanges, type Range } from "../src/group/ranges.ts";
+import { partitionDataPoints } from "../src/group/split-apply.ts";
 
 /** md2ui's limit, in milliseconds; the perf project runs on an idle machine. */
 const BUDGET_MS = 1000;
@@ -40,4 +46,34 @@ test("32 links nested 990 deep, each discarded to its label, group within the bu
   const nest = `${"[".repeat(990)}x${"]()".repeat(990)}`;
   const doc = `${Array.from({ length: 32 }, () => nest).join("\n\n")}\n`;
   expect(took(() => groupDocument(doc))).toBeLessThan(BUDGET_MS);
+});
+
+// md2ui 7fbace6: a split's pieces hand out their values and spans by bisection. A walk from
+// the first piece for each value took 2 s (values) and 1.7 s (spans) at half this count.
+describe("a line of 51,200 pieces, each holding one value", () => {
+  const pieces = Array.from({ length: 51_200 }, (_, i) => `v${String(i).padStart(6, "0")}`);
+  const content = pieces.join(" ");
+  const result = pieces.map((piece) => ["text", piece] as const);
+  const spans: Range[] = pieces.map((_, i) => [i * 8 + 1, i * 8 + 7]);
+
+  test("hands out its data points within the budget", () => {
+    const dps = spans.map(
+      ([start, end]): DataPoint => ({ type: "number", matched: "", value: 0, start, end }),
+    );
+    expect(took(() => partitionDataPoints(content, dps, result))).toBeLessThan(BUDGET_MS);
+  });
+
+  test("hands out its paren/quote spans within the budget", () => {
+    expect(took(() => partitionRanges(content, spans, result))).toBeLessThan(BUDGET_MS);
+  });
+});
+
+// md2ui 7fbace6: a link reads the text around it in place. Copying its line before it and
+// the text after it took 4 s at half this count.
+test("51,200 row links on one line each ask whether they stand alone, within the budget", () => {
+  const kit = new RegexKit();
+  const line = Array.from({ length: 51_200 }, (_, i) => `[a ... b${i}](u)`).join(" ");
+  const links = scanLinks(kit, linkSource(line));
+  expect(links).toHaveLength(51_200);
+  expect(took(() => links.map((c) => isGroupLink(kit, c, line)))).toBeLessThan(BUDGET_MS);
 });

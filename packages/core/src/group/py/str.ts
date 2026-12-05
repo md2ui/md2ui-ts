@@ -37,7 +37,7 @@ export function strip(s: string, chars?: string): string {
  * One UTF-16 unit of Python's white space: every such character is in the Basic
  * Multilingual Plane, so stripping reads char codes and never builds a string.
  */
-function isPySpace(c: number): boolean {
+export function isPySpace(c: number): boolean {
   for (const [lo, hi] of PY_SPACE_RANGES) {
     if (c < lo) return false;
     if (c <= hi) return true;

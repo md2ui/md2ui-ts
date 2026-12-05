@@ -1,6 +1,7 @@
 // The link and image scanner: where each `[label](url)` / `![alt](src)` construct in a
 // text starts and ends (md2ui: grouper_link_scan). It finds the top-level constructs
 // only; what each one becomes (flattened, carded or discarded) is `preprocess.ts`'.
+import { firstAtLeast } from "../utils/arrays.ts";
 import type { BracketConstruct } from "./constructs.ts";
 import { compile, type RegexKit } from "./py/re.ts";
 import { LINK_DESTINATION } from "./split/link-syntax.ts";
@@ -59,8 +60,8 @@ export function scanLinks(kit: RegexKit, source: LinkSource): BracketConstruct[]
   const { starts, closes, parens, lines, points } = source.tables;
   const out: BracketConstruct[] = [];
   const end = base + text.length; // every offset below is one in the tables' text
-  let x = firstAtLeast(starts, base, 0, starts.length);
-  const last = firstAtLeast(starts, end, x, starts.length);
+  let x = firstAtLeast(starts, base);
+  const last = firstAtLeast(starts, end, x);
   while (x < last) {
     const open = starts[x] as number;
     x += 1;
@@ -106,18 +107,6 @@ export function scanLinks(kit: RegexKit, source: LinkSource): BracketConstruct[]
     if (x < last && (starts[x] as number) <= k) x = firstAtLeast(starts, k + 1, x, last);
   }
   return out;
-}
-
-/** The first index in `[lo, hi)` of sorted `xs` whose value is at least `value`. */
-function firstAtLeast(xs: readonly number[], value: number, lo: number, hi: number): number {
-  let a = lo;
-  let b = hi;
-  while (a < b) {
-    const mid = (a + b) >>> 1;
-    if ((xs[mid] as number) < value) a = mid + 1;
-    else b = mid;
-  }
-  return a;
 }
 
 /** Where constructs may start in a text, and where each label and destination ends. */

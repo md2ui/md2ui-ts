@@ -1,6 +1,7 @@
 // Character-range arithmetic: which parts of a line may not be cut (md2ui:
 // pipeline/grouper_ranges.py). Pure text arithmetic: no nodes, no grouper state.
 // Offsets are UTF-16 indices, like every offset in the port.
+import { firstAtLeast } from "../utils/arrays.ts";
 import { charAt, charBefore, isalnum, isspace, strip } from "./py/str.ts";
 
 /** A `[start, end)` span of a node's content. */
@@ -30,6 +31,7 @@ type TextPiece = readonly [string, string, ...unknown[]];
 /**
  * md2ui: `_partition_ranges`. Each range handed to the first piece whose text span
  * holds it whole, in that piece's coordinates; a range across a cut is dropped.
+ * Time: O(C + P log C), C the content's length and P the ranges' count (`spanHolder`).
  */
 export function partitionRanges(
   parentContent: string,
@@ -60,17 +62,42 @@ export function partitionRanges(
       childRanges.push(null);
     }
   }
+  const holder = spanHolder(childRanges);
   for (const [ps, pe] of ranges) {
-    for (const [i, cr] of childRanges.entries()) {
-      if (cr === null) continue;
-      const [cs, ce] = cr;
-      if (ps >= cs && pe <= ce) {
-        partitioned[i]?.push([ps - cs, pe - cs]);
-        break;
-      }
-    }
+    const found = holder(ps, pe);
+    if (found === null) continue;
+    const [i, [cs]] = found;
+    partitioned[i]?.push([ps - cs, pe - cs]);
   }
   return partitioned;
+}
+
+/**
+ * md2ui: `_span_holder`. Which of `spans` first holds a run: `holder(start, end)` is the
+ * index and the span of the first `[s, e, …]` with `s <= start` and `end <= e`, or null.
+ * A null span is a piece that was not located.
+ *
+ * The spans are a split's pieces located in order, each at or past the end of the one
+ * before, so their starts and their ends both never decrease. The spans starting at or
+ * before `start` are then a prefix, those of them ending at or after `end` its tail, and
+ * the first holder is where that tail begins: two bisections, where a walk from the first
+ * span made a split of R values into C pieces cost R × C / 2 steps.
+ *
+ * Time: O(C) to build, O(log C) a lookup.
+ */
+export function spanHolder<S extends readonly [number, number, ...unknown[]]>(
+  spans: readonly (S | null)[],
+): (start: number, end: number) => readonly [number, S] | null {
+  const located: [number, S][] = [];
+  for (const [i, span] of spans.entries()) if (span !== null) located.push([i, span]);
+  const starts = located.map(([, [s]]) => s);
+  const ends = located.map(([, [, e]]) => e);
+  return (start, end) => {
+    // Offsets are integers: the first start past `start` is `bisect_right`'s answer.
+    const p = firstAtLeast(starts, start + 1);
+    const m = firstAtLeast(ends, end, 0, p);
+    return m < p ? (located[m] as [number, S]) : null;
+  };
 }
 
 /**
