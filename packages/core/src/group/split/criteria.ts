@@ -134,8 +134,11 @@ function isLabelledParagraph(kit: RegexKit, text: string): boolean {
 
 // py: re.compile(r"(?:^|\s):[A-Za-z]")
 const DETACHED_COLON = compile(String.raw`(?:^|\s):[A-Za-z]`);
-// py: re.compile(r"\S \.\.\. [a-z].*[.!?]$")
-const ELLIPSIS_PAUSE = compile(String.raw`\S \.\.\. [a-z].*[.!?]$`);
+// py: re.compile(r"\S \.\.\. [a-z].*[.!?]$"), asked in two halves: the text ends in `.`,
+// `!` or `?`, and its last line holds `\S ... [a-z]` (`.` stops at a newline, and the
+// `[a-z]` is never the last character). Whole, its `.*` ran to the line end from every
+// ` ... `: quadratic on a line of many.
+const ELLIPSIS_PAUSE = compile(String.raw`\S \.\.\. [a-z]`);
 // py: re.compile(r"^[^.]*\w \.\.\.$")
 const TRAILING_TRUNCATION = compile(String.raw`^[^.]*\w \.\.\.$`);
 
@@ -145,7 +148,14 @@ function proseShape(kit: RegexKit, text: string): number | null {
   if (!t.includes(": ") && kit.re(DETACHED_COLON).test(t)) return 0;
   // Each pattern's literal checked first: a regex scan of every text costs more than
   // the rare match.
-  if (t.includes(" ... ") && kit.re(ELLIPSIS_PAUSE).test(t)) return 0;
+  // `t` holds ` ... `, so `t.slice(-1)` is its last character, never "".
+  if (
+    t.includes(" ... ") &&
+    ".!?".includes(t.slice(-1)) &&
+    kit.re(ELLIPSIS_PAUSE).search(t, t.lastIndexOf("\n") + 1) !== null
+  ) {
+    return 0;
+  }
   if (
     t.includes(" ...") &&
     kit.re(TRAILING_TRUNCATION).match(t) !== null &&
