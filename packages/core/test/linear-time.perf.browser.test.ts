@@ -13,8 +13,9 @@
 import { describe, expect, test } from "vitest";
 import { parseInlineSpans } from "../src/actions/inline-spans.ts";
 import { isGroupLink } from "../src/group/constructs.ts";
+import { detectDataPoints } from "../src/group/detect/detector.ts";
 import type { DataPoint } from "../src/group/detect/types.ts";
-import { groupDocument } from "../src/group/grouper.ts";
+import { groupDocument, groupMarkdown } from "../src/group/grouper.ts";
 import { linkSource, scanLinks } from "../src/group/link-scan.ts";
 import { RegexKit } from "../src/group/py/re.ts";
 import { partitionRanges, type Range } from "../src/group/ranges.ts";
@@ -76,4 +77,17 @@ test("51,200 row links on one line each ask whether they stand alone, within the
   const links = scanLinks(kit, linkSource(line));
   expect(links).toHaveLength(51_200);
   expect(took(() => links.map((c) => isGroupLink(kit, c, line)))).toBeLessThan(BUDGET_MS);
+});
+
+// The detector's link and image patterns run a label to its `]`, or to the end when none
+// comes: tried from every `[`, 32,000 unclosed links took 4.4 s to group, and 16,000
+// unclosed images 2.8 s to detect. (A line of unclosed images still splits slowly
+// elsewhere, in `splitImages`, so the image flood is timed in the detector alone.)
+test("32,000 unclosed links on one line group within the budget", () => {
+  expect(took(() => groupMarkdown(`${"[a ".repeat(32_000)}\n`))).toBeLessThan(BUDGET_MS);
+});
+
+test("16,000 unclosed images on one line are detected within the budget", () => {
+  const kit = new RegexKit();
+  expect(took(() => detectDataPoints("![a ".repeat(16_000), kit))).toBeLessThan(BUDGET_MS);
 });
