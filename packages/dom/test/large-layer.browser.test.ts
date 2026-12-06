@@ -68,7 +68,7 @@ const paragraphElements = (view: HTMLElement): HTMLElement[] =>
   [...layerOf(view).querySelectorAll<HTMLElement>("p")].filter((p) => p.closest(".chunk") !== null);
 
 /** The word pass is done: every `.words` element holds fitted spans, one for each paragraph. */
-async function wordsDone(view: HTMLElement, count: number): Promise<void> {
+async function wordsDone(view: HTMLElement, count: number, timeout = 60_000): Promise<void> {
   await vi.waitFor(
     () => {
       expect(paragraphElements(view)).toHaveLength(count);
@@ -78,7 +78,7 @@ async function wordsDone(view: HTMLElement, count: number): Promise<void> {
       expect(all.length).toBeGreaterThan(0);
       expect(all.every(fitted)).toBe(true);
     },
-    { timeout: 60_000, interval: 100 },
+    { timeout, interval: 100 },
   );
 }
 
@@ -268,3 +268,22 @@ test("a control that moves to another chunk keeps focus", async () => {
   await vi.waitFor(() => expect(chunkIndex(control())).not.toBe(before), { timeout: 30_000 });
   expect(shadow(view).activeElement?.getAttribute("aria-label")).toBe("Keep");
 }, 90_000);
+
+test("on a page that is never idle, the word pass still completes", async () => {
+  // Every frame runs past its budget, so the browser never has an idle period to offer.
+  let busy = true;
+  const spin = (): void => {
+    const end = performance.now() + 24;
+    while (performance.now() < end) {
+      // keep the main thread busy
+    }
+    if (busy) requestAnimationFrame(spin);
+  };
+  requestAnimationFrame(spin);
+  try {
+    const view = mount(paragraphs(40));
+    await wordsDone(view, 40, 10_000);
+  } finally {
+    busy = false;
+  }
+});
