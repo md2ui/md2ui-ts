@@ -16,7 +16,7 @@ import {
 import { linkDestination } from "./link-content.ts";
 import type { GroupNode, NodeType } from "./node.ts";
 import type { Match, RegexKit } from "./py/re.ts";
-import { isspace, lstrip, rstrip, strip } from "./py/str.ts";
+import { isPySpace, isspace, lstrip, rstrip, strip } from "./py/str.ts";
 import { elementWrapperSpan, makeIsSafe, mergePq, type Range } from "./ranges.ts";
 import { ruleApplicable } from "./split/criteria.ts";
 
@@ -74,13 +74,21 @@ export function splitEmojiClusters(text: string): Range[] {
 
 /**
  * md2ui: `_has_regular_text`. Whether anything but white space is left once every
- * element span is cut out: the one question the ELEMENT criterion is asked.
+ * element span is cut out: the one question the ELEMENT criterion is asked. md2ui cuts
+ * the spans out of a copy; here the gaps between them are read in place, so a line of
+ * many elements is not copied once a span.
  */
 function hasRegularText(content: string, spans: readonly Range[]): boolean {
-  let bare = content;
-  for (const [start, end] of mergePq(spans).reverse())
-    bare = bare.slice(0, start) + bare.slice(end);
-  return strip(bare) !== "";
+  const regular = (from: number, to: number): boolean => {
+    for (let i = from; i < to; i += 1) if (!isPySpace(content.charCodeAt(i))) return true;
+    return false;
+  };
+  let from = 0;
+  for (const [start, end] of mergePq(spans)) {
+    if (regular(from, start)) return true;
+    from = end;
+  }
+  return regular(from, content.length);
 }
 
 // md2ui: _ELEMENT_WRAPPER_CHARS

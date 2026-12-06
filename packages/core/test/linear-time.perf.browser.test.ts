@@ -79,6 +79,14 @@ test("51,200 row links on one line each ask whether they stand alone, within the
   expect(took(() => links.map((c) => isGroupLink(kit, c, line)))).toBeLessThan(BUDGET_MS);
 });
 
+// A line of row links, end to end: `isGroupLink` alone (above) missed two quadratic costs
+// beside it, the ellipsis pause read to the line end from every ` ... ` and the element
+// spans cut out of a copy one at a time. Together they took 4.8 s here.
+test("12,800 row links on one line group within the budget", () => {
+  const line = Array.from({ length: 12_800 }, (_, i) => `[a ... b${i}](u)`).join(" ");
+  expect(took(() => groupMarkdown(`${line}\n`))).toBeLessThan(BUDGET_MS);
+});
+
 // The detector's link and image patterns run a label to its `]`, or to the end when none
 // comes: tried from every `[`, 32,000 unclosed links took 4.4 s to group, and 16,000
 // unclosed images 2.8 s to detect. (A line of unclosed images still splits slowly
