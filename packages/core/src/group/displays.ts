@@ -15,6 +15,7 @@ import {
   dpScalar,
   dpUnit,
   pyStr,
+  ratioEnds,
   subtreeDps,
   subtreeText,
   truthy,
@@ -118,12 +119,12 @@ export function tryLeafDisplay(node: GroupNode, starContext: boolean): void {
       return;
     }
     // A bare `4/8`.
-    if (covering.type === "ratio" && !starContext && v !== null && v["format"] === "slash") {
-      set(node, "ratio_bar", {
-        value: pyFloat(v["left"]) ?? 0,
-        max: pyFloat(v["right"]) ?? 0,
-        text: bareContent(node.content),
-      });
+    const ends =
+      covering.type === "ratio" && !starContext && v !== null && v["format"] === "slash"
+        ? ratioEnds(v)
+        : null;
+    if (ends !== null) {
+      set(node, "ratio_bar", { value: ends[0], max: ends[1], text: bareContent(node.content) });
       return;
     }
   }
@@ -237,9 +238,7 @@ function tryKvDisplay(kit: RegexKit, node: GroupNode): void {
     const matched = strip(dp.matched);
     const covered = strip(strip(strip(vtext), "*_`")) === matched;
     const ends =
-      dp.type === "ratio" && covered && v !== null && v["format"] === "slash"
-        ? ([pyFloat(v["left"]) ?? 0, pyFloat(v["right"]) ?? 0] as const)
-        : null;
+      dp.type === "ratio" && covered && v !== null && v["format"] === "slash" ? ratioEnds(v) : null;
     if (ends !== null) {
       const shown = declaredUnit(kit, subtreeText(key));
       let leaf = value;

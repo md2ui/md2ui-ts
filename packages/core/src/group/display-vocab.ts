@@ -31,7 +31,26 @@ export function dpScalar(dp: DataPoint): number | null {
     if (key === undefined) return null;
     v = dict[key];
   }
-  return v === undefined || v === null ? null : pyFloat(v);
+  return v === undefined || v === null ? null : asFloat(v);
+}
+
+/**
+ * md2ui: `_as_float`. `x` as a float, or null when it has none. An integer past float's
+ * range (a 310-digit run, still one NUMBER or one ratio end to the detector) has none, and
+ * no display can draw it, so it stays text. Here the detector already holds such a run as
+ * `Infinity` (`pyInt`), so a value that is an infinite number has no float.
+ */
+function asFloat(x: DataPointValue | undefined): number | null {
+  return typeof x === "number" && Math.abs(x) === Number.POSITIVE_INFINITY ? null : pyFloat(x);
+}
+
+/** md2ui: `_ratio_ends`. A slash ratio's two ends as floats, or null when either has none. */
+export function ratioEnds(v: {
+  readonly [key: string]: DataPointValue;
+}): readonly [number, number] | null {
+  const left = asFloat(v["left"]);
+  const right = asFloat(v["right"]);
+  return left === null || right === null ? null : [left, right];
 }
 
 /** md2ui: `_dp_unit`. */
