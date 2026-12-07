@@ -128,10 +128,11 @@ export function tryLeafDisplay(node: GroupNode, starContext: boolean): void {
     }
   }
   // `25/100 progress`: one SCORE fraction, the rest exactly one word.
+  // Only a fraction has a max: a letter grade (`Grade B+`) is a SCORE too, and stays text.
   const only = node.data_points[0];
   if (node.data_points.length === 1 && only !== undefined && !starContext) {
     const v = asDict(only.value);
-    if (only.type === "score" && v !== null) {
+    if (only.type === "score" && v !== null && "max" in v) {
       const label = truthy(v["label"]) ? pyStr(v["label"]) : "";
       if (STAR_SCORE_LABELS.includes(label.toLowerCase())) return;
       const content = bareContent(node.content);
@@ -203,8 +204,10 @@ export function tryContainerDisplay(kit: RegexKit, node: GroupNode, starContext:
     d0.type === "score"
   ) {
     const v = asDict(d0.value);
+    // A letter grade is a SCORE with no max (`Grade A | done`): text.
     if (
       v !== null &&
+      "max" in v &&
       !STAR_SCORE_LABELS.includes((truthy(v["label"]) ? pyStr(v["label"]) : "").toLowerCase())
     ) {
       set(node, "unit_ratio", {
