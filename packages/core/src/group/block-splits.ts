@@ -6,9 +6,11 @@
 // md2ui's own `;;;` / `<<<` / `|||` / `...` / `+++` are whole lines that mint a node, and
 // `breakNodeType` is the one place that maps a break's spelling to its meaning.
 // Everything here works on whole lines.
+
+import { bracketMatches, imageOpenings } from "./bracket-matches.ts";
 import { HARD_BREAK, resolveEscape } from "./escapes.ts";
 import type { GroupNode, NodeType } from "./node.ts";
-import { compile, type Pattern, type RegexKit } from "./py/re.ts";
+import { compile, type Match, type Pattern, type RegexKit } from "./py/re.ts";
 import { first, isspace, lstrip, rstrip, split, strip, toInt } from "./py/str.ts";
 import { LINK_DESTINATION } from "./split/link-syntax.ts";
 
@@ -391,38 +393,34 @@ const ORPHAN_SEP_TRAIL = compile(String.raw`\s*[|—–]\s*$|\s+-\s*$`);
 const ORPHAN_SEP_LEAD = compile(String.raw`^\s*[|—–]\s*|^-\s+`);
 
 /**
- * md2ui: `_split_inline`. `content` cut around each match of `pattern` (one capture
- * group); matches become `label` pieces, the text between them TEXT with orphaned
- * separators trimmed. A match overlapping a `protected` range does not count.
+ * md2ui: `_split_inline`. `content` cut at `matches`, a pattern's `finditer` over it;
+ * matches become `label` pieces, the text between them TEXT with orphaned separators
+ * trimmed. A match overlapping a `protected` range does not count.
  */
 function splitInline(
   kit: RegexKit,
   content: string,
-  pattern: Pattern,
+  matches: readonly Match[],
   label: NodeType,
   protectedRanges: readonly (readonly [number, number])[] | null,
 ): Piece[] | null {
-  let parts: (string | undefined)[];
-  if (protectedRanges !== null) {
-    parts = [];
-    let last = 0;
-    for (const m of kit.re(pattern).finditer(content)) {
-      if (protectedRanges.some(([s, e]) => s < m.end() && m.start() < e)) continue;
-      parts.push(content.slice(last, m.start()), m.text());
-      last = m.end();
-    }
-    parts.push(content.slice(last));
-  } else {
-    parts = kit.re(pattern).split(content);
+  const parts: string[] = [];
+  let last = 0;
+  for (const m of matches) {
+    if (protectedRanges?.some(([s, e]) => s < m.end() && m.start() < e)) continue;
+    parts.push(content.slice(last, m.start()), m.text());
+    last = m.end();
   }
+  parts.push(content.slice(last));
+  // Also the "every match was protected" exit: nothing to split on.
   if (parts.length === 1) return null;
   const result: Piece[] = [];
   parts.forEach((part, i) => {
     if (i % 2 === 1) {
-      const inner = strip(part ?? "");
+      const inner = strip(part);
       if (inner) result.push([label, inner]);
     } else {
-      let text = strip(part ?? "");
+      let text = strip(part);
       text = strip(kit.re(ORPHAN_SEP_TRAIL).sub("", text));
       text = strip(kit.re(ORPHAN_SEP_LEAD).sub("", text));
       if (text) result.push(["text", text]);
@@ -434,8 +432,11 @@ function splitInline(
 /**
  * md2ui: `_split_images`. `![alt](url)` cut out as IMAGE pieces, a linked one keeping its
  * `[…](url)` for `takePictureLinks`; image markup inside a code span is literal text.
+ * The pictures are found once per closing bracket (`bracketMatches`): searched whole, a
+ * line of unclosed `![` ran each one to the line's end.
  */
 export function splitImages(kit: RegexKit, content: string): Piece[] | null {
   const code = [...kit.re(INLINE_CODE_RE).finditer(content)].map((m) => m.span());
-  return splitInline(kit, content, PICTURE_RE, "image", code.length > 0 ? code : null);
+  const pictures = bracketMatches(kit.re(PICTURE_RE), content, imageOpenings);
+  return splitInline(kit, content, pictures, "image", code.length > 0 ? code : null);
 }

@@ -89,8 +89,7 @@ test("12,800 row links on one line group within the budget", () => {
 
 // The detector's link and image patterns run a label to its `]`, or to the end when none
 // comes: tried from every `[`, 32,000 unclosed links took 4.4 s to group, and 16,000
-// unclosed images 2.8 s to detect. (A line of unclosed images still splits slowly
-// elsewhere, in `splitImages`, so the image flood is timed in the detector alone.)
+// unclosed images 2.8 s to detect.
 test("32,000 unclosed links on one line group within the budget", () => {
   expect(took(() => groupMarkdown(`${"[a ".repeat(32_000)}\n`))).toBeLessThan(BUDGET_MS);
 });
@@ -98,4 +97,12 @@ test("32,000 unclosed links on one line group within the budget", () => {
 test("16,000 unclosed images on one line are detected within the budget", () => {
   const kit = new RegexKit();
   expect(took(() => detectDataPoints("![a ".repeat(16_000), kit))).toBeLessThan(BUDGET_MS);
+});
+
+// The image split's picture pattern runs its label the same way (md2ui `a92b644`): tried
+// from every `![`, the split was quadratic. 64,000 unclosed images took about 3 s to
+// group in Firefox and WebKit, nearly all in `splitImages` (Chromium's regex engine falls
+// back to a linear one on such backtracking, so it stayed near 0.2 s there).
+test("64,000 unclosed images on one line group within the budget", () => {
+  expect(took(() => groupMarkdown(`${"![a ".repeat(64_000)}\n`))).toBeLessThan(BUDGET_MS);
 });

@@ -7,9 +7,10 @@
 // and ties go to the pattern registered first. The types outside the scope (age, blood
 // type, frequency, identifier, ordinal, statistical) are not scanned for.
 
+import { bracketMatches, imageOpenings, linkOpenings, type Openings } from "../bracket-matches.ts";
 import { type DateTime, isoformat, strptime } from "../py/datetime.ts";
 import { compileFirst } from "../py/first-lookahead.ts";
-import { type CompiledPattern, compile, type Match, type Pattern, RegexKit } from "../py/re.ts";
+import { compile, type Match, type Pattern, RegexKit } from "../py/re.ts";
 import { cpLen, lstrip, rstrip } from "../py/str.ts";
 import { decimal, pyInt, ValueError } from "../py/value.ts";
 import { LINK_DESTINATION } from "../split/link-syntax.ts";
@@ -119,20 +120,10 @@ const IMAGE_RE = compile(IMAGE);
 // py: r"[ xX]|(?:100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%|\d{1,4}(?:\.\d+)?/\d{1,4}"
 const CONTROL = String.raw`[ xX]|(?:100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%|\d{1,4}(?:\.\d+)?/\d{1,4}`;
 
-/**
- * Where a match of a bracket pattern may start, given the `[` that opens its `[^\]]*`
- * label: each start with its shape. That label closes at the first `]` after its `[`,
- * and what follows depends on that `]` alone, so two starts of one shape whose labels
- * close at the same `]` both match or both fail.
- */
-type Openings = (scan: string, label: number) => readonly (readonly [number, number])[];
-
 interface Entry {
   readonly pattern: Pattern;
   readonly type: DataPointType;
   readonly parser: Parser;
-  /** A bracket pattern's starts (`bracketMatches`); null: the pattern runs whole. */
-  readonly openings: Openings | null;
 }
 
 /**
@@ -140,59 +131,16 @@ interface Entry {
  * searched through every text, and most texts hold none, so each leads with the
  * lookahead for its first characters (`compileFirst`).
  */
-function register(
-  pattern: string,
-  type: DataPointType,
-  parser: Parser,
-  openings: Openings | null = null,
-): Entry {
-  return { pattern: compileFirst(pattern, { i: true }), type, parser, openings };
+function register(pattern: string, type: DataPointType, parser: Parser): Entry {
+  return { pattern: compileFirst(pattern, { i: true }), type, parser };
 }
 
-// A link's label opens at its `[`, unless an image's `!` stands before it.
-const LINK_OPENINGS: Openings = (scan, label) => (scan[label - 1] === "!" ? [] : [[label, 0]]);
-// An image's opens after `!` (shape 0); a linked image's, `[![`, after `[!` (shape 1),
-// which the pattern tries first, one character earlier.
-const IMAGE_OPENINGS: Openings = (scan, label) => {
-  if (scan[label - 1] !== "!") return [];
-  return scan[label - 2] === "["
-    ? [
-        [label - 2, 1],
-        [label - 1, 0],
-      ]
-    : [[label - 1, 0]];
-};
-
-/**
- * `finditer` for a bracket pattern, each start tried at most once a `]` and shape: once
- * a start fails, the later starts of its shape whose labels close at the same `]` fail
- * too. Searched whole, the regex tried each, and each ran its label to the `]`, or to
- * the end when none comes: quadratic on a line of `[` that never close.
- */
-function bracketMatches(re: CompiledPattern, scan: string, openings: Openings): Match[] {
-  const matches: Match[] = [];
-  const failedAt: number[] = []; // by shape: the `]` its last start failed at
-  let close = -1; // the first `]` at or after `label`
-  let from = 0; // where the next match may start, as in `finditer`
-  for (let label = scan.indexOf("["); label !== -1; label = scan.indexOf("[", label + 1)) {
-    if (close < label) {
-      close = scan.indexOf("]", label);
-      if (close === -1) break; // no label closes from here on
-    }
-    for (const [start, shape] of openings(scan, label)) {
-      if (start < from || failedAt[shape] === close) continue;
-      const match = re.match(scan, start);
-      if (match === null) {
-        failedAt[shape] = close;
-      } else {
-        matches.push(match);
-        from = match.end();
-        break;
-      }
-    }
-  }
-  return matches;
-}
+// md2ui: _BRACKET_OPENINGS. The bracket patterns, by type: every LINK and IMAGE match
+// opens with a label `[^\]]*` at one of these starts, so `bracketMatches` finds them.
+const BRACKET_OPENINGS: Readonly<Partial<Record<DataPointType, Openings>>> = Object.freeze({
+  link: linkOpenings,
+  image: imageOpenings,
+});
 
 /** A full date read by one `strptime` format. */
 function fullDate(parse: (s: string) => DateTime): Parser {
@@ -766,11 +714,8 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
   // A linked picture, ``[![alt](src)](url)``, is one span, as the linked control below
   // is: read as a link, it would end at the picture's `)`.
   // py: rf"\[{image.pattern}\]\({LINK_DESTINATION}\)|{image.pattern}"
-  register(
-    String.raw`\[${IMAGE}\]\(${LINK_DESTINATION}\)|${IMAGE}`,
-    "image",
-    (m, kit) => parseMarkdownLink((kit.re(IMAGE_RE).search(m) as Match).text().slice(1), kit),
-    IMAGE_OPENINGS,
+  register(String.raw`\[${IMAGE}\]\(${LINK_DESTINATION}\)|${IMAGE}`, "image", (m, kit) =>
+    parseMarkdownLink((kit.re(IMAGE_RE).search(m) as Match).text().slice(1), kit),
   ),
 
   // Drawing-element token: a task control `[ ]` / `[x]` or a slider `[65%]` / `[3/10]`,
@@ -787,12 +732,7 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
   // Markdown link: ``[label](url)``; the lookbehind keeps images out. Registered before
   // URL so the LINK span wins against the URL inside the parens.
   // py: rf"(?<!!)\[[^\]]*\]\((?=[^)]){LINK_DESTINATION}\)"
-  register(
-    String.raw`(?<!!)\[[^\]]*\]\((?=[^)])${LINK_DESTINATION}\)`,
-    "link",
-    parseMarkdownLink,
-    LINK_OPENINGS,
-  ),
+  register(String.raw`(?<!!)\[[^\]]*\]\((?=[^)])${LINK_DESTINATION}\)`, "link", parseMarkdownLink),
 
   // Angle-bracket autolink (``<https://...>``): the match spans the brackets so the
   // whole autolink stays ONE node.
@@ -921,9 +861,11 @@ export function detectDataPoints(text: string, kit: RegexKit = new RegexKit()): 
   const scan = text.includes("_") ? blankMarkerUnderscores(text) : text;
 
   const results: Found[] = [];
-  for (const { pattern, type, parser, openings } of PIPELINE_PATTERNS) {
+  for (const { pattern, type, parser } of PIPELINE_PATTERNS) {
     const re = kit.re(pattern);
-    for (const match of openings === null
+    const openings = BRACKET_OPENINGS[type];
+    // A label tried from every `[` read on to its `]`: quadratic. Tried once a `]`, linear.
+    for (const match of openings === undefined
       ? re.finditer(scan)
       : bracketMatches(re, scan, openings)) {
       const whole = match.text();
