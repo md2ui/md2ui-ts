@@ -74,9 +74,10 @@ export function splitEmojiClusters(text: string): Range[] {
 
 /**
  * md2ui: `_has_regular_text`. Whether anything but white space is left once every
- * element span is cut out: the one question the ELEMENT criterion is asked. md2ui cuts
- * the spans out of a copy; here the gaps between them are read in place, so a line of
- * many elements is not copied once a span.
+ * element span is cut out: the one question the ELEMENT criterion is asked. The gaps
+ * between the merged spans are read in place, and the first that holds a non-space
+ * answers: cutting each span out of a copy cost a copy of the line per span, quadratic
+ * on a line of links.
  */
 function hasRegularText(content: string, spans: readonly Range[]): boolean {
   const regular = (from: number, to: number): boolean => {
