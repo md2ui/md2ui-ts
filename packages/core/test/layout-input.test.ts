@@ -166,7 +166,7 @@ test.skipIf(fixtures === "")(
     // builds the layout input from `toDict()` as md2ui does; a change in the list of
     // fields is a change in what the generator would see.
     expect([...total.keys()]).toEqual(["heading_ctx"]);
-    expect(total.get("heading_ctx")?.length).toBe(339);
+    expect(total.get("heading_ctx")?.length).toBe(340);
   },
   120_000,
 );
