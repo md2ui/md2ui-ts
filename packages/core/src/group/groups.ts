@@ -43,6 +43,12 @@ const LINK_CLOSE = "](";
 // frames (the card expander builds a group's subtree by recursion), and a Worker's stack
 // is small: 276 levels exhausted WebKit's, 494 Chromium's. Past it a `[` line and the
 // `]` that closes it are written text, so the document always groups.
+//
+// An accepted cost, not a defect (md2ui's owner, 2026-12-06): each level still walks the
+// body it holds, so grouping a document nested to the cap costs at most about 3x grouping
+// the same text flat (here 173 ms against 63 ms on md2ui's 25 KB probe of 64 groups
+// holding link cards). It is a multiplier on size, not a ceiling, and only nesting past
+// the 2 levels real documents use pays it.
 // md2ui: _MAX_GROUP_DEPTH
 const MAX_GROUP_DEPTH = 64;
 
