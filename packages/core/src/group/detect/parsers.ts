@@ -543,11 +543,14 @@ const AMOUNT_DIGITS = compile(String.raw`\d+(?:[.,]\d+)*`);
 // both, the rightmost is the decimal point; a lone ',' is a decimal point unless it
 // groups exactly three digits; a lone '.' is a decimal point; a repeated '.' can only be
 // a thousands separator, so every group after the first must be three digits. Anything
-// else ('25.12.2021', '1.2.3') is not an amount, and says so with `ValueError`.
+// else ('25.12.2021', '1.2.3', a point written twice: '1,2.3.4') is not an amount, and
+// says so with `ValueError` — the detector's signal for "not this type".
 function normalizeAmount(num: string): number {
   let text = num;
   if (text.includes(".") && text.includes(",")) {
-    if (text.lastIndexOf(".") > text.lastIndexOf(",")) text = text.replaceAll(",", "");
+    const point = text.lastIndexOf(".") > text.lastIndexOf(",") ? "." : ",";
+    if (text.split(point).length > 2) throw new ValueError(`Not an amount: ${num}`);
+    if (point === ".") text = text.replaceAll(",", "");
     else text = text.replaceAll(".", "").replaceAll(",", ".");
   } else if (text.includes(",")) {
     const parts = text.split(",");
