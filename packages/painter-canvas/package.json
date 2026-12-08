@@ -1,6 +1,6 @@
 {
   "name": "@md2ui/painter-canvas",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "private": true,
   "description": "Paints a display list onto a given Canvas 2D context.",
   "type": "module",

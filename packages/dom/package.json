@@ -1,6 +1,6 @@
 {
   "name": "@md2ui/dom",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "description": "The host and the <md2ui-view> custom element.",
   "keywords": [
     "md2ui",

@@ -1,6 +1,6 @@
 {
   "name": "@md2ui/vue",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "description": "Thin Vue binding over <md2ui-view>.",
   "keywords": [
     "md2ui",

@@ -1,6 +1,6 @@
 {
   "name": "@md2ui/contracts",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "private": true,
   "description": "Types and JSON schemas shared between md2ui-ts packages. No runtime code.",
   "type": "module",
