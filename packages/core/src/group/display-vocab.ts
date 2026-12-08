@@ -41,6 +41,10 @@ export function dpScalar(dp: DataPoint): number | null {
  * `Infinity` (`pyInt`), so a value that is an infinite number has no float.
  */
 function asFloat(x: DataPointValue | undefined): number | null {
+  if (typeof x === "bigint") {
+    const f = Number(x);
+    return Number.isFinite(f) ? f : null;
+  }
   return typeof x === "number" && Math.abs(x) === Number.POSITIVE_INFINITY ? null : pyFloat(x);
 }
 

@@ -12,7 +12,7 @@ import { type DateTime, isoformat, strptime } from "../py/datetime.ts";
 import { compileFirst } from "../py/first-lookahead.ts";
 import { compile, type Match, type Pattern, RegexKit } from "../py/re.ts";
 import { cpLen, lstrip, rstrip } from "../py/str.ts";
-import { decimal, pyInt, ValueError } from "../py/value.ts";
+import { decimal, pyInt, pyIntExact, ValueError } from "../py/value.ts";
 import { LINK_DESTINATION } from "../split/link-syntax.ts";
 import {
   guardValue,
@@ -807,7 +807,7 @@ const PIPELINE_PATTERNS: readonly Entry[] = Object.freeze([
   // characters via hyphens (X-2026, 2024-X) out.
   // py: r"(?<!\w-)\b\d+\b(?!-\w)"
   register(String.raw`(?<!\w-)\b\d+\b(?!-\w)`, "number", (m) => ({
-    value: pyInt(m),
+    value: pyIntExact(m) as never,
     type: "integer",
   })),
 ]);

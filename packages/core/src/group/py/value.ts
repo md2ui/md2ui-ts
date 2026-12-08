@@ -18,6 +18,12 @@ export function pyInt(text: string): number {
   return Number(digits);
 }
 
+/** `int(text)`, exact: a `bigint` past the safe integer range, as Python's int is. */
+export function pyIntExact(text: string): number | bigint {
+  const n = pyInt(text);
+  return Number.isSafeInteger(n) ? n : BigInt(asciiDigits(numberStrip(text)));
+}
+
 /** `float(Decimal(text))`. */
 export function decimal(text: string): number {
   const digits = asciiDigits(strip(text));

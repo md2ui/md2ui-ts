@@ -10,7 +10,7 @@ import { appendAll } from "../../utils/arrays.ts";
 import { type DateTime, datetime, isoformat, strptime } from "../py/datetime.ts";
 import { compile, type Pattern, type RegexKit } from "../py/re.ts";
 import { lstrip, rstrip, strip } from "../py/str.ts";
-import { decimal, decimalTimes, pyInt, ValueError } from "../py/value.ts";
+import { decimal, decimalTimes, pyInt, pyIntExact, ValueError } from "../py/value.ts";
 import type { DataPointValue } from "./types.ts";
 import {
   CURRENCY_SYMBOLS,
@@ -674,7 +674,11 @@ export function parseRatioColon(matched: string): DataPointValue {
 // md2ui: detector_parsers._parse_ratio_slash ("50/50")
 export function parseRatioSlash(matched: string): DataPointValue {
   const parts = matched.split("/");
-  return { left: pyInt(parts[0] as string), right: pyInt(parts[1] as string), format: "slash" };
+  return {
+    left: pyIntExact(parts[0] as string),
+    right: pyIntExact(parts[1] as string),
+    format: "slash",
+  } as never;
 }
 
 // py: r"(?:([NSEW]{1,3})\s+)?(\d+(?:\.\d+)?)\s*(\w+/?(?:\w+)?)"
